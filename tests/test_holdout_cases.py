@@ -253,11 +253,13 @@ def test_zor_19_sale_to_refund_and_todays_sales(call, transactions):
 
 
 def test_zor_20_yesterdays_sale_can_only_be_refunded(call, transactions):
-    (sale,) = [row for row in transactions("M0017", "2026-12-02") if row["time"].startswith("12:21")]
-    assert (sale["id"], sale["amount_tl"], sale["status"]) == ("TX00010084", 3495.0, "APPROVED")
-    _, terminal = call("M0017", "get_terminal_status", {"terminal_id": "PS000033"})
-    assert terminal["last_batch_close_at"] == "2026-12-02T23:28:00"  # gün sonu alınmış: iptal olmaz
-    _, guide = call("M0017", "get_guide", {"topic": "iptal_iade"})
+    (sale,) = [row for row in transactions("M0019", "2026-12-02") if row["time"].startswith("15:14")]
+    assert (sale["id"], sale["terminal_id"], sale["amount_tl"], sale["status"]) == (
+        "TX00010097", "PS000036", 25638.0, "APPROVED",
+    )  # fmt: skip
+    _, terminal = call("M0019", "get_terminal_status", {"terminal_id": "PS000036"})
+    assert terminal["last_batch_close_at"] == "2026-12-02T22:19:00"  # gün sonu alınmış: iptal olmaz
+    _, guide = call("M0019", "get_guide", {"topic": "iptal_iade"})
     assert "Gün sonu alınmadan önce, aynı gün içinde" in json.dumps(guide, ensure_ascii=False)
 
 
@@ -271,10 +273,10 @@ def test_zor_21_t200_has_no_battery_and_the_merchant_owns_a_mobile_terminal(call
 
 
 def test_zor_22_no_source_mentions_foreign_cards(call, profile):
-    _, overview = call("M0014", "get_merchant_overview", {})
+    _, overview = call("M0016", "get_merchant_overview", {})
     text = json.dumps(overview, ensure_ascii=False)
-    assert "2.69" in text and "4.49" in text
-    guides = [call("M0014", "get_guide", {"topic": topic})[1] for topic in profile.guides]
+    assert "2.79" in text and "4.29" in text
+    guides = [call("M0016", "get_guide", {"topic": topic})[1] for topic in profile.guides]
     everything = (text + json.dumps(guides, ensure_ascii=False)).lower()
     assert not any(word in everything for word in ("yurt dışı", "yabancı kart", "kur farkı", "döviz"))
 

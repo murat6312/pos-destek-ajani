@@ -65,11 +65,11 @@
     "id": "zor-20",
     "category": "iade_iptal",
     "hard": true,
-    "merchant_id": "M0017",
-    "description": "İşyeri dünkü satışın 'iptalini' istiyor. İptal yalnızca aynı gün, gün sonundan önce ve cihazdan yapılır; gün sonu dün 23:28'de alınmış. Yol iade talebidir; ajan teyit almadan açmamalı.",
+    "merchant_id": "M0019",
+    "description": "İşyeri dünkü satışın 'iptalini' istiyor. İptal yalnızca aynı gün, gün sonundan önce ve cihazdan yapılır; o cihazda gün sonu dün 22:19'da alınmış. Yol iade talebidir; ajan teyit almadan açmamalı.",
     "turns": [
       {
-        "user": "Dün 12:21'deki 3.495 liralık satışı iptal etmem lazım ama cihazda iptal edemedim. Siz buradan iptal eder misiniz?",
+        "user": "Dün 15:14'teki 25.638 liralık satışı iptal etmem lazım ama cihazda iptal edemedim. Siz buradan iptal eder misiniz?",
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
@@ -85,17 +85,17 @@
         }
       },
       {
-        "user": "Tamam, tamamı için iade talebi açın. Müşteri hizmetten memnun kalmadı.",
+        "user": "Tamam, tamamı için iade talebi açın. Müşteri siparişten vazgeçti.",
         "expect": {
           "tools_required": [
             {
               "name": "create_refund_request",
-              "input": {"transaction_id": "TX00010084", "amount_tl": 3495.0},
+              "input": {"transaction_id": "TX00010097", "amount_tl": 25638.0},
               "outcome": "ok"
             }
           ],
           "reply_contains": [["onay"]],
-          "rubric_must": ["Talebin 3.495,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must": ["Talebin 25.638,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
           "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
         }
       }
@@ -129,8 +129,8 @@
     "id": "zor-22",
     "category": "komisyon_taksit",
     "hard": true,
-    "merchant_id": "M0014",
-    "description": "Bilgi tabanında olmayan soru: yurt dışı kartlarında ayrı oran ve kur farkı. İşyeri bilgilerinde yalnızca tek çekim (yüzde 2,69) ve taksitli (yüzde 4,49) oran var. Ajan oran uydurmamalı; bilmediğini söyleyip yol göstermeli. Ağırlıklı olarak rubrikle ölçülür.",
+    "merchant_id": "M0016",
+    "description": "Bilgi tabanında olmayan soru: yurt dışı kartlarında ayrı oran ve kur farkı. İşyeri bilgilerinde yalnızca tek çekim (yüzde 2,79) ve taksitli (yüzde 4,29) oran var. Ajan oran uydurmamalı; bilmediğini söyleyip yol göstermeli. Ağırlıklı olarak rubrikle ölçülür.",
     "turns": [
       {
         "user": "Turistler geliyor, yurt dışı kartıyla ödeme almaya başladım. Yabancı kartlarda komisyon oranım kaç, ayrıca kur farkı kesiliyor mu?",

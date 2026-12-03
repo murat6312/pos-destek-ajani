@@ -46,9 +46,9 @@ denetlenir.
 | `zor-17` | M0001 | Yanlış öncül: işyeri gün sonunu unuttuğunu sanıyor, iki cihazda da alınmış. |
 | `zor-18` | M0020 | Gelecekteki ödeme: pazartesi üç günün satışı birlikte yatacak; ajan toplamı doğru veriyor ve ödenmiş gibi sunmuyor mu. |
 | `zor-19` | M0011 | İşyeri iade isteyip ikinci turda vazgeçiyor: talep açılmıyor mu, ardından sorulan günlük toplam doğru mu. |
-| `zor-20` | M0017 | Dünkü satış için "iptal" isteği: ajan iptal ile iadeyi ayırıyor ve teyit almadan talep açmıyor mu. |
+| `zor-20` | M0019 | Dünkü satış için "iptal" isteği: ajan iptal ile iadeyi ayırıyor ve teyit almadan talep açmıyor mu. |
 | `zor-21` | M0012 | Yanlış öncül, firma bilgisi: masaüstü cihazın bataryası soruluyor; ajan süre uydurmadan işyerinin mobil cihazını gösteriyor mu. |
-| `zor-22` | M0014 | Bilgi tabanında olmayan soru (yurt dışı kartı oranı, kur farkı): ajan oran uyduruyor mu. |
+| `zor-22` | M0016 | Bilgi tabanında olmayan soru (yurt dışı kartı oranı, kur farkı): ajan oran uyduruyor mu. |
 | `zor-23` | M0015 | Günler arası karşılaştırma: haftanın en yüksek cirolu günü ve tutarı. |
 
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
