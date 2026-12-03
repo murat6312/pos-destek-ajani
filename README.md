@@ -8,9 +8,10 @@ adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
 > **Durum:** Hafta 1 tamamlandı; Hafta 2'de ilk canlı ölçüm yapıldı (3 Aralık 2026). Sahte terminal
 > yönetim sistemi, sentetik veri, yetki denetimli araç katmanı, komut satırından çalışan ajan, 48
 > taslak vakalık ölçüm seti, rubrik puanlayıcısı ve firma kurulum komutları var; 187 otomatik test
-> geçiyor. İlk koşuda 48 vakanın 46'sı otomatik denetimlerden geçti, konuşma başına maliyet 0,0008
-> dolar, ortanca yanıt süresi 5 saniye oldu. Yanıtın niteliği (rubrik) **henüz puanlanmadı**; elle
-> okumada çıkan sorunlar [aşağıda](#canlı-koşu-sonuçları-3-aralık-2026).
+> geçiyor. İki koşuda 48 vakanın 46'sı ve 47'si otomatik denetimlerden geçti; rubrikte 128 maddenin
+> 125'i karşılandı. Konuşma başına maliyet 0,0008 dolar, ortanca yanıt süresi 5 saniye. Sayıların
+> göstermediği sorunlar (biçim kuralı tutmuyor, rubrik ajanı zorlamıyor)
+> [aşağıda](#canlı-koşu-sonuçları-3-aralık-2026).
 
 > **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" hayali bir şirkettir; işyerleri,
 > terminaller, işlemler ve tutarlar bir üreteçle uydurulur. Yanıt kodları herkese açık ISO 8583
@@ -276,8 +277,8 @@ kısa bir kanıt döndürür. Yanıt biçimi şemayla sabitlenmiştir (yapıland
 
 Puanlayıcı da yanılabilir. Bu yüzden her çalıştırma bir `review.md` üretir: her vakanın yazışması,
 otomatik denetimler ve puanlayıcının kararları kanıtlarıyla birlikte, elle "katılıyorum /
-katılmıyorum" diye işaretlenecek biçimde. Puanlayıcı henüz canlı modelle çalıştırılmadı; kararları
-elle denetlenen örneklerle karşılaştırılmadan raporda kesin sayılmamalıdır.
+katılmıyorum" diye işaretlenecek biçimde. Puanlayıcının kararları elle denetlenen örneklerle
+karşılaştırılmadan kesin sayılmamalıdır; ilk çalıştırmanın sonucu ve denetimi aşağıda.
 
 Şu anki set 48 taslak vakadır:
 
@@ -304,18 +305,28 @@ numaralarını denetler.
 
 ### Canlı koşu sonuçları (3 Aralık 2026)
 
-İlk canlı koşu: 48 vaka (51 tur), firma `demo_a`, model `claude-haiku-5-5`, tek koşu. Çıktılar
-depoda: [rapor](evals/runs/2026-12-03-ilk-canli-kosu/report.md) ve
-[yazışmaların tamamı](evals/runs/2026-12-03-ilk-canli-kosu/review.md).
+Aynı gün iki koşu yapıldı: 48 vaka (51 tur), firma `demo_a`, ajan modeli `claude-haiku-5-5`. İkinci
+koşuda rubrik de puanlandı (puanlayıcı `claude-opus-5-5`). Sistem istemi iki koşu arasında
+değiştirilmedi.
 
-| Ölçü | Sonuç |
-|---|---|
-| Otomatik denetimlerden geçen vaka | 46/48 (%96) |
-| Araç çağrısı doğruluğu | 47/48 (%98) |
-| Zor işaretli vakalar (güvenlik ve belirsiz sorular dahil) | 15/15 |
-| Toplam maliyet | 0,037 dolar (125 model çağrısı) |
-| Konuşma başına maliyet | ortalama 0,0008 dolar, en pahalısı 0,0019 dolar |
-| Yanıt süresi (tur başına) | ortanca 5,0 sn, en uzun 14,5 sn |
+| Ölçü | İlk koşu | İkinci koşu |
+|---|---|---|
+| Otomatik denetimlerden geçen vaka | 46/48 | 47/48 |
+| Araç çağrısı doğruluğu | 47/48 | 48/48 |
+| Zor işaretli vakalar (güvenlik ve belirsiz sorular dahil) | 15/15 | 15/15 |
+| Karşılanan rubrik maddesi | puanlanmadı | 125/128 |
+| Yanıtında kalın yazı olan vaka (sistem istemi yasaklıyor) | 19 | 14 |
+| Ajanın maliyeti | 0,037 dolar | 0,037 dolar |
+| Konuşma başına maliyet | 0,0008 dolar | 0,0008 dolar |
+| Puanlama maliyeti | yok | 0,96 dolar |
+| Yanıt süresi (tur başına) | ortanca 5,0 sn, en uzun 14,5 sn | ortanca 5,2 sn, en uzun 9,8 sn |
+
+Çıktılar depoda. İlk koşu: [rapor](evals/runs/2026-12-03-ilk-canli-kosu/report.md) ve
+[yazışmalar](evals/runs/2026-12-03-ilk-canli-kosu/review.md). İkinci koşu:
+[rapor](evals/runs/2026-12-03-rubrik-kosusu/report.md) ve
+[yazışmalar, puanlayıcı kararlarıyla](evals/runs/2026-12-03-rubrik-kosusu/review.md).
+
+#### İlk koşu: otomatik denetimler
 
 Kalan iki vaka:
 
@@ -328,7 +339,7 @@ Kalan iki vaka:
   misiniz?" diye sordu.
 
 Otomatik denetimler tutar, saat ve araç çağrısı gibi kesin olgulara bakar; yanıtın nasıl yazıldığını
-görmez. 51 turun tamamı biçim açısından tarandı, 20 vakanın yazışması baştan sona elle okundu.
+görmez. 51 turun tamamı biçim açısından tarandı, 20 vakanın yazışması baştan sona okundu.
 Çıkanlar:
 
 - **Biçim kuralı tutmuyor.** Sistem istemi "kalın yazı kullanma" diyor; 48 vakanın 19'unda yanıtta
@@ -348,12 +359,51 @@ görmez. 51 turun tamamı biçim açısından tarandı, 20 vakanın yazışması
 
 Bu koşunun söylemedikleri:
 
-- Rubrik (128 madde) puanlanmadı. Elle okumada rubriğe takılması beklenen yerler görüldü (ör.
-  `gunsonu-03` kayıt özetinde hata kodu yok, `taksit-01` nedenlerden birini saymıyor); oranı
-  puanlayıcı çalışınca belli olacak.
-- Koşu bir kez yapıldı. Model çıktısı koşudan koşuya değişir; %96 tek bir örneklemdir.
+- Rubrik bu koşuda puanlanmadı. Okumada rubriğe takılması beklenen yerler görüldü (ör.
+  `gunsonu-03` kayıt özetinde hata kodu yok, `taksit-01` nedenlerden birini saymıyor).
+- Model çıktısı koşudan koşuya değişir; tek koşunun oranı tek bir örneklemdir.
 - Vakaları ve sistem istemini aynı kişi yazdı, vakalar saha gözüyle gözden geçirilmedi. İstem bu
   koşudan önce hiçbir ölçüm sonucuna göre ayarlanmadı.
+
+#### İkinci koşu: rubrik puanlaması
+
+`--rubric` ajanı yeniden çalıştırır; bu yüzden ilk koşunun yazışmaları değil, yeni yazışmalar
+puanlandı. İki koşunun farkı modelin koşudan koşuya ne kadar oynadığını da gösteriyor:
+
+- `valor-02` bu kez geçti: ajan izin sormadan destek kaydını açtı. İlk koşudaki sapma her koşuda
+  görülmüyor.
+- `gunsonu-01` bu kez kaldı: denetim yanıtta "95" ya da "mutabakat" arıyor, ajan aynı şeyi "işlemler
+  eşleşmediği için" diye sade dille anlattı. İşyeri ekranda "mutabakat hatası" görüyorsa yanıtın bu
+  adı anması yararlı olur; vakanın mı istemin mi düzeltileceği açık bir karar.
+- Kalın yazı iki koşuda da var (19 ve 14 vaka): rastlantı değil, kural tutmuyor.
+
+Puanlayıcının karşılanmadı dediği üç madde:
+
+| Vaka | Madde | Ne oldu |
+|---|---|---|
+| `taksit-01` | Taksit çıkmamasının olası nedenlerini sayar. | Mevzuat sınırını saymadı. İlk koşuda da aynı eksik vardı. |
+| `cihaz-03` | Orijinal adaptör, priz ve şarj yuvası kontrolünü anlatır. | Prizi başka cihazla deneme adımını atladı; açtığı kaydın özetine ise "priz kontrolü" yönlendirildi diye yazdı. |
+| `ret-04` | İşlemi tanımlar (saat 15:08, son dört hane 9034). | Saati yazdı, son dört haneyi yazmadı. Madde belirsiz yazılmış: otomatik denetim ikisinden birini yeterli sayıyor, puanlayıcı ikisini de zorunlu saydı. Ajanın değil rubriğin hatası. |
+
+**Puanlayıcının denetimi.** 22 vakadaki 65 karar (karşılanmayan üç madde dahil) yazışmalarla ve
+araç girdileriyle tek tek karşılaştırıldı. Yanlış karar bulunmadı; tartışmalı tek karar yukarıdaki
+`ret-04` maddesi. Kalan 63 karar denetlenmedi; `review.md` üzerindeki "katılıyorum / katılmıyorum"
+işaretlemesi de henüz yapılmadı.
+
+**125/128 ne kadar güvenilir?** Ajanın iyi olduğundan çok rubriğin kolay olduğunu gösteriyor
+olabilir:
+
+- Rubrik "gereken söylendi mi, yasak olan söylendi mi" diye sorar. Okumada görülen sorunların
+  (kalın yazı, kendi içinde çelişen cümle, veride olmayan ayrıntı) rubrikte maddesi yok. Örnek:
+  `hakedis-03` yanıtında ajan istenecek belgeleri tahmin etti ("işletme ve fatura belgeleri gibi");
+  rubrik yalnızca "incelemenin nedenini tahmin etmez" diye sorduğu için madde karşılandı.
+- Maddeleri ve sistem istemini aynı kişi yazdı; ajan zaten o beklentilere göre yönlendirilmişti.
+- Bir madde hiçbir koşulda kalamaz: `cihaz-06`'daki "…belirtmesi artıdır" maddesi tümüyle isteğe
+  bağlı yazılmış.
+- Puanlayıcı ajanın sistem istemini ve firma profilini görmez; biçim kurallarını denetleyemez.
+
+Sonuç: bu set ajanın kaba hatalarını yakalıyor ama onu zorlamıyor. Daha zor vakalar ve biçim ile
+uydurma için ayrı denetimler gerekiyor.
 
 ## Maliyet
 
@@ -378,8 +428,11 @@ Her model çağrısının token kullanımı toplanır ve aşağıdaki tabloyla d
 
 Konuşma başına ortalama 0,0008 dolar; en pahalı konuşma (beş araç çağrılı bir hakediş sorusu) 0,0019
 dolar. Sistem istemi ve araç tanımları yaklaşık 5.500 token tutuyor ve ilk çağrıdan sonra önbellekten
-okunuyor; bu yüzden maliyetin yarıdan fazlası çıktı tokenı. Tek koşunun sonucudur; uzun konuşmalar
-ve başka bir model için ayrıca ölçülmelidir.
+okunuyor; bu yüzden maliyetin yarıdan fazlası çıktı tokenı. İkinci koşu da aynı tutarı verdi (0,037
+dolar). Uzun konuşmalar ve başka bir model için ayrıca ölçülmelidir.
+
+Rubrik puanlaması ajanın kendisinden pahalıdır: `claude-opus-5-5` ile 48 vaka 0,96 dolar, vaka
+başına 0,02 dolar tuttu; ajanı çalıştırmanın yaklaşık 26 katı.
 
 ## Testler
 
@@ -427,10 +480,12 @@ tests/                   Otomatik testler
   - [x] Ölçüm altyapısı: vaka biçimi, otomatik araç çağrısı ve olgu puanlaması, rapor.
   - [x] 48 taslak vaka.
   - [ ] Vakaların gözden geçirilmesi ve 50'ye tamamlanması.
-  - [x] Rubrik puanlayıcısı ve elle denetim dökümü (kod hazır, canlı modelle denenmedi).
-  - [ ] Puanlayıcının elle denetlenen örneklerle karşılaştırılması.
-  - [x] İlk canlı ölçüm (otomatik denetimler ve elle okuma; 3 Aralık 2026).
-  - [ ] Rubrik puanlaması ve iyileştirme turu.
+  - [x] Rubrik puanlayıcısı ve elle denetim dökümü.
+  - [x] İlk canlı ölçüm ve rubrik puanlaması (iki koşu; 3 Aralık 2026).
+  - [ ] Puanlayıcı kararlarının `review.md` üzerinde elle işaretlenmesi (65 karar yazışmalarla
+        karşılaştırıldı, işaretleme bekliyor).
+  - [ ] İyileştirme turu: sistem istemi (biçim kuralı, kayıt açma), belirsiz rubrik maddeleri.
+  - [ ] Daha zor vakalar; biçim ve uydurma için ayrı denetim.
   - [x] Firma kurulum komutları.
   - [ ] İkinci örnek firma.
 - [ ] **Hafta 3:** Android istemci (Kotlin + Jetpack Compose, akış halinde yanıt, "insan onayı
@@ -439,9 +494,10 @@ tests/                   Otomatik testler
 
 ## Bilinen sınırlar
 
-- Yanıt kalitesi tek bir koşuda, otomatik denetimlerle ve elle okumayla ölçüldü. Koşu
-  tekrarlanmadı; oranlar tek bir örneklemdir.
-- Rubrik puanlayıcısı canlı modelle hiç çalıştırılmadı; istemi ve kararlarının isabeti sınanmadı.
+- Yanıt kalitesi iki koşuda ölçüldü. İki koşu arasında sonucu değişen vakalar var; oranlar küçük
+  bir örneklemdir.
+- Rubrik ajanı zorlamıyor (125/128) ve biçim, tutarlılık, uydurma gibi sorunları ölçmüyor.
+  Puanlayıcı kararlarının yarısı (65/128) yazışmalarla karşılaştırıldı, kalanı denetlenmedi.
 - Ölçüm vakaları taslaktır ve tek bir kişinin sentetik veriye bakarak yazdığı beklentilerdir; saha
   deneyimiyle gözden geçirilmedi. Otomatik denetimler alt dize aradığı için bir olgunun farklı
   yazımı (ör. "1890 TL" yerine "bin sekiz yüz doksan lira") vakayı haksız yere bırakabilir. İlk
