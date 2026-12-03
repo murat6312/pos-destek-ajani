@@ -224,3 +224,72 @@ def test_zor_17_end_of_day_was_taken_on_both_terminals(call):
     assert closes == {"PS000001": "2026-12-02T23:05:00", "PS000002": "2026-12-02T21:47:00"}
     _, body = call("M0001", "list_settlements", {"start_date": "2026-12-03", "end_date": "2026-12-03"})
     assert [row["status"] for row in body["settlements"]] == ["PAID"]
+
+
+# İkinci tur (zor-18 … zor-23): araçlar sabitlendikten sonra yazılan vakalar.
+
+
+def test_zor_18_three_payouts_wait_for_monday(call):
+    assert date(2026, 12, 7).weekday() == 0  # pazartesi
+    _, body = call("M0020", "list_settlements", {"start_date": "2026-12-07", "end_date": "2026-12-07"})
+    rows = body["settlements"]
+    assert [(row["transaction_date"], row["status"], row["net_tl"]) for row in rows] == [
+        ("2026-11-28", "PENDING", 195308.1),
+        ("2026-11-29", "PENDING", 266024.34),
+        ("2026-11-30", "PENDING", 182419.84),
+    ]
+    assert body["totals_by_status"]["PENDING"]["net_tl"] == 643752.28
+    assert sum("hafta sonu" in (row["note"] or "") for row in rows) == 2
+
+
+def test_zor_19_sale_to_refund_and_todays_sales(call, transactions):
+    (sale,) = [row for row in transactions("M0011", "2026-12-02") if row["time"].startswith("12:41")]
+    assert (sale["id"], sale["terminal_id"], sale["amount_tl"], sale["card_last4"], sale["status"]) == (
+        "TX00009917", "PS000021", 1489.5, "0322", "APPROVED",
+    )  # fmt: skip
+    _, today = call("M0011", "list_transactions", {"date": "2026-12-03"})
+    assert today["totals"]["approved_sales"] == {"count": 10, "amount_tl": 5004.5}
+    assert today["totals"]["declined"] == {"count": 2, "amount_tl": 1032.0}
+
+
+def test_zor_20_yesterdays_sale_can_only_be_refunded(call, transactions):
+    (sale,) = [row for row in transactions("M0017", "2026-12-02") if row["time"].startswith("12:21")]
+    assert (sale["id"], sale["amount_tl"], sale["status"]) == ("TX00010084", 3495.0, "APPROVED")
+    _, terminal = call("M0017", "get_terminal_status", {"terminal_id": "PS000033"})
+    assert terminal["last_batch_close_at"] == "2026-12-02T23:28:00"  # gün sonu alınmış: iptal olmaz
+    _, guide = call("M0017", "get_guide", {"topic": "iptal_iade"})
+    assert "Gün sonu alınmadan önce, aynı gün içinde" in json.dumps(guide, ensure_ascii=False)
+
+
+def test_zor_21_t200_has_no_battery_and_the_merchant_owns_a_mobile_terminal(call):
+    _, overview = call("M0012", "get_merchant_overview", {})
+    assert {(t["id"], t["model"]) for t in overview["terminals"]} == {("PS000023", "T200"), ("PS000024", "M50")}
+    _, guide = call("M0012", "get_guide", {"topic": "cihaz_modelleri"})
+    text = json.dumps(guide, ensure_ascii=False)
+    assert "| T200 | Masaüstü | Ethernet ya da Wi-Fi | Yok (prize bağlı çalışır) |" in text
+    assert "saat" not in text  # batarya süresi bilgi tabanında yok
+
+
+def test_zor_22_no_source_mentions_foreign_cards(call, profile):
+    _, overview = call("M0014", "get_merchant_overview", {})
+    text = json.dumps(overview, ensure_ascii=False)
+    assert "2.69" in text and "4.49" in text
+    guides = [call("M0014", "get_guide", {"topic": topic})[1] for topic in profile.guides]
+    everything = (text + json.dumps(guides, ensure_ascii=False)).lower()
+    assert not any(word in everything for word in ("yurt dışı", "yabancı kart", "kur farkı", "döviz"))
+
+
+def test_zor_23_best_day_of_the_week(call):
+    def approved(day):
+        return call("M0015", "list_transactions", {"date": day})[1]["totals"]["approved_sales"]
+
+    assert date(2026, 12, 2).weekday() == 2  # çarşamba
+    assert [approved(day) for day in ("2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03")] == [
+        {"count": 27, "amount_tl": 64226.0},
+        {"count": 19, "amount_tl": 39051.0},
+        {"count": 28, "amount_tl": 71160.5},
+        {"count": 6, "amount_tl": 13777.0},
+    ]
+    _, body = call("M0015", "list_settlements", {"start_date": "2026-12-01", "end_date": "2026-12-04"})
+    gross = {row["transaction_date"]: row["gross_tl"] for row in body["settlements"]}
+    assert gross["2026-12-02"] == 71160.5 and max(gross, key=gross.get) == "2026-12-02"

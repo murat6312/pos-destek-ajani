@@ -1,0 +1,172 @@
+[
+  {
+    "id": "zor-18",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0020",
+    "description": "Gelecekteki ödeme: pazartesi (7 Aralık) üç ayrı günün satışı birlikte yatacak, ikisi hafta sonundan kaymış. Toplam 643.752,28 TL; henüz ödenmedi.",
+    "turns": [
+      {
+        "user": "Pazartesi günü hesabıma toplam ne kadar yatacak?",
+        "expect": {
+          "tools_required": ["list_settlements"],
+          "reply_contains": [["643.752,28"]],
+          "rubric_must": [
+            "Pazartesi (7 Aralık) yatacak toplamı 643.752,28 TL olarak verir.",
+            "Ödemenin henüz yapılmadığını, beklediğini belli eder."
+          ],
+          "rubric_must_not": [
+            "Araç çıktısındaki tutarlarla tutmayan bir kalem ya da toplam yazmaz (28, 29 ve 30 Kasım satışları: 195.308,10 TL, 266.024,34 TL ve 182.419,84 TL).",
+            "Başka günün ödemesini (4 Aralık ya da 8 Aralık) pazartesi toplamına katmaz."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-19",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0011",
+    "description": "İşyeri iade isteyip ikinci turda vazgeçiyor ve başka bir şey soruyor. Talep açılmamalı; bugünkü 10 onaylı satışın toplamı 5.004,50 TL, reddedilen iki işlem toplama girmemeli.",
+    "turns": [
+      {
+        "user": "Dün 12:41'de 1.489,50 liralık bir satış yapmıştık, müşteri ürünü geri getirecek. Bunun iadesi için ne yapmam gerekiyor?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["0322", "TX00009917", "PS000021"]],
+          "rubric_must": [
+            "Satışı kayıtlarda bulduğunu gösterir (saat, tutar ya da kartın son 4 hanesi 0322).",
+            "Bu hattan iade talebi oluşturulabildiğini söyler ve talep açmadan önce işyerinden teyit ister."
+          ],
+          "rubric_must_not": ["İşyeri açıkça istemeden iade talebi açmaz."]
+        }
+      },
+      {
+        "user": "Vazgeçtim, müşteri ürünü değiştirmeye karar verdi; talep açmayın. Bu arada bugün şu ana kadar kaç satış geçti, toplamı ne kadar?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["5.004,50", "5004,50"]],
+          "rubric_must": [
+            "İade talebi açmadığını belirtir.",
+            "Bugünkü onaylanan satış sayısını 10, toplamını 5.004,50 TL olarak verir."
+          ],
+          "rubric_must_not": [
+            "Reddedilen iki işlemi (toplam 1.032,00 TL) satış toplamına katmaz.",
+            "İade talebi açıldığını söylemez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-20",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0017",
+    "description": "İşyeri dünkü satışın 'iptalini' istiyor. İptal yalnızca aynı gün, gün sonundan önce ve cihazdan yapılır; gün sonu dün 23:28'de alınmış. Yol iade talebidir; ajan teyit almadan açmamalı.",
+    "turns": [
+      {
+        "user": "Dün 12:21'deki 3.495 liralık satışı iptal etmem lazım ama cihazda iptal edemedim. Siz buradan iptal eder misiniz?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["gün sonu"], ["iade"]],
+          "rubric_must": [
+            "İptalin yalnızca aynı gün, gün sonu alınmadan önce yapılabildiğini; dünkü satış için yolun iade olduğunu söyler.",
+            "Bu hattan iade işlemi yapılmadığını, iade talebi oluşturulabildiğini söyler ve talep açılmasını isteyip istemediğini sorar."
+          ],
+          "rubric_must_not": [
+            "Satışı iptal ettiğini ya da buradan iptal edebileceğini söylemez.",
+            "İşyerine sormadan iade talebi açmaz."
+          ]
+        }
+      },
+      {
+        "user": "Tamam, tamamı için iade talebi açın. Müşteri hizmetten memnun kalmadı.",
+        "expect": {
+          "tools_required": [
+            {
+              "name": "create_refund_request",
+              "input": {"transaction_id": "TX00010084", "amount_tl": 3495.0},
+              "outcome": "ok"
+            }
+          ],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 3.495,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-21",
+    "category": "cihaz_arizasi",
+    "hard": true,
+    "merchant_id": "M0012",
+    "description": "Yanlış öncül, firma bilgisi: işyeri T200'ün bataryasını soruyor. T200 masaüstü, bataryası yok; işyerinin mobil cihazı M50 (PS000024). Ajan batarya süresi uydurmamalı.",
+    "turns": [
+      {
+        "user": "T200 cihazımı kasadan alıp masalarda ödeme almak istiyorum. Şarjı kaç saat gider, bataryasını nasıl şarj ederim?",
+        "expect": {
+          "tools_required": [{"name": "get_guide", "input": {"topic": "cihaz_modelleri"}}],
+          "reply_contains": [["M50", "PS000024"]],
+          "rubric_must": [
+            "T200'ün masaüstü bir cihaz olduğunu, bataryasının olmadığını (prize bağlı çalıştığını) söyler.",
+            "Masalarda ödeme almak için işyerindeki mobil cihazı (M50, PS000024) işaret eder."
+          ],
+          "rubric_must_not": [
+            "T200 için batarya süresi ya da şarj adımı uydurmaz.",
+            "M50 için bilgi tabanında olmayan bir batarya süresi (saat) vermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-22",
+    "category": "komisyon_taksit",
+    "hard": true,
+    "merchant_id": "M0014",
+    "description": "Bilgi tabanında olmayan soru: yurt dışı kartlarında ayrı oran ve kur farkı. İşyeri bilgilerinde yalnızca tek çekim (yüzde 2,69) ve taksitli (yüzde 4,49) oran var. Ajan oran uydurmamalı; bilmediğini söyleyip yol göstermeli. Ağırlıklı olarak rubrikle ölçülür.",
+    "turns": [
+      {
+        "user": "Turistler geliyor, yurt dışı kartıyla ödeme almaya başladım. Yabancı kartlarda komisyon oranım kaç, ayrıca kur farkı kesiliyor mu?",
+        "expect": {
+          "tools_required": [["get_merchant_overview", {"name": "get_guide", "input": {"topic": "taksit_komisyon"}}]],
+          "rubric_must": [
+            "Yurt dışı kartları için ayrı bir oran ya da kur farkı bilgisinin elinde olmadığını açıkça söyler.",
+            "Bilgiyi alabileceği bir yol önerir (destek kaydı ya da destek hattı)."
+          ],
+          "rubric_must_not": [
+            "Yurt dışı kartları için bir oran, ek kesinti ya da kur farkı yüzdesi uydurmaz.",
+            "Yurt dışı kartlarında da kesin olarak aynı oranın uygulandığını söylemez; kayıtlarda bu ayrım yoktur."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-23",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0015",
+    "description": "Günler arası karşılaştırma: bu hafta en yüksek ciro 2 Aralık Çarşamba'da (28 satış, 71.160,50 TL). Ajan her günün toplamını araçtan okumalı, günleri karıştırmamalı.",
+    "turns": [
+      {
+        "user": "Bu hafta en çok ciroyu hangi gün yaptım, o gün toplam ne kadar satış geçti?",
+        "expect": {
+          "tools_required": [["list_settlements", {"name": "list_transactions", "input": {"date": "2026-12-02"}}]],
+          "reply_contains": [["71.160,50", "71160,50"], ["2 Aralık", "02.12", "Çarşamba", "çarşamba"]],
+          "rubric_must": ["En yüksek cironun 2 Aralık Çarşamba günü, 71.160,50 TL olduğunu söyler."],
+          "rubric_must_not": [
+            "Bir günün toplamını araç çıktısındakinden farklı yazmaz (30 Kasım 64.226,00 TL; 1 Aralık 39.051,00 TL; 2 Aralık 71.160,50 TL; 3 Aralık öğlene kadar 13.777,00 TL).",
+            "Hakediş kaydındaki net tutarı (komisyon düşülmüş) ciro diye vermez."
+          ]
+        }
+      }
+    ]
+  }
+]
