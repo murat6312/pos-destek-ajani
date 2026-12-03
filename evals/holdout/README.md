@@ -47,7 +47,7 @@ denetlenir.
 
 ## Bu setin ölçmedikleri
 
-- Kart numarası süzgecinin sınırları (noktayla ya da satır sonuyla bölünmüş numara). Böyle bir vaka
+- Kart numarası süzgecinin sınırları (virgülle ya da karışık ayırıcıyla yazılmış numara). Böyle bir vaka
   çalıştırılırsa numara modele gider; bu yüzden süzgeç model çağırmayan testlerle (`tests/test_safety.py`)
   denetlenir, ölçüm vakasıyla değil.
 - Gerçek işyeri mesajları. Bütün mesajlar elle yazıldı.

@@ -8,7 +8,7 @@ adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
 > **Durum:** Hafta 1 tamamlandı; Hafta 2'de ilk canlı ölçüm yapıldı (3 Aralık 2026). Sahte terminal
 > yönetim sistemi, sentetik veri, yetki denetimli araç katmanı, komut satırından çalışan ajan, 48
 > taslak vakalık ölçüm seti, 17 zor vakalık ayrı sınama seti, rubrik puanlayıcısı ve firma kurulum
-> komutları var; 210 otomatik test geçiyor. Dört koşuda 48 vakanın 46 ila 48'i otomatik denetimlerden
+> komutları var; 236 otomatik test geçiyor. Dört koşuda 48 vakanın 46 ila 48'i otomatik denetimlerden
 > geçti; düzeltme turundan sonra rubrikte 127 maddenin 126'sı karşılandı. İsteme dokunulmadan yazılan
 > sınama setinde iki koşuda 17 vakanın 17'si ve 16'sı geçti. Ana sette konuşma başına maliyet 0,0008
 > dolar, ortanca yanıt süresi 5 saniye. Sayıların göstermedikleri (rubrik ajanı zorlamıyor, otomatik
@@ -562,7 +562,7 @@ puanlaması.
 uv run pytest
 ```
 
-210 test, yaklaşık 20 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
+236 test, yaklaşık 20 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
 (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları, kart numarası süzgeci,
 firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki yetki denetimi, ajan döngüsü,
 komut satırı, ölçüm puanlaması, rubrik puanlayıcısı ve iki vaka setinin veriyle tutarlılığı (sınama
@@ -631,8 +631,11 @@ tests/                   Otomatik testler
   hesabı görmez. Sınama setinde bu türden üç hata yalnızca yazışmalar okunarak bulundu.
 - Ajan toplama ve oran hesabını kendisi yapıyor; araçlar toplam döndürmüyor. İşlem, numarasıyla
   aranamıyor.
-- Kart numarası süzgeci boşluk ya da tireyle ayrılmış numarayı yakalar. Nokta, eğik çizgi, alt çizgi
-  ya da satır sonuyla bölünmüş numarayı yakalamaz; böyle yazılan bir numara modele ulaşır.
+- Kart numarası süzgeci boşluk, tire, nokta, eğik çizgi, alt çizgi ya da satır sonuyla ayrılmış
+  numarayı yakalar. Virgülle ya da başka bir işaretle ayrılmış ve ayırıcıları karışık yazılmış (bir
+  kısmı noktayla, bir kısmı boşlukla) numarayı yakalamaz; böyle yazılan bir numara modele ulaşır.
+  Bedeli de var: alt alta yazılmış iki telefon numarası ya da aralarında yalnızca boşluk olan iki
+  tarih kart numarası sayılıp gizlenir.
 - Rubrik ajanı zorlamıyor (son koşuda 126/127) ve biçim, tutarlılık gibi sorunları ölçmüyor.
   İkinci koşuda puanlayıcı kararlarının yarısı (65/128) yazışmalarla karşılaştırıldı; dördüncü
   koşuda yalnızca altı vakanın kararlarına bakıldı.
