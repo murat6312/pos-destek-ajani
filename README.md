@@ -50,7 +50,7 @@ doğuran işlerde yalnızca talep açar; kararı bir insan verir.
 
 ```mermaid
 flowchart LR
-    AND["Android uygulaması<br/>Kotlin + Compose"] -- "HTTP + olay akışı (SSE)" --> SRV["HTTP servisi<br/>server.py"]
+    APP["Android uygulaması<br/>Kotlin + Compose"] -- "HTTP + olay akışı (SSE)" --> SRV["HTTP servisi<br/>server.py"]
     CLI["Komut satırı sohbeti"] --> A
     SRV --> A["Ajan döngüsü<br/>agent.py"]
     A -- "kart numarası gizlenmiş metin" --> M[("Claude API")]
