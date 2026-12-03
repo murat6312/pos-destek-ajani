@@ -7,6 +7,7 @@ Döngü hazır bir çatı yerine elle yazıldı: her adımı denetim kaydına ya
 sayısını sınırlamak ve maliyeti ölçmek için adımların açıkta olması gerekiyor.
 """
 
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import date
@@ -24,6 +25,15 @@ FALLBACK = (
     "Talebinizi şu anda tamamlayamadım. Lütfen biraz sonra yeniden deneyin ya da "
     "{support_phone} numarasından destek ekibimize ulaşın ({support_hours})."
 )
+
+# Mesajlaşma ekranı Markdown işlemez. Sistem istemi kalın yazıyı yasaklar ama model ara sıra yine
+# kullanır (ölçümde 48 vakanın 2'si); işyerinin gördüğü metinde yıldız kalmaması burada sağlanır.
+_BOLD = re.compile(r"\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*")
+
+
+def strip_bold(text: str) -> str:
+    """`**kalın**` işaretlerini kaldırır, içindeki metni bırakır."""
+    return _BOLD.sub(r"\1", text)
 
 
 @dataclass(frozen=True)
@@ -87,7 +97,7 @@ class Agent:
         finally:
             self.usage.add(reply.usage)
 
-        answer, _ = mask_card_numbers(answer)
+        answer, _ = mask_card_numbers(strip_bold(answer))
         reply.text = f"{CARD_WARNING}\n\n{answer}" if masked else answer
         reply.duration_ms = round((time.perf_counter() - started) * 1000)
         self.audit.record(

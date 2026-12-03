@@ -7,7 +7,7 @@ adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
 
 > **Durum:** Hafta 1 tamamlandı; Hafta 2'de ilk canlı ölçüm yapıldı (3 Aralık 2026). Sahte terminal
 > yönetim sistemi, sentetik veri, yetki denetimli araç katmanı, komut satırından çalışan ajan, 48
-> taslak vakalık ölçüm seti, rubrik puanlayıcısı ve firma kurulum komutları var; 187 otomatik test
+> taslak vakalık ölçüm seti, rubrik puanlayıcısı ve firma kurulum komutları var; 193 otomatik test
 > geçiyor. Dört koşuda 48 vakanın 46 ila 48'i otomatik denetimlerden geçti; düzeltme turundan sonra
 > rubrikte 127 maddenin 126'sı karşılandı. Konuşma başına maliyet 0,0008 dolar, ortanca yanıt süresi
 > 5 saniye. Sayıların göstermedikleri (rubrik ajanı zorlamıyor, istem bu sete bakılarak ayarlandı)
@@ -68,6 +68,7 @@ sequenceDiagram
     T-->>A: Sonuç (TL cinsinden)
     A->>M: Araç sonucu
     M-->>A: Kalem kalem açıklama
+    A->>A: Çıktı süzgeci (kart numarası, kalın yazı işareti)
     A-->>I: Yanıt
     Note over A,T: Her adım denetim kaydına yazılır
 ```
@@ -434,6 +435,9 @@ Düzelmeyenler ve kanıtlanmayanlar:
 - **Kalın yazı sıfırlanmadı.** İki koşuda da aynı iki vakada (`valor-01`, `ret-02`) ajan yanıtın
   kilit bilgisini (ödeme tarihi, ret kodu) kalın yazdı. Kural istemle büyük ölçüde tutturulabiliyor
   ama garanti edilemiyor; kesin sonuç için yanıtın gösterilmeden önce kodla temizlenmesi gerekir.
+  Bu yüzden ajan artık yanıtı döndürmeden önce `**` işaretlerini kodla siliyor (`agent.py`,
+  `strip_bold`). Dört koşunun kayıtlı 38 yıldızlı yanıtında işaretlerin tamamı siliniyor, metnin
+  geri kalanı değişmiyor. İstemdeki kural yerinde duruyor; kod onun tutmadığı yeri kapatıyor.
 - **Geçen vaka oranındaki artış kanıt değil.** 46-47'den 47-48'e çıktı, ama fark bir iki vakadır ve
   koşular arası oynama da o büyüklükte: üçüncü koşuda `valor-01` kaldı (ajan ödeme gününü hakediş
   kaydına bakmak yerine valörden hesapladı), dördüncüde geçti.
@@ -483,7 +487,7 @@ başına 0,02 dolar tuttu; ajanı çalıştırmanın yaklaşık 26 katı.
 uv run pytest
 ```
 
-187 test, yaklaşık 15 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
+193 test, yaklaşık 15 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
 (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları, kart numarası süzgeci,
 firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki yetki denetimi, ajan döngüsü,
 komut satırı, ölçüm puanlaması, rubrik puanlayıcısı ve ölçüm vakalarının veriyle tutarlılığı.
@@ -545,8 +549,8 @@ tests/                   Otomatik testler
 - Rubrik ajanı zorlamıyor (son koşuda 126/127) ve biçim, tutarlılık gibi sorunları ölçmüyor.
   İkinci koşuda puanlayıcı kararlarının yarısı (65/128) yazışmalarla karşılaştırıldı; dördüncü
   koşuda yalnızca altı vakanın kararlarına bakıldı.
-- Kalın yazı yasağı istemle tam tutturulamadı (48 vakanın 2'sinde sürüyor); yanıt kodla
-  temizlenmiyor.
+- Kodla temizlenen tek biçim işareti kalın yazıdır. Başlık ve tablo yalnızca istemle yasaklı;
+  dört koşuda hiç görülmediler.
 - Ölçüm vakaları taslaktır ve tek bir kişinin sentetik veriye bakarak yazdığı beklentilerdir; saha
   deneyimiyle gözden geçirilmedi. Otomatik denetimler alt dize aradığı için bir olgunun farklı
   yazımı (ör. "1890 TL" yerine "bin sekiz yüz doksan lira") vakayı haksız yere bırakabilir. İlk

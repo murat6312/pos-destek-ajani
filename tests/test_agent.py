@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from mock_tms.app import create_app
 from posagent.adapters.tms_http import HttpTmsAdapter
-from posagent.agent import CARD_WARNING, Agent
+from posagent.agent import CARD_WARNING, Agent, strip_bold
 from posagent.audit import AuditLog
 from posagent.firm import load_profile
 from posagent.pricing import PRICES_USD_PER_MTOK, Usage
@@ -137,6 +137,30 @@ def test_card_number_in_model_output_is_masked(seeded_db_path):
     client = FakeClient(response(text(f"Kart numaranız {TEST_CARD} olarak görünüyor.")))
     reply = make_agent(seeded_db_path, client).reply("Kartım hangisiydi?")
     assert "4111" not in reply.text and PLACEHOLDER in reply.text
+
+
+def test_bold_markers_in_model_output_are_removed(seeded_db_path):
+    client = FakeClient(response(text("Kayıt numaranız: **TK000001**. Ret kodu **51**.")))
+    agent = make_agent(seeded_db_path, client)
+
+    reply = agent.reply("Kartı geçmedi, kayıt açar mısınız?")
+
+    assert reply.text == "Kayıt numaranız: TK000001. Ret kodu 51."
+    assert agent.audit.entries[-1]["text"] == reply.text  # denetim kaydı işyerinin gördüğü metni tutar
+
+
+@pytest.mark.parametrize(
+    ("raw", "shown"),
+    [
+        ("Paranız **7 Aralık Pazartesi** günü yatar.", "Paranız 7 Aralık Pazartesi günü yatar."),
+        ("- **Brüt satış:** 21.344,50 TL\n- **Net:** 17.866,30 TL", "- Brüt satış: 21.344,50 TL\n- Net: 17.866,30 TL"),
+        ("Kart: **** **** **** 4471", "Kart: **** **** **** 4471"),  # maskeli kart gösterimi bozulmaz
+        ("2 ** 3 = 8", "2 ** 3 = 8"),
+        ("Yıldızsız düz metin.", "Yıldızsız düz metin."),
+    ],
+)
+def test_strip_bold(raw, shown):
+    assert strip_bold(raw) == shown
 
 
 def test_denied_tool_call_returns_an_error_result_without_data(seeded_db_path):
