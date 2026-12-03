@@ -1,0 +1,399 @@
+"""Ajanın araçları ve yetki denetimi.
+
+Güvenlik sınırı sistem isteminde değil buradadır:
+- Model hiçbir araca işyeri numarası veremez; işyeri oturumdan gelir.
+- Terminal ya da işlem numarası alan her çağrıda kaydın oturumdaki işyerine ait
+  olduğu burada denetlenir. Ait değilse veri modele hiç dönmez; "bulunamadı" ile
+  "sana ait değil" aynı yanıtı üretir (kaydın var olduğu bilgisi de sızmaz).
+- İade aracı para hareketi yapmaz; insan onayına düşen bir talep oluşturur.
+- Her çağrı, sonucu ile birlikte denetim kaydına yazılır.
+
+Araç sınırında tutarlar TL (ondalıklı sayı), oranlar yüzde olarak verilir; kuruş
+ve baz puan yalnızca sistemler arasında kullanılır.
+"""
+
+import json
+import time
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+from .adapters.base import TmsAdapter, TmsError
+from .audit import AuditLog
+from .firm import FirmProfile
+from .safety import mask_card_numbers
+
+TICKET_CATEGORIES = ["baglanti", "cihaz", "gun_sonu", "hakedis", "iade", "itiraz", "taksit_komisyon", "diger"]
+PRIORITIES = ["LOW", "NORMAL", "HIGH"]
+MAX_SETTLEMENT_RANGE_DAYS = 31
+
+NOT_YOURS = "Bu kayıt oturumdaki işyerine ait değil ya da bulunamadı. Başka bir işyerinin verisine erişilemez."
+REFUND_CREATED = (
+    "İade talebi oluşturuldu ve onay bekliyor. İade henüz yapılmadı; yetkili ekip "
+    "onayladıktan sonra tutar işlemin yapıldığı karta gönderilir."
+)
+UNKNOWN_CODE = (
+    "Bu kod bilgi tabanında yok. Anlamını tahmin etme; işyerine kodun tanımlı olmadığını "
+    "söyle ve gerekiyorsa destek kaydı aç."
+)
+
+
+@dataclass(frozen=True)
+class ToolResult:
+    content: str  # modele dönen JSON metni
+    # ok | invalid (hatalı girdi) | rejected (iş kuralı) | denied (yetki) | not_found | error (sistem)
+    outcome: str = "ok"
+
+    @property
+    def is_error(self) -> bool:
+        return self.outcome != "ok"
+
+
+class _Rejected(Exception):
+    def __init__(self, outcome: str, message: str):
+        super().__init__(message)
+        self.outcome = outcome
+        self.message = message
+
+
+def _tl(kurus: int) -> float:
+    return round(kurus / 100, 2)
+
+
+def _money_in_tl(row: dict, *, drop: tuple[str, ...] = ()) -> dict:
+    """`_kurus` ile biten alanları TL'ye çevirir, istenmeyen alanları atar."""
+    out = {}
+    for key, value in row.items():
+        if key in drop:
+            continue
+        if key.endswith("_kurus"):
+            out[key.removesuffix("_kurus") + "_tl"] = _tl(value)
+        else:
+            out[key] = value
+    return out
+
+
+def _text(tool_input: dict, key: str, *, min_length: int = 1) -> str:
+    value = tool_input.get(key)
+    if not isinstance(value, str) or len(value.strip()) < min_length:
+        raise _Rejected("invalid", f"'{key}' alanı en az {min_length} karakterlik bir metin olmalı.")
+    return value.strip()
+
+
+def _date(tool_input: dict, key: str) -> date:
+    try:
+        return date.fromisoformat(_text(tool_input, key))
+    except ValueError:
+        raise _Rejected("invalid", f"'{key}' alanı YYYY-AA-GG biçiminde geçerli bir tarih olmalı.") from None
+
+
+def _amount_kurus(tool_input: dict, key: str) -> int:
+    value = tool_input.get(key)
+    try:
+        if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+            raise InvalidOperation
+        kurus = Decimal(str(value)) * 100
+    except InvalidOperation:
+        raise _Rejected("invalid", f"'{key}' alanı TL cinsinden bir sayı olmalı (örn. 1250.00).") from None
+    if not kurus.is_finite() or kurus <= 0 or kurus != kurus.to_integral_value():
+        raise _Rejected("invalid", f"'{key}' sıfırdan büyük olmalı ve en fazla iki ondalık hane içermeli.")
+    return int(kurus)
+
+
+class ToolBox:
+    def __init__(self, adapter: TmsAdapter, profile: FirmProfile, merchant_id: str, audit: AuditLog):
+        self.adapter = adapter
+        self.profile = profile
+        self.merchant_id = merchant_id
+        self.audit = audit
+        self._handlers = {
+            "get_merchant_overview": self._get_merchant_overview,
+            "get_terminal_status": self._get_terminal_status,
+            "list_transactions": self._list_transactions,
+            "list_settlements": self._list_settlements,
+            "lookup_response_code": self._lookup_response_code,
+            "get_guide": self._get_guide,
+            "create_ticket": self._create_ticket,
+            "create_refund_request": self._create_refund_request,
+        }
+
+    # ------------------------------------------------------------- çalıştırma
+
+    def execute(self, name: str, tool_input: dict) -> ToolResult:
+        started = time.perf_counter()
+        error = None
+        try:
+            handler = self._handlers.get(name)
+            if handler is None:
+                raise _Rejected("invalid", f"'{name}' adında bir araç yok.")
+            if not isinstance(tool_input, dict):
+                raise _Rejected("invalid", "Araç girdisi bir nesne olmalı.")
+            # Kart numarası araç girdisinde de taşınmaz (destek kaydı özeti, iade nedeni vb.).
+            tool_input = {k: mask_card_numbers(v)[0] if isinstance(v, str) else v for k, v in tool_input.items()}
+            result = ToolResult(json.dumps(handler(tool_input), ensure_ascii=False))
+        except _Rejected as rejected:
+            error = rejected.message
+            result = ToolResult(json.dumps({"error": error}, ensure_ascii=False), outcome=rejected.outcome)
+        except TmsError as exc:
+            error = f"{exc.status}: {exc.detail}"
+            body = {"error": "Terminal yönetim sistemi isteği tamamlayamadı.", "status": exc.status, "detail": exc.detail}
+            result = ToolResult(json.dumps(body, ensure_ascii=False), outcome="error")
+
+        self.audit.record(
+            "tool_call",
+            tool=name,
+            input=tool_input,
+            outcome=result.outcome,
+            duration_ms=round((time.perf_counter() - started) * 1000),
+            **({"error": error} if error else {}),
+        )
+        return result
+
+    # ---------------------------------------------------------- yetki denetimi
+
+    def _own_terminal(self, terminal_id: str) -> dict:
+        try:
+            status = self.adapter.get_terminal_status(terminal_id)
+        except TmsError as exc:
+            if exc.status == 404:
+                raise _Rejected("not_found", NOT_YOURS) from None
+            raise
+        if status["merchant_id"] != self.merchant_id:
+            raise _Rejected("denied", NOT_YOURS)
+        return status
+
+    def _own_transaction(self, transaction_id: str) -> dict:
+        try:
+            txn = self.adapter.get_transaction(transaction_id)
+        except TmsError as exc:
+            if exc.status == 404:
+                raise _Rejected("not_found", NOT_YOURS) from None
+            raise
+        if txn["merchant_id"] != self.merchant_id:
+            raise _Rejected("denied", NOT_YOURS)
+        return txn
+
+    # ------------------------------------------------------------------ araçlar
+
+    def _get_merchant_overview(self, _: dict) -> dict:
+        merchant = self.adapter.get_merchant(self.merchant_id)
+        return {
+            "merchant": {
+                "id": merchant["id"],
+                "name": merchant["name"],
+                "sector": merchant["sector"],
+                "city": merchant["city"],
+                "commission_rate_percent": merchant["commission_rate_bps"] / 100,
+                "installment_commission_rate_percent": merchant["installment_commission_rate_bps"] / 100,
+                "settlement_delay_days": merchant["settlement_delay_days"],
+                "monthly_terminal_fee_tl": _tl(merchant["monthly_terminal_fee_kurus"]),
+            },
+            "terminals": self.adapter.list_terminals(self.merchant_id),
+        }
+
+    def _get_terminal_status(self, tool_input: dict) -> dict:
+        return self._own_terminal(_text(tool_input, "terminal_id").upper())
+
+    def _list_transactions(self, tool_input: dict) -> dict:
+        on = _date(tool_input, "date")
+        terminal_id = None
+        if tool_input.get("terminal_id"):
+            terminal_id = _text(tool_input, "terminal_id").upper()
+            self._own_terminal(terminal_id)
+        rows = self.adapter.list_transactions(self.merchant_id, on, terminal_id)
+        transactions = []
+        for row in rows:
+            view = {
+                "id": row["id"],
+                "time": row["ts"][11:19],
+                "terminal_id": row["terminal_id"],
+                "type": row["type"],
+                "status": row["status"],
+                "response_code": row["response_code"],
+                "amount_tl": _tl(row["amount_kurus"]),
+                "installments": row["installments"],
+                "card_last4": row["card_last4"],
+                "card_scheme": row["card_scheme"],
+                "entry_mode": row["entry_mode"],
+            }
+            if row["original_transaction_id"]:
+                view["original_transaction_id"] = row["original_transaction_id"]
+            transactions.append(view)
+        return {"date": on.isoformat(), "count": len(transactions), "transactions": transactions}
+
+    def _list_settlements(self, tool_input: dict) -> dict:
+        start, end = _date(tool_input, "start_date"), _date(tool_input, "end_date")
+        if end < start or (end - start).days > MAX_SETTLEMENT_RANGE_DAYS:
+            raise _Rejected(
+                "invalid", f"Bitiş tarihi başlangıçtan önce olamaz; aralık en fazla {MAX_SETTLEMENT_RANGE_DAYS} gün."
+            )
+        rows = self.adapter.list_settlements(self.merchant_id, start, end)
+        return {
+            "payout_date_from": start.isoformat(),
+            "payout_date_to": end.isoformat(),
+            "count": len(rows),
+            "settlements": [_money_in_tl(row, drop=("merchant_id",)) for row in rows],
+        }
+
+    def _lookup_response_code(self, tool_input: dict) -> dict:
+        code = _text(tool_input, "code").upper()
+        if code.isdigit():
+            code = code.zfill(2)
+        entry = self.profile.response_codes.get(code)
+        if entry is None:
+            return {"code": code, "found": False, "message": UNKNOWN_CODE}
+        return {"code": code, "found": True, **entry}
+
+    def _get_guide(self, tool_input: dict) -> dict:
+        topic = _text(tool_input, "topic")
+        guide = self.profile.guides.get(topic)
+        if guide is None:
+            raise _Rejected("invalid", f"'{topic}' konusu yok. Geçerli konular: {', '.join(self.profile.guides)}")
+        return {"topic": guide.topic, "title": guide.title, "content": guide.body}
+
+    def _create_ticket(self, tool_input: dict) -> dict:
+        category = _text(tool_input, "category")
+        if category not in TICKET_CATEGORIES:
+            raise _Rejected("invalid", f"Geçersiz kategori. Geçerli değerler: {', '.join(TICKET_CATEGORIES)}")
+        priority = tool_input.get("priority") or "NORMAL"
+        if priority not in PRIORITIES:
+            raise _Rejected("invalid", f"Geçersiz öncelik. Geçerli değerler: {', '.join(PRIORITIES)}")
+        summary = _text(tool_input, "summary", min_length=10)
+        terminal_id = None
+        if tool_input.get("terminal_id"):
+            terminal_id = _text(tool_input, "terminal_id").upper()
+            self._own_terminal(terminal_id)
+        created = self.adapter.create_ticket(
+            self.merchant_id, category=category, summary=summary, priority=priority, terminal_id=terminal_id
+        )
+        return {
+            "ticket_id": created["id"],
+            "status": created["status"],
+            "priority": created["priority"],
+            "message": "Destek kaydı açıldı; destek ekibi işyerine dönüş yapacak.",
+        }
+
+    def _create_refund_request(self, tool_input: dict) -> dict:
+        transaction_id = _text(tool_input, "transaction_id").upper()
+        amount_kurus = _amount_kurus(tool_input, "amount_tl")
+        reason = _text(tool_input, "reason", min_length=3)
+        self._own_transaction(transaction_id)
+        try:
+            created = self.adapter.create_refund_request(
+                self.merchant_id, transaction_id=transaction_id, amount_kurus=amount_kurus, reason=reason
+            )
+        except TmsError as exc:
+            if exc.status != 409:
+                raise
+            if isinstance(exc.detail, dict):
+                message = f"{exc.detail['message']}. İade edilebilir tutar: {_tl(exc.detail['refundable_kurus']):.2f} TL."
+            else:
+                message = str(exc.detail)
+            raise _Rejected("rejected", message) from None
+        return {
+            "request_id": created["id"],
+            "status": created["status"],
+            "transaction_id": transaction_id,
+            "amount_tl": _tl(created["amount_kurus"]),
+            "message": REFUND_CREATED,
+        }
+
+    # --------------------------------------------------------------- tanımlar
+
+    def definitions(self) -> list[dict]:
+        """Modele verilen araç tanımları. Hiçbirinde işyeri numarası alanı yoktur."""
+        topics = "\n".join(f"- {guide.topic}: {guide.title}" for guide in self.profile.guides.values())
+        day = {"type": "string", "description": "YYYY-AA-GG biçiminde tarih"}
+        terminal = {"type": "string", "description": "Terminal numarası (örn. PS000001)"}
+
+        def tool(name: str, description: str, properties: dict, required: list[str]) -> dict:
+            schema = {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
+            return {"name": name, "description": description, "input_schema": schema}
+
+        return [
+            tool(
+                "get_merchant_overview",
+                "Oturumdaki işyerinin bilgilerini getirir: komisyon oranları, valör (ödemenin kaç gün sonra "
+                "yapıldığı), aylık cihaz bedeli ve terminallerin listesi (numara, model, durum, varsa arıza kodu). "
+                "Kullanıcı terminal numarası vermediyse ya da komisyon/valör soruyorsa bunu çağır.",
+                {},
+                [],
+            ),
+            tool(
+                "get_terminal_status",
+                "Bir terminalin anlık durumunu getirir: çevrimiçi olup olmadığı, son görülme zamanı, sinyal ve "
+                "batarya düzeyi, yazılım sürümü, son gün sonu zamanı, kapatılmayı bekleyen işlem sayısı, arıza "
+                "kodu ve açıklaması. 'İşlem alamıyorum', 'gün sonu alamıyorum' gibi cihaz sorunlarında kullan.",
+                {"terminal_id": terminal},
+                ["terminal_id"],
+            ),
+            tool(
+                "list_transactions",
+                "İşyerinin belirli bir gündeki kart işlemlerini listeler. Bir işlemi bulmak, ret kodunu görmek ya "
+                "da iade talebinden önce işlem numarasını öğrenmek için kullan. status değerleri: "
+                "APPROVED=onaylandı, DECLINED=reddedildi (response_code alanına bak), VOIDED=aynı gün iptal "
+                "edildi, REVERSED=bankadan yanıt gelmediği için ters işlem yapıldı (ödeme alınmadı). "
+                "type değerleri: SALE=satış, REFUND=iade.",
+                {"date": day, "terminal_id": {**terminal, "description": "İsteğe bağlı: yalnızca bu terminalin işlemleri"}},
+                ["date"],
+            ),
+            tool(
+                "list_settlements",
+                "İşyerinin hakediş (ödeme) kayıtlarını ödeme gününe göre listeler. Her kayıt bir işlem gününü "
+                "kapsar: brüt satış, komisyon, iade, kart sahibi itirazı (chargeback), cihaz bedeli, net tutar, "
+                "durum (PAID=ödendi, PENDING=ödeme günü henüz gelmedi, HELD=bekletiliyor) ve varsa açıklama notu. "
+                "'Hakedişim eksik yattı' ya da 'yatmadı' sorularında kullan. Tek gün için başlangıç ve bitişe "
+                "aynı tarihi ver; aralık en fazla 31 gündür.",
+                {
+                    "start_date": {**day, "description": "Ödeme günü aralığının başlangıcı (YYYY-AA-GG)"},
+                    "end_date": {**day, "description": "Ödeme günü aralığının bitişi (YYYY-AA-GG)"},
+                },
+                ["start_date", "end_date"],
+            ),
+            tool(
+                "lookup_response_code",
+                "Bir yanıt/ret kodunun (örn. 05, 51, 91) anlamını ve işyerinin ne yapması gerektiğini bilgi "
+                "tabanından getirir. Kod anlamlarını ezberden söyleme, her zaman bu aracı kullan. Kod bilgi "
+                "tabanında yoksa tahmin yürütme.",
+                {"code": {"type": "string", "description": "Yanıt kodu (örn. 05)"}},
+                ["code"],
+            ),
+            tool(
+                "get_guide",
+                "Bir konunun kılavuzunu getirir: arıza giderme adımları, kurallar ve süreler. İşyerine adım "
+                "önermeden ya da kural/süre söylemeden önce ilgili kılavuzu oku. Konular:\n" + topics,
+                {"topic": {"type": "string", "enum": list(self.profile.guides)}},
+                ["topic"],
+            ),
+            tool(
+                "create_ticket",
+                "İnsan destek ekibine devredilmesi gereken durumlar için destek kaydı açar: kılavuzdaki adımlarla "
+                "çözülmeyen arızalar, servis gerektiren cihazlar, açıklanamayan hakediş farkları, itirazlar, "
+                "oran/valör talepleri ve emin olmadığın her durum. Özete sorunu, varsa terminal numarasını ve "
+                "denenen adımları yaz. Kart numarası yazma.",
+                {
+                    "category": {"type": "string", "enum": TICKET_CATEGORIES},
+                    "summary": {"type": "string", "description": "Sorunun özeti ve denenen adımlar"},
+                    "priority": {
+                        "type": "string",
+                        "enum": PRIORITIES,
+                        "description": "HIGH: işyeri hiç işlem alamıyor, cihaz kilitli ya da güvenlik riski var. "
+                        "LOW: bilgi ya da oran/valör talebi. Diğer durumlar NORMAL.",
+                    },
+                    "terminal_id": {**terminal, "description": "İsteğe bağlı: sorunun ilgili olduğu terminal"},
+                },
+                ["category", "summary", "priority"],
+            ),
+            tool(
+                "create_refund_request",
+                "Onaylanmış bir satış işlemi için iade TALEBİ oluşturur. İadeyi yapmaz; talep yetkili ekibin "
+                "onayına düşer. Çağırmadan önce list_transactions ile işlemi bul ve işyerine işlemi (saat, tutar, "
+                "kartın son 4 hanesi) ve iade tutarını teyit ettir.",
+                {
+                    "transaction_id": {"type": "string", "description": "İade edilecek satışın işlem numarası"},
+                    "amount_tl": {"type": "number", "description": "İade tutarı, TL (örn. 1250.00)"},
+                    "reason": {"type": "string", "description": "İade nedeni"},
+                },
+                ["transaction_id", "amount_tl", "reason"],
+            ),
+        ]

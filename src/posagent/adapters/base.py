@@ -1,0 +1,48 @@
+"""Adaptör arayüzü: ajanın bir firmanın sistemlerinden beklediği işlemler.
+
+Ajan çekirdeği yalnızca bu arayüzü bilir. Yeni bir firmaya kurulumda o firmanın
+API'sini bu arayüze çeviren bir sınıf yazılır; çekirdek değişmez.
+
+Veri sözleşmesi (adaptörün döndürdüğü sözlükler):
+- Tutarlar kuruş cinsinden tam sayıdır ve alan adı `_kurus` ile biter.
+- Oranlar baz puandır ve alan adı `_bps` ile biter (299 = %2,99).
+- Tarihler `YYYY-AA-GG`, zamanlar ISO 8601 metnidir.
+- Terminal ve işlem kayıtları sahibini `merchant_id` alanında taşır; yetki
+  denetimi bu alana bakılarak araç katmanında yapılır.
+
+Adaptör yetki denetimi yapmaz; kendisine söylenen kaydı getirir.
+"""
+
+from datetime import date
+from typing import Protocol
+
+
+class TmsError(Exception):
+    """Firma sistemi isteği reddetti ya da ulaşılamadı."""
+
+    def __init__(self, status: int, detail):
+        super().__init__(f"{status}: {detail}")
+        self.status = status
+        self.detail = detail
+
+
+class TmsAdapter(Protocol):
+    def get_merchant(self, merchant_id: str) -> dict: ...
+
+    def list_terminals(self, merchant_id: str) -> list[dict]: ...
+
+    def get_terminal_status(self, terminal_id: str) -> dict: ...
+
+    def list_transactions(self, merchant_id: str, on: date, terminal_id: str | None = None) -> list[dict]: ...
+
+    def get_transaction(self, transaction_id: str) -> dict: ...
+
+    def list_settlements(self, merchant_id: str, date_from: date, date_to: date) -> list[dict]: ...
+
+    def create_ticket(
+        self, merchant_id: str, *, category: str, summary: str, priority: str, terminal_id: str | None
+    ) -> dict: ...
+
+    def create_refund_request(
+        self, merchant_id: str, *, transaction_id: str, amount_kurus: int, reason: str
+    ) -> dict: ...
