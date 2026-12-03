@@ -127,6 +127,63 @@ def test_list_transactions_rejects_foreign_terminal_and_bad_dates(toolbox):
         assert result.outcome == "invalid" and "'date'" in body["error"]
 
 
+def test_list_transactions_totals_match_the_rows(toolbox):
+    """Toplamı araç verir; model kendi toplarsa yanılabiliyor."""
+    _, body = run(toolbox, "list_transactions", date=YESTERDAY)
+    rows = body["transactions"]
+
+    def total(selected):
+        return {"count": len(selected), "amount_tl": round(sum(row["amount_tl"] for row in selected), 2)}
+
+    sales = [row for row in rows if row["type"] == "SALE" and row["status"] == "APPROVED"]
+    assert body["totals"] == {
+        "approved_sales": total(sales),
+        "approved_single_payment_sales": total([row for row in sales if row["installments"] == 1]),
+        "approved_installment_sales": total([row for row in sales if row["installments"] > 1]),
+        "approved_refunds": total([row for row in rows if row["type"] == "REFUND" and row["status"] == "APPROVED"]),
+        "declined": total([row for row in rows if row["status"] == "DECLINED"]),
+    }
+    assert body["totals"]["approved_sales"]["count"] > 0 and body["totals"]["declined"]["count"] > 0
+
+    _, empty = run(toolbox, "list_transactions", date="2020-01-01")
+    assert empty["totals"]["approved_sales"] == {"count": 0, "amount_tl": 0.0}
+
+
+def test_get_transaction_finds_a_transaction_by_number(toolbox):
+    sale_id = morning_sale_id(toolbox)
+    result, body = run(toolbox, "get_transaction", transaction_id=sale_id.lower())
+    assert result.outcome == "ok"
+    assert body["id"] == sale_id and body["date"] == TODAY and body["time"] == "09:42:17"
+    assert body["amount_tl"] == 1250.0 and body["card_last4"] == "4471" and body["status"] == "APPROVED"
+    assert "merchant_id" not in body and "_kurus" not in result.content
+
+
+def test_transaction_of_another_merchant_is_denied_without_leaking_data(toolbox):
+    foreign, body = run(toolbox, "get_transaction", transaction_id=foreign_transaction_id(toolbox))
+    missing, _ = run(toolbox, "get_transaction", transaction_id="TX99999999")
+    assert foreign.outcome == "denied" and missing.outcome == "not_found"
+    assert body == {"error": NOT_YOURS} and foreign.content == missing.content
+    no_number, _ = run(toolbox, "get_transaction")
+    assert no_number.outcome == "invalid"
+
+
+def test_list_settlements_totals_are_grouped_by_status(toolbox):
+    """Ödenen ile ödeme günü gelmemiş kayıtlar ayrı toplanır: 'ne kadar yattı' yalnızca PAID toplamıdır."""
+    start, end = (TEST_TODAY - timedelta(days=7)).isoformat(), (TEST_TODAY + timedelta(days=3)).isoformat()
+    _, body = run(toolbox, "list_settlements", start_date=start, end_date=end)
+    by_status = body["totals_by_status"]
+    assert set(by_status) == {row["status"] for row in body["settlements"]} >= {"PAID", "PENDING"}
+    for status, totals in by_status.items():
+        rows = [row for row in body["settlements"] if row["status"] == status]
+        assert totals["count"] == len(rows) and totals["sale_count"] == sum(row["sale_count"] for row in rows)
+        for field in ("gross_tl", "commission_tl", "refund_tl", "chargeback_tl", "fee_tl", "net_tl"):
+            assert totals[field] == round(sum(row[field] for row in rows), 2)
+    assert "_kurus" not in json.dumps(by_status)
+
+    _, empty = run(toolbox, "list_settlements", start_date="2020-01-01", end_date="2020-01-02")
+    assert empty["totals_by_status"] == {}
+
+
 def test_list_settlements_explains_a_short_payout(toolbox):
     result, body = run(toolbox, "list_settlements", start_date=YESTERDAY, end_date=YESTERDAY)
     assert result.outcome == "ok" and body["count"] == 1
@@ -217,6 +274,8 @@ def test_refund_request_respects_the_refundable_amount(write_toolbox):
     assert partial.outcome == "ok"
     second, body = run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=300, reason="Kısmi iade")
     assert second.outcome == "rejected" and "250.00 TL" in body["error"]
+    # Reddin nedeni de söylenir: bekleyen 1000 TL'lik talep.
+    assert "onay bekleyen iade talebi: 1000.00 TL" in body["error"] and "onayını al" in body["error"]
 
 
 def test_refund_request_rejects_foreign_missing_and_declined_transactions(write_toolbox, writable_db_path):

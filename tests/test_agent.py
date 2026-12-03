@@ -49,7 +49,7 @@ def test_plain_answer(seeded_db_path):
     request = client.requests[0]
     assert request["model"] == MODEL and request["max_tokens"] == 8000
     assert request["cache_control"] == {"type": "ephemeral"}
-    assert len(request["tools"]) == 8
+    assert len(request["tools"]) == 9
     firm_block, session_block = request["system"]
     assert firm_block["cache_control"] == {"type": "ephemeral"} and "Örnek Ödeme" in firm_block["text"]
     assert "cache_control" not in session_block and "Yıldız Market" in session_block["text"]

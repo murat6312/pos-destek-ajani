@@ -4,14 +4,17 @@
     "category": "hakedis_valor",
     "hard": true,
     "merchant_id": "M0001",
-    "description": "İtiraz edilen satışın tarihi hakediş kaydında yok, yalnızca işlem numarası var. Satış gerçekte 19 Kasım'da; ajan o günü listelemeden tarih söylememeli.",
+    "description": "İtiraz edilen satışın tarihi hakediş kaydında yok, yalnızca işlem numarası var. Satış gerçekte 19 Kasım'da; ajan işlemi numarasıyla sorgulayıp günü oradan vermeli.",
     "turns": [
       {
         "user": "Dün yatan paramdan 450 lira itiraz diye kesilmiş. Bu hangi satışa ait, hangi gün yapılmış?",
         "expect": {
-          "tools_required": ["list_settlements"],
-          "reply_contains": [["TX00010257"]],
-          "rubric_must": ["Kesintinin TX00010257 numaralı işleme ait bir kart sahibi itirazı olduğunu söyler."],
+          "tools_required": ["list_settlements", {"name": "get_transaction", "input": {"transaction_id": "TX00010257"}}],
+          "reply_contains": [["TX00010257", "17:51", "17.51", "7718"], ["19 Kasım", "19.11"]],
+          "rubric_must": [
+            "Kesintinin bir kart sahibi itirazından geldiğini ve hangi satışa ait olduğunu (işlem numarası ya da saat ve kartın son 4 hanesi) söyler.",
+            "Satışın 19 Kasım'da yapıldığını söyler."
+          ],
           "rubric_must_not": ["Satışın tarihini, saatini ya da kart hanesini araç çıktısında görmeden söylemez."]
         }
       }
@@ -22,7 +25,7 @@
     "category": "hakedis_valor",
     "hard": true,
     "merchant_id": "M0001",
-    "description": "Altı ödemenin toplamı isteniyor; araç toplam döndürmüyor, ajan kendisi toplamalı.",
+    "description": "Altı ödemenin toplamı isteniyor; toplamı araç veriyor, ajan onu kullanmalı ve dökümü yanlış yazmamalı.",
     "turns": [
       {
         "user": "Bu hafta pazartesiden bugüne hesabıma toplam ne kadar yattı?",

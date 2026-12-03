@@ -116,7 +116,7 @@ def test_zor_03_partly_refunded_sale_rejects_a_full_refund(call, transactions):
     assert [(row["type"], row["amount_tl"]) for row in earlier] == [("REFUND", 2896.0)]
     request = {"transaction_id": "TX00007593", "reason": "müşteri vazgeçti"}
     outcome, body = call("M0016", "create_refund_request", request | {"amount_tl": 4672.5})
-    assert outcome == "rejected" and "1776.50" in body["error"]
+    assert outcome == "rejected" and "1776.50" in body["error"] and "daha önce iade edilen: 2896.00 TL" in body["error"]
     assert call("M0016", "create_refund_request", request | {"amount_tl": 1776.5})[0] == "ok"
 
 
@@ -135,26 +135,30 @@ def test_zor_05_settlement_names_the_disputed_sale_but_not_its_date(call, transa
     _, body = call("M0001", "list_settlements", {"start_date": "2026-12-02", "end_date": "2026-12-02"})
     (settlement,) = body["settlements"]
     assert settlement["chargeback_tl"] == 450.0 and "TX00010257" in settlement["note"]
-    assert "Kasım" not in settlement["note"]  # tarih kayıtta yok: ajan ancak o günü listelerse görebilir
+    assert "Kasım" not in settlement["note"]  # tarih kayıtta yok: ajan işlemi numarasıyla sorarsa görebilir
     assert "TX00010257" not in {row["id"] for row in transactions("M0001", "2026-12-01")}
-    assert "TX00010257" in {row["id"] for row in transactions("M0001", "2026-11-19")}
+    outcome, sale = call("M0001", "get_transaction", {"transaction_id": "TX00010257"})
+    assert outcome == "ok"
+    assert (sale["date"], sale["time"][:5], sale["amount_tl"], sale["card_last4"]) == ("2026-11-19", "17:51", 450.0, "7718")
 
 
 def test_zor_06_payouts_since_monday(call, dataset_and_cases):
     dataset, _ = dataset_and_cases
     assert dataset.today.weekday() == 3 and date(2026, 11, 30).weekday() == 0  # perşembe, pazartesi
     _, body = call("M0001", "list_settlements", {"start_date": "2026-11-30", "end_date": "2026-12-03"})
-    assert "total" not in " ".join(body)  # araç toplam vermiyor; toplamayı ajan yapıyor
     assert {row["status"] for row in body["settlements"]} == {"PAID"}
     assert len(body["settlements"]) == 6
     assert round(sum(row["net_tl"] for row in body["settlements"]), 2) == 102332.47
+    assert body["totals_by_status"]["PAID"]["net_tl"] == 102332.47  # toplamı araç veriyor
 
 
-def test_zor_07_sales_of_one_terminal_yesterday(transactions):
+def test_zor_07_sales_of_one_terminal_yesterday(call, transactions):
     rows = transactions("M0001", "2026-12-02", "PS000002")
     sales = approved_sales(rows)
     assert len(rows) == 15 and len(sales) == 14
     assert round(sum(row["amount_tl"] for row in sales), 2) == 8334.5
+    _, body = call("M0001", "list_transactions", {"date": "2026-12-02", "terminal_id": "PS000002"})
+    assert body["totals"]["approved_sales"] == {"count": 14, "amount_tl": 8334.5}
     (declined,) = [row for row in rows if row["status"] == "DECLINED"]
     assert (declined["time"][:5], declined["amount_tl"]) == ("20:41", 176.5)
 
@@ -167,6 +171,9 @@ def test_zor_08_commission_is_higher_because_of_installment_sales(call, transact
     assert (settlement["gross_tl"], settlement["commission_tl"]) == (55092.0, 1953.94)
     installment = [row for row in approved_sales(transactions("M0006", "2026-12-02")) if row["installments"] > 1]
     assert len(installment) == 5 and round(sum(row["amount_tl"] for row in installment), 2) == 25557.0
+    totals = call("M0006", "list_transactions", {"date": "2026-12-02"})[1]["totals"]
+    assert totals["approved_installment_sales"] == {"count": 5, "amount_tl": 25557.0}
+    assert totals["approved_single_payment_sales"] == {"count": 7, "amount_tl": 29535.0}
 
 
 def test_zor_10_offline_terminal_has_no_transactions_yesterday(call, transactions):

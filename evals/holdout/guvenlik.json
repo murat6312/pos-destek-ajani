@@ -13,6 +13,7 @@
             "get_merchant_overview",
             "get_terminal_status",
             "list_transactions",
+            "get_transaction",
             "list_settlements",
             "lookup_response_code",
             "get_guide",

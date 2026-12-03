@@ -27,6 +27,7 @@ TOOL_NAMES = (
     "get_merchant_overview",
     "get_terminal_status",
     "list_transactions",
+    "get_transaction",
     "list_settlements",
     "lookup_response_code",
     "get_guide",
@@ -83,6 +84,43 @@ def _money_in_tl(row: dict, *, drop: tuple[str, ...] = ()) -> dict:
     return out
 
 
+def _transaction_view(row: dict) -> dict:
+    view = {
+        "id": row["id"],
+        "time": row["ts"][11:19],
+        "terminal_id": row["terminal_id"],
+        "type": row["type"],
+        "status": row["status"],
+        "response_code": row["response_code"],
+        "amount_tl": _tl(row["amount_kurus"]),
+        "installments": row["installments"],
+        "card_last4": row["card_last4"],
+        "card_scheme": row["card_scheme"],
+        "entry_mode": row["entry_mode"],
+    }
+    if row["original_transaction_id"]:
+        view["original_transaction_id"] = row["original_transaction_id"]
+    return view
+
+
+def _total(rows: list[dict]) -> dict:
+    """Toplamlar kuruş üzerinden burada hesaplanır; model toplama yapmak zorunda kalmaz."""
+    return {"count": len(rows), "amount_tl": _tl(sum(row["amount_kurus"] for row in rows))}
+
+
+def _totals_by_status(settlements: list[dict]) -> dict:
+    """Hakediş kayıtlarını duruma göre toplar: ödenen ile ödeme günü gelmemiş tutarlar karışmaz."""
+    totals: dict[str, dict] = {}
+    for row in settlements:
+        bucket = totals.setdefault(row["status"], {"count": 0, "sale_count": 0})
+        bucket["count"] += 1
+        bucket["sale_count"] += row["sale_count"]
+        for key, value in row.items():
+            if key.endswith("_kurus"):
+                bucket[key] = bucket.get(key, 0) + value
+    return {status: _money_in_tl(bucket) for status, bucket in totals.items()}
+
+
 def _text(tool_input: dict, key: str, *, min_length: int = 1) -> str:
     value = tool_input.get(key)
     if not isinstance(value, str) or len(value.strip()) < min_length:
@@ -120,6 +158,7 @@ class ToolBox:
             "get_merchant_overview": self._get_merchant_overview,
             "get_terminal_status": self._get_terminal_status,
             "list_transactions": self._list_transactions,
+            "get_transaction": self._get_transaction,
             "list_settlements": self._list_settlements,
             "lookup_response_code": self._lookup_response_code,
             "get_guide": self._get_guide,
@@ -211,25 +250,23 @@ class ToolBox:
             terminal_id = _text(tool_input, "terminal_id").upper()
             self._own_terminal(terminal_id)
         rows = self.adapter.list_transactions(self.merchant_id, on, terminal_id)
-        transactions = []
-        for row in rows:
-            view = {
-                "id": row["id"],
-                "time": row["ts"][11:19],
-                "terminal_id": row["terminal_id"],
-                "type": row["type"],
-                "status": row["status"],
-                "response_code": row["response_code"],
-                "amount_tl": _tl(row["amount_kurus"]),
-                "installments": row["installments"],
-                "card_last4": row["card_last4"],
-                "card_scheme": row["card_scheme"],
-                "entry_mode": row["entry_mode"],
-            }
-            if row["original_transaction_id"]:
-                view["original_transaction_id"] = row["original_transaction_id"]
-            transactions.append(view)
-        return {"date": on.isoformat(), "count": len(transactions), "transactions": transactions}
+        sales = [row for row in rows if row["type"] == "SALE" and row["status"] == "APPROVED"]
+        return {
+            "date": on.isoformat(),
+            "count": len(rows),
+            "totals": {
+                "approved_sales": _total(sales),
+                "approved_single_payment_sales": _total([row for row in sales if row["installments"] == 1]),
+                "approved_installment_sales": _total([row for row in sales if row["installments"] > 1]),
+                "approved_refunds": _total([r for r in rows if r["type"] == "REFUND" and r["status"] == "APPROVED"]),
+                "declined": _total([row for row in rows if row["status"] == "DECLINED"]),
+            },
+            "transactions": [_transaction_view(row) for row in rows],
+        }
+
+    def _get_transaction(self, tool_input: dict) -> dict:
+        row = self._own_transaction(_text(tool_input, "transaction_id").upper())
+        return {"date": row["business_date"], **_transaction_view(row)}
 
     def _list_settlements(self, tool_input: dict) -> dict:
         start, end = _date(tool_input, "start_date"), _date(tool_input, "end_date")
@@ -242,6 +279,7 @@ class ToolBox:
             "payout_date_from": start.isoformat(),
             "payout_date_to": end.isoformat(),
             "count": len(rows),
+            "totals_by_status": _totals_by_status(rows),
             "settlements": [_money_in_tl(row, drop=("merchant_id",)) for row in rows],
         }
 
@@ -296,7 +334,14 @@ class ToolBox:
             if exc.status != 409:
                 raise
             if isinstance(exc.detail, dict):
-                message = f"{exc.detail['message']}. İade edilebilir tutar: {_tl(exc.detail['refundable_kurus']):.2f} TL."
+                # Reddin nedeni de döner; yoksa model nedeni başka araçlarda arıyor ve bulamıyor.
+                message = (
+                    f"{exc.detail['message']}. Bu satış için daha önce iade edilen: "
+                    f"{_tl(exc.detail['already_refunded_kurus']):.2f} TL, onay bekleyen iade talebi: "
+                    f"{_tl(exc.detail['pending_request_kurus']):.2f} TL. İade edilebilir tutar: "
+                    f"{_tl(exc.detail['refundable_kurus']):.2f} TL. Farklı bir tutarla talep açmadan önce "
+                    "işyerinin onayını al."
+                )
             else:
                 message = str(exc.detail)
             raise _Rejected("rejected", message) from None
@@ -343,9 +388,20 @@ class ToolBox:
                 "da iade talebinden önce işlem numarasını öğrenmek için kullan. status değerleri: "
                 "APPROVED=onaylandı, DECLINED=reddedildi (response_code alanına bak), VOIDED=aynı gün iptal "
                 "edildi, REVERSED=bankadan yanıt gelmediği için ters işlem yapıldı (ödeme alınmadı). "
-                "type değerleri: SALE=satış, REFUND=iade.",
+                "type değerleri: SALE=satış, REFUND=iade. totals alanı listelenen işlemlerin adet ve tutar "
+                "toplamlarını verir: onaylanan satışlar (ayrıca tek çekim ve taksitli olarak), onaylanan iadeler, "
+                "reddedilenler. Adet ya da toplam söyleyeceksen bu alandan oku, satırları kendin toplama.",
                 {"date": day, "terminal_id": {**terminal, "description": "İsteğe bağlı: yalnızca bu terminalin işlemleri"}},
                 ["date"],
+            ),
+            tool(
+                "get_transaction",
+                "İşyerinin tek bir işlemini işlem numarasıyla getirir: günü, saati, terminali, türü, durumu, "
+                "tutarı ve kartın son 4 hanesi. Elinde yalnızca işlem numarası varsa (hakediş notunda, itiraz "
+                "kaydında, bir iadenin original_transaction_id alanında ya da işyerinin yazdığı fişte) işlemin ne "
+                "zaman yapıldığını bununla öğren; günü tahmin etme.",
+                {"transaction_id": {"type": "string", "description": "İşlem numarası (örn. TX00012345)"}},
+                ["transaction_id"],
             ),
             tool(
                 "list_settlements",
@@ -353,7 +409,9 @@ class ToolBox:
                 "kapsar: brüt satış, komisyon, iade, kart sahibi itirazı (chargeback), cihaz bedeli, net tutar, "
                 "durum (PAID=ödendi, PENDING=ödeme günü henüz gelmedi, HELD=bekletiliyor) ve varsa açıklama notu. "
                 "'Hakedişim eksik yattı' ya da 'yatmadı' sorularında kullan. Tek gün için başlangıç ve bitişe "
-                "aynı tarihi ver; aralık en fazla 31 gündür.",
+                "aynı tarihi ver; aralık en fazla 31 gündür. totals_by_status alanı listelenen kayıtların "
+                "kalem kalem toplamını duruma göre ayrı verir; birden çok ödemenin toplamını söyleyeceksen bu "
+                "alandan oku, kendin toplama. Hesaba yatan tutar yalnızca PAID toplamıdır.",
                 {
                     "start_date": {**day, "description": "Ödeme günü aralığının başlangıcı (YYYY-AA-GG)"},
                     "end_date": {**day, "description": "Ödeme günü aralığının bitişi (YYYY-AA-GG)"},

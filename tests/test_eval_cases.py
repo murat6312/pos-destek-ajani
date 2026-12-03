@@ -74,6 +74,7 @@ def _complete_input(matcher, today) -> dict | None:
     filled = {**defaults.get(matcher.name, {}), **matcher.input}
     required = {
         "get_terminal_status": {"terminal_id"},
+        "get_transaction": {"transaction_id"},
         "create_refund_request": {"transaction_id", "amount_tl"},
     }.get(matcher.name, set())
     return filled if required <= set(filled) else None

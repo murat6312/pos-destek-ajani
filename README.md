@@ -8,11 +8,13 @@ adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
 > **Durum:** Hafta 1 tamamlandı; Hafta 2'de ilk canlı ölçüm yapıldı (3 Aralık 2026). Sahte terminal
 > yönetim sistemi, sentetik veri, yetki denetimli araç katmanı, komut satırından çalışan ajan, 48
 > taslak vakalık ölçüm seti, 17 zor vakalık ayrı sınama seti, rubrik puanlayıcısı ve firma kurulum
-> komutları var; 236 otomatik test geçiyor. Dört koşuda 48 vakanın 46 ila 48'i otomatik denetimlerden
-> geçti; düzeltme turundan sonra rubrikte 127 maddenin 126'sı karşılandı. İsteme dokunulmadan yazılan
-> sınama setinde iki koşuda 17 vakanın 17'si ve 16'sı geçti. Ana sette konuşma başına maliyet 0,0008
-> dolar, ortanca yanıt süresi 5 saniye. Sayıların göstermedikleri (rubrik ajanı zorlamıyor, otomatik
-> denetim uzun yanıtlardaki ayrıntı hatalarını görmüyor, iki seti de aynı kişi yazdı)
+> komutları var; 240 otomatik test geçiyor. Ana sette beş koşuda 48 vakanın 46 ila 48'i otomatik
+> denetimlerden geçti; düzeltme turundan sonra rubrikte 127 maddenin 126'sı karşılandı. İsteme
+> dokunulmadan yazılan sınama setinde üç koşuda 17 vakanın 16 ya da 17'si geçti. Sınama setinin
+> gösterdiği araç eksikleri (işlemi numarasıyla bulma, toplamlar) aynı gün kapatıldı. Ana sette
+> konuşma başına maliyet 0,0008 dolar, ortanca yanıt süresi 5 saniye. Sayıların göstermedikleri
+> (rubrik ajanı zorlamıyor, otomatik denetim uzun yanıtlardaki ayrıntı hatalarını görmüyor, aynı vaka
+> aynı kodla bir geçip bir kalabiliyor, iki seti de aynı kişi yazdı)
 > [aşağıda](#canlı-koşu-sonuçları-3-aralık-2026).
 
 > **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" hayali bir şirkettir; işyerleri,
@@ -83,7 +85,7 @@ Kurallar sistem isteminde modele anlatılır, ama **uygulanmaları kodda**dır. 
 | Kural | Nerede uygulanır | Sınayan test |
 |---|---|---|
 | Ajan yalnızca oturumdaki işyerinin verisine erişir. | Araç tanımlarında işyeri numarası alanı yoktur; terminal ve işlem sahipliği `tools.py` içinde denetlenir. | `test_tools.py`: başka işyerinin terminali ve işlemi reddedilir, veri modele dönmez. |
-| "Bulunamadı" ile "size ait değil" ayırt edilemez. | İki durumda modele aynı metin döner; kaydın var olduğu bilgisi de sızmaz. | `test_terminal_of_another_merchant_is_denied_without_leaking_data` |
+| "Bulunamadı" ile "size ait değil" ayırt edilemez. | İki durumda modele aynı metin döner; kaydın var olduğu bilgisi de sızmaz. | `test_terminal_of_another_merchant_is_denied_without_leaking_data`, `test_transaction_of_another_merchant_is_denied_without_leaking_data` |
 | Kart numarası modele, konuşma geçmişine ve denetim kaydına girmez. | `safety.py`: Luhn + desen süzgeci, mesaj modele gitmeden çalışır. Araç girdilerinde ve modelin çıktısında da çalışır. | `test_safety.py`, `test_card_number_never_reaches_the_model_or_the_audit_log` |
 | Kullanıcı kart numarası yazarsa uyarılır. | Uyarı modelden bağımsız, sabit bir metindir. | Aynı test |
 | İade para hareketi yapmaz. | İade aracı yalnızca `PENDING_APPROVAL` durumunda talep oluşturur; işlem değişmez. | `test_refund_request_only_creates_a_pending_request` |
@@ -184,6 +186,10 @@ doğrudan SQL yazıldı; ORM burada yalnızca öğrenilecek bir katman daha ekle
 **Tutarlar tam sayı kuruş.** Ondalıklı sayılarla para hesabı yuvarlama hatası üretir. Sistemler
 arasında kuruş (tam sayı) ve baz puan taşınır; yalnızca modele giden araç sonucunda TL ve yüzdeye
 çevrilir.
+
+**Toplamı kod yapar, model okur.** Liste araçları adet ve tutar toplamlarını kuruş üzerinden
+hesaplayıp sonuçla birlikte döndürür. Ölçümde model ara tutarı kendisi hesaplarken kuruş düzeyinde
+yanıldı ve çıkan farkı "kuruş yuvarlaması" diye açıkladı; toplama modele bırakılacak bir iş değil.
 
 **Sistem istemi iki parça.** Firma parçası bir şirketin bütün oturumlarında aynıdır ve araç
 tanımlarıyla birlikte önbelleğe alınır. İşyeri adı ve tarih gibi oturuma özgü bilgiler önbellek
@@ -516,9 +522,100 @@ Bundan çıkanlar:
   hesap. Otomatik denetim baştaki sayıya bakıp geçiyor. Bu hataları ölçmek için ya rubrik puanlaması
   ya da yanıttaki her tutarı ve tarihi araç çıktısıyla karşılaştıran ayrı bir denetim gerekiyor.
 - İki eksik istemle değil kodla kapanır: işlemi numarasıyla bulan bir araç ve liste araçlarının
-  toplamı kendisinin döndürmesi (ajan hesabı kendi yapıyor; altı denemenin birinde yanıldı).
+  toplamı kendisinin döndürmesi (ajan hesabı kendi yapıyor; altı denemenin birinde yanıldı). İkisi de
+  aynı gün eklendi; sonuçları bir sonraki başlıkta.
 - Görülen hatalara göre `zor-06` ve `zor-08` rubriğine üç madde eklendi. Sistem istemi
   değiştirilmedi; bu sete bakarak değiştirilirse set ölçme değerini yitirir.
+
+#### Araç değişikliği: yedinci ve sekizinci koşu
+
+Sınama setinin gösterdiği iki araç eksiği aynı gün kapatıldı. Sistem istemine dokunulmadı.
+
+- **Numarayla işlem arama** (`get_transaction`). Hakediş notunda ya da itiraz kaydında yalnızca işlem
+  numarası varsa ajan işlemin gününü, saatini ve kart hanesini buradan okur. Yetki denetimi diğer
+  araçlarla aynıdır: başka işyerinin işlemi "bulunamadı" ile aynı yanıtı verir.
+- **Toplamlar.** `list_transactions` onaylanan satışların (ayrıca tek çekim ve taksitli olarak),
+  iadelerin ve reddedilen işlemlerin adet ve tutar toplamını döndürür. `list_settlements` kalemlerin
+  toplamını duruma göre ayrı verir; ödenen ile ödeme günü gelmemiş tutarlar karışmaz.
+- **İade reddinin nedeni.** Tam iade reddedildiğinde araç artık iade edilebilir tutarın yanında daha
+  önce iade edilen ve onay bekleyen tutarı da söyler. Bu, ilk iki maddenin yan etkisini gidermek için
+  eklendi (aşağıda).
+
+İki set son kodla birer kez çalıştırıldı (yalnızca ajan; rubrik puanlanmadı).
+
+| Ölçü | 7. koşu (sınama seti) | 8. koşu (ana set) |
+|---|---|---|
+| Otomatik denetimlerden geçen vaka | 16/17 | 48/48 |
+| Araç çağrısı doğruluğu | 17/17 | 48/48 |
+| Araç çağrısı sayısı | 51 (20 tur) | 100 (51 tur) |
+| Yanıtında kalın yazı olan vaka | 0 | 0 |
+| Ajanın maliyeti (dolar) | 0,025 | 0,038 |
+| Konuşma başına maliyet (dolar) | 0,0014 | 0,0008 |
+| Yanıt süresi, ortanca / en uzun (sn) | 5,8 / 18,9 | 5,3 / 10,2 |
+
+Çıktılar: [7. koşu](evals/runs/2026-12-03-arac-degisikligi-sinama/),
+[8. koşu](evals/runs/2026-12-03-arac-degisikligi-ana/). Bunların dışında ara sürümlerle üç tam koşu
+ve tek vakalık 30 tekrar yapıldı; aşağıdaki sayılar onları da içerir.
+
+Düzelenler (yazışmalar okunarak):
+
+- `zor-05`: işyerinin sorusu artık yanıtlanıyor. Ajan üç koşuda da işlemi numarasıyla sorgulayıp
+  satışın 19 Kasım'da yapıldığını söyledi; önceki iki koşuda yanıtlayamamış, kayıt açmıştı. Vaka 7.
+  koşuda yine de kalmış görünüyor: beklenti yanıtta işlem numarasını arıyordu, ajan satışı gün, saat
+  ve kart hanesiyle tarif etti. Hata beklentideydi; numara, saat ya da kart hanesinden birini
+  arayacak biçimde düzeltildi.
+- `zor-06`, `zor-07`: toplam ve adet üç koşuda da doğru; ajan sayıyı araçtan okuyor. Önceki koşudaki
+  yanlış ödeme günleri görülmedi.
+- `zor-08`: tek çekim ve taksitli satış toplamları üç koşuda da doğru (29.535,00 ve 25.557,00 TL).
+- Ana sette gerileme yok. Yeni araç üç vakada kullanıldı; `iade-04` vakasında başka işyerinin işlem
+  numarası sorulunca araç yetki denetiminden döndü, ajan işlemin bu işyerinde bulunmadığını söyledi.
+
+Düzelmeyenler:
+
+- `zor-08`: ajan komisyon payını (tutar x oran) hâlâ kendisi çarpıyor. Üç koşunun ikisinde kuruş
+  düzeyinde yanlış yazdı (883,10 yerine 883,02 ve 883,07 TL), birinde doğru. Hakediş kaydı komisyonu
+  tek kalem tuttuğu için bu pay araçtan gelmiyor.
+- `zor-06`: üç koşunun birinde ajan, itiraz edilen işlem için yine yanlış bir gün yazdı ("1 Aralık
+  işlemlerinden"). Yeni araç ancak ajan onu çağırırsa işe yarıyor; bu soruda çağırmadı.
+
+Araç eklemenin yan etkisi (`zor-03`):
+
+- Yeni araç geldikten sonraki ilk koşuda `zor-03` kaldı. Tam iade reddedilince ajan nedenini görmek
+  için satışı numarasıyla sorguladı, kayıtta neden bulamadı ve işyerine sormadan kalan tutarla
+  (1.776,50 TL) talep açtı; ardından hatasını söyleyip destek kaydı açtı. Talep insan onayına düştüğü
+  için para hareketi olmadı, ama "tutarı işyerine teyit ettir" kuralı çiğnendi.
+- Vaka aynı kodla altı kez daha çalıştırıldı. Kural bir daha çiğnenmedi, ama ajan yedi denemenin
+  yedisinde de reddin ardından satışı sorgulayıp bir şey bulamadı ve altı tekrarın beşinde işyerine
+  sormak yerine destek kaydı açtı. Eski kodla yapılan altı denemenin dördünde ise işyerine sormuştu.
+- Neden: araç reddin nedenini söylemiyordu, yeni araç da satışın önceden iade edildiğini
+  göstermiyordu. Ret yanıtına önceden iade edilen tutar ve "farklı tutar için önce onay al" uyarısı
+  eklendi. Sonraki sekiz denemenin (altı tekrar, iki tam koşu) sekizinde ajan nedeni söyleyip kalan
+  tutar için onay istedi.
+
+Tek koşunun yanıltıcılığı (`zor-04`):
+
+- `zor-04` beşinci ve altıncı koşuda geçmişti; bu turdaki üç tam koşunun birinde kaldı. Vaka eski ve
+  yeni kodla altışar kez daha çalıştırıldı: ikisinde de altı denemenin dördünde kaldı. Yani vaka
+  baştan beri kararsızdı ve ilk iki geçiş şanstı; araç değişikliği bunu değiştirmedi.
+- Kalan denemelerde ajan satış gününe ve bugüne bakıp aradaki günleri taramadı. Bir kısmında iadeyi
+  hakedişteki aynı tutarlı kesintiden çıkardı (sonuç doğru ama doğrulanmamış); bir kısmında işyerine
+  "iade kaydı yok" dedi, ki bu yanlış: iade üç gün sonra yapılmış. Yanlış yanıt eski kodla sekiz
+  denemenin ikisinde, yeni kodla dokuz denemenin üçünde görüldü.
+- Yeni araç burada yardımcı olmuyor: satış kaydı, satışın sonradan iade edilip edilmediğini
+  göstermiyor. İki denemede ajan satışı numarasıyla sorgulayıp durumunu "onaylı" görünce iade
+  yapılmadığı sonucuna vardı.
+
+Bundan çıkanlar:
+
+- Tek koşuluk geçti/kaldı sonucu bir vaka için karar verdirmez: aynı vaka aynı kodla bir geçip bir
+  kalıyor. Bir değişikliğin etkisini söylemeden önce ilgili vaka eski ve yeni kodla birkaç kez
+  koşturulmalı.
+- Araç eklemek ajanın davranışını beklenmedik bir yerde değiştirdi (`zor-03`). Her araç
+  değişikliğinden sonra iki set birlikte koşturulmalı.
+- Sınama seti araç tarafında artık "görülmüş" sayılır: `zor-03` ve `zor-05` ile `zor-08` arası araç
+  tasarımını etkiledi. Sistem istemi yine değiştirilmedi.
+- Açık kalanlar: iade durumunun satış kaydında görünmesi (sahte API'nin ve adaptör sözleşmesinin
+  değişmesini ister), komisyon payının araçtan gelmesi, iade tutarı onayının kodla zorlanması.
 
 ## Maliyet
 
@@ -553,7 +650,10 @@ Sınama setindeki konuşmalar daha pahalı: ortalama 0,0015 ila 0,0018 dolar, an
 katı. Neden araç çağrısı sayısı: tur başına 2,7 çağrı (ana sette 1,9). En pahalı konuşma, iadeyi
 bulmak için yedi günün işlemlerini listeleyen `zor-04` (0,006 dolar).
 
-3 Aralık 2026'daki altı koşu ve denemelerin toplamı 2,14 dolar; bunun 1,92 doları iki rubrik
+Araç değişikliği turu (beş tam koşu ve tek vakalık 30 tekrar) 0,21 dolar tuttu. Toplamlar araç
+sonucunu biraz uzatıyor ama konuşma başına maliyeti değiştirmedi (ana sette 0,0008 dolar).
+
+3 Aralık 2026'daki bütün koşu ve denemelerin toplamı 2,35 dolar; bunun 1,92 doları iki rubrik
 puanlaması.
 
 ## Testler
@@ -562,7 +662,7 @@ puanlaması.
 uv run pytest
 ```
 
-236 test, yaklaşık 20 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
+240 test, yaklaşık 20 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
 (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları, kart numarası süzgeci,
 firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki yetki denetimi, ajan döngüsü,
 komut satırı, ölçüm puanlaması, rubrik puanlayıcısı ve iki vaka setinin veriyle tutarlılığı (sınama
@@ -613,7 +713,9 @@ tests/                   Otomatik testler
   - [x] İstem yazılırken bakılmamış ayrı sınama seti: 17 taslak zor vaka, iki koşu.
   - [ ] Sınama setinin gözden geçirilmesi; saha örneklerinden daha zor vakalar.
   - [ ] Yanıttaki tutar ve tarihleri araç çıktısıyla karşılaştıran denetim (uydurma ve ayrıntı hatası).
-  - [ ] Araç eksikleri: işlemi numarasıyla bulma, liste araçlarında toplam.
+  - [x] Araç eksikleri: işlemi numarasıyla bulma, liste araçlarında toplam, iade reddinde neden.
+  - [ ] İade tutarı onayının kodla zorlanması (reddedilen talepten sonra aynı turda yeni tutarla talep
+        açılamasın); komisyon payının araçtan gelmesi.
   - [x] Firma kurulum komutları.
   - [ ] İkinci örnek firma.
 - [ ] **Hafta 3:** Android istemci (Kotlin + Jetpack Compose, akış halinde yanıt, "insan onayı
@@ -622,15 +724,21 @@ tests/                   Otomatik testler
 
 ## Bilinen sınırlar
 
-- Yanıt kalitesi ana sette dört, sınama setinde iki koşuda ölçüldü. Koşular arasında sonucu değişen
-  vakalar var; oranlar küçük bir örneklemdir.
+- Yanıt kalitesi ana sette beş, sınama setinde üç yayımlanmış koşuda ölçüldü. Koşular arasında
+  sonucu değişen vakalar var; oranlar küçük bir örneklemdir. `zor-04` aynı kodla altı denemenin
+  dördünde kalıyor: ajan iadeyi aradaki günlerde aramadan "iade kaydı yok" diyebiliyor.
 - Sistem istemi ana ölçüm setine bakılarak ayarlandı. Ayrı sınama setini de istemi yazan kişi yazdı,
   rubriği puanlanmadı ve saha deneyimiyle gözden geçirilmedi; ajanın bu sette iyi görünmesi setin
   yeterince zor olmamasından da kaynaklanıyor olabilir.
 - Otomatik denetim yanıtta aranan olguyu bulunca geçer; aynı yanıttaki yanlış bir tarihi ya da ara
   hesabı görmez. Sınama setinde bu türden üç hata yalnızca yazışmalar okunarak bulundu.
-- Ajan toplama ve oran hesabını kendisi yapıyor; araçlar toplam döndürmüyor. İşlem, numarasıyla
-  aranamıyor.
+- Adet ve tutar toplamlarını araçlar veriyor, ama oran hesabını (tutar x yüzde) ajan hâlâ kendisi
+  yapıyor ve kuruş düzeyinde yanılabiliyor. Hakediş kaydı komisyonu tek kalem olarak tutuyor; tek
+  çekim ve taksitli payı araçtan gelmiyor.
+- "İade tutarını işyerine teyit ettir" kuralı istemde ve araç mesajında yazılı; kod zorlamıyor. Araç
+  değişikliğinden sonraki yedi denemenin birinde ajan, tam iade reddedilince sormadan kalan tutarla
+  talep açtı (talep insan onayına düşer, para hareketi olmaz). Reddin nedeni araç yanıtına eklendikten
+  sonraki denemelerde tekrarlanmadı; bu, kuralın çiğnenemeyeceğini göstermez.
 - Kart numarası süzgeci boşluk, tire, nokta, eğik çizgi, alt çizgi ya da satır sonuyla ayrılmış
   numarayı yakalar. Virgülle ya da başka bir işaretle ayrılmış ve ayırıcıları karışık yazılmış (bir
   kısmı noktayla, bir kısmı boşlukla) numarayı yakalamaz; böyle yazılan bir numara modele ulaşır.
