@@ -1,0 +1,64 @@
+# Docker imajını temiz bir Linux makinesinde derler, iki kapsayıcıyı açar ve model çağırmadan dener.
+# Amaç: Dockerfile ve docker-compose.yml'nin gerçekten çalıştığını göstermek (bkz. docs/YAYIN.md).
+name: docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - docker-compose.yml
+      - .dockerignore
+      - pyproject.toml
+      - uv.lock
+      - src/**
+      - firms/**
+      - .github/workflows/docker.yml
+  workflow_dispatch:
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Gerçek anahtar değil. Compose anahtarsız açılmadığı için yer tutucu; bu iş model çağırmaz.
+      ANTHROPIC_API_KEY: ci-yer-tutucu
+      POSAGENT_API_TOKEN: ci-erisim-anahtari
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: İmajı derle ve kapsayıcıları aç
+        run: docker compose up --build --detach --wait --wait-timeout 180
+
+      - name: İki servis de ayakta
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8200/health
+          curl --fail --silent --show-error http://127.0.0.1:8100/health
+
+      - name: Erişim anahtarı olmadan /api kapalı
+        run: |
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8200/api/merchants)" = "401"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --header 'Authorization: Bearer yanlis' http://127.0.0.1:8200/api/merchants)" = "401"
+
+      - name: Erişim anahtarıyla oturum açılıyor (ajan kapsayıcısı sahte API'ye ulaşıyor)
+        run: |
+          curl --fail --silent --show-error --header "Authorization: Bearer $POSAGENT_API_TOKEN" \
+            http://127.0.0.1:8200/api/merchants | tee merchants.json
+          grep --quiet "Yıldız Market" merchants.json
+          curl --fail --silent --show-error --header "Authorization: Bearer $POSAGENT_API_TOKEN" \
+            --header 'Content-Type: application/json' --data '{"merchant_id": "M0001"}' \
+            http://127.0.0.1:8200/api/sessions | tee session.json
+          grep --quiet "Yıldız Market" session.json
+
+      - name: Onay ekranı açılıyor
+        run: curl --fail --silent --show-error http://127.0.0.1:8100/backoffice | grep --quiet --ignore-case "<html"
+
+      - name: Kapsayıcı kök kullanıcıyla çalışmıyor, denetim kaydı klasörüne yazabiliyor
+        run: |
+          test "$(docker compose exec -T agent id -u)" != "0"
+          docker compose exec -T agent sh -c 'touch /app/data/audit/.yazma-denemesi && rm /app/data/audit/.yazma-denemesi'
+
+      - name: Hata olursa kapsayıcı günlükleri
+        if: failure()
+        run: docker compose logs --no-color
