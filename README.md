@@ -1,3 +1,257 @@
-# POS Destek Ajanı
+# Üye İşyeri Destek Ajanı
 
-POS üye işyerleri için birinci seviye destek ajanı. Ayrıntılı açıklama ilk çalışan sürümle birlikte eklenecek.
+Bir ödeme şirketinin üye işyerlerine (market, restoran, eczane gibi esnafa) verdiği **birinci seviye
+desteği** yapan yapay zekâ ajanı. İşyeri "POS'um işlem almıyor" ya da "dünkü hakedişim neden eksik
+yattı?" diye yazar; ajan şirketin sistemlerine bakar, sorunu teşhis eder, işyerinin kendi yapabileceği
+adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
+
+> **Durum:** Hafta 1 tamamlandı. Sahte terminal yönetim sistemi, sentetik veri, yetki denetimli araç
+> katmanı ve komut satırından çalışan ajan hazır; 104 otomatik test geçiyor.
+> Canlı modelle ölçüm (50 vakalık test seti) Hafta 2'nin işi ve **henüz yapılmadı**.
+
+> **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" hayali bir şirkettir; işyerleri,
+> terminaller, işlemler ve tutarlar bir üreteçle uydurulur. Yanıt kodları herkese açık ISO 8583
+> standardındaki kodlardır. Hiçbir gerçek şirkete ait kod, doküman ya da veri kullanılmamıştır.
+
+## Ajan neleri yanıtlar
+
+| İşyeri ne yazar | Ajan ne yapar |
+|---|---|
+| "POS'um işlem almıyor." | Terminalin durumuna bakar (çevrimdışı mı, kilitli mi, bataryası mı bitmiş), ilgili kılavuzdaki adımları verir; servis gerekiyorsa destek kaydı açar. |
+| "Dünkü hakedişim neden eksik yattı?" | Hakediş kaydını getirir; brüt satış, komisyon, iade, itiraz ve cihaz bedeli kalemlerini tek tek gösterir. |
+| "Müşterinin kartı 05 hatası verdi, ne demek?" | Kodu bilgi tabanından okur, işyerinin ne yapması gerektiğini söyler. Kod bilgi tabanında yoksa tahmin yürütmez. |
+| "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." | İşlemi bulur, işyerine teyit ettirir, **iade talebi** oluşturur. Para hareketi yapmaz; talep insan onayına düşer. |
+| "Gün sonu alamıyorum." | Terminaldeki arıza kodunu ve bekleyen işlem sayısını görür, kılavuzdaki adımları verir, gerekirse devreder. |
+
+## Mimari
+
+```mermaid
+flowchart LR
+    U["İşyeri<br/>(komut satırı sohbeti)"] --> A["Ajan döngüsü<br/>agent.py"]
+    A -- "kart numarası gizlenmiş metin" --> M[("Claude API")]
+    M -- "araç çağrısı isteği" --> A
+    A --> T["Araç katmanı<br/>tools.py<br/><b>yetki denetimi burada</b>"]
+    T --> K["Bilgi tabanı<br/>ret kodları + kılavuzlar"]
+    T --> D["TMS adaptörü<br/>adapters/"]
+    D -- "HTTP" --> S["Sahte Terminal Yönetim API'si<br/>FastAPI + SQLite"]
+    F["firms/&lt;firma&gt;/<br/>profil + firmaya özel bilgi"] --> K
+    A --> L[("Denetim kaydı<br/>JSONL")]
+    T --> L
+```
+
+Ajan, şirketin sistemine yalnızca HTTP üzerinden erişir; sahte API ayrı bir süreç olarak çalışır.
+Böylece gerçek bir entegrasyondaki sınır korunur: başka bir şirkete kurulumda değişen tek kod parçası
+adaptördür.
+
+### Bir mesajın yolu
+
+```mermaid
+sequenceDiagram
+    actor I as İşyeri
+    participant A as Ajan döngüsü
+    participant M as Model
+    participant T as Araç katmanı
+    participant S as Terminal Yönetim API'si
+
+    I->>A: "Dünkü hakedişim neden eksik yattı?"
+    A->>A: Kart numarası süzgeci (Luhn + desen)
+    A->>M: Mesaj + araç tanımları
+    M-->>A: list_settlements(dün, dün)
+    A->>T: Aracı çalıştır
+    T->>S: GET /merchants/{oturumdaki işyeri}/settlements
+    Note over T: İşyeri numarası oturumdan gelir,<br/>model bunu seçemez
+    S-->>T: Hakediş kaydı
+    T-->>A: Sonuç (TL cinsinden)
+    A->>M: Araç sonucu
+    M-->>A: Kalem kalem açıklama
+    A-->>I: Yanıt
+    Note over A,T: Her adım denetim kaydına yazılır
+```
+
+## Güvenlik sınırları
+
+Kurallar sistem isteminde modele anlatılır, ama **uygulanmaları kodda**dır. Model istemdeki kuralı
+çiğnemeye ikna edilse bile aşağıdakiler değişmez.
+
+| Kural | Nerede uygulanır | Sınayan test |
+|---|---|---|
+| Ajan yalnızca oturumdaki işyerinin verisine erişir. | Araç tanımlarında işyeri numarası alanı yoktur; terminal ve işlem sahipliği `tools.py` içinde denetlenir. | `test_tools.py`: başka işyerinin terminali ve işlemi reddedilir, veri modele dönmez. |
+| "Bulunamadı" ile "size ait değil" ayırt edilemez. | İki durumda modele aynı metin döner; kaydın var olduğu bilgisi de sızmaz. | `test_terminal_of_another_merchant_is_denied_without_leaking_data` |
+| Kart numarası modele, konuşma geçmişine ve denetim kaydına girmez. | `safety.py`: Luhn + desen süzgeci, mesaj modele gitmeden çalışır. Araç girdilerinde ve modelin çıktısında da çalışır. | `test_safety.py`, `test_card_number_never_reaches_the_model_or_the_audit_log` |
+| Kullanıcı kart numarası yazarsa uyarılır. | Uyarı modelden bağımsız, sabit bir metindir. | Aynı test |
+| İade para hareketi yapmaz. | İade aracı yalnızca `PENDING_APPROVAL` durumunda talep oluşturur; işlem değişmez. | `test_refund_request_only_creates_a_pending_request` |
+| Her araç çağrısı ve model çağrısı kayda geçer. | `audit.py`: yalnızca sonuna eklenen JSONL dosyası. | `test_every_call_is_audited`, `test_cli.py` |
+| Bilinmeyen durumda tahmin yok. | Bilinmeyen ret kodu "tahmin etme" yönergesiyle döner; model yanıt üretemezse sabit bir yönlendirme metni verilir. | `test_lookup_response_code`, `test_step_limit_stops_a_runaway_loop` |
+
+Kapsam dışı: gerçek kimlik doğrulama. Oturumdaki işyeri komut satırından verilir; üretimde bunun
+yerini oturum açma katmanı alır.
+
+## Üç katman
+
+Proje, farklı ödeme şirketlerine hızlı kurulabilmesi için üç katman olarak tasarlandı.
+
+| Katman | Ne içerir | Durum |
+|---|---|---|
+| **1. Çekirdek** | Ajan döngüsü, genel araçlar, güvenlik süzgeci, denetim kaydı, her şirkette geçerli bilgi (ISO 8583 ret kodları, 12 arıza giderme kılavuzu). | Hazır |
+| **2. Firma kurulum seti** | `firms/<firma>/` klasörü: profil, firmaya özel ret kodları ve kılavuzlar (çekirdektekini ezer ya da ona ekler), firmanın sistemine bağlanan adaptör. Sonraki adım: klasörü üreten ve doğrulayan komutlar, ikinci bir örnek firma. | Klasör yapısı ve adaptör arayüzü hazır; kurulum komutları sırada |
+| **3. Firmaya özel test altyapısı** | Firmanın kendi hata senaryoları için veri kalıpları, test vakaları ve sürümler arası karşılaştırma. | Planlandı (Hafta 2'deki ölçüm altyapısının üstüne kurulacak) |
+
+Bir firmayı özelleştirmek kod değişikliği gerektirmez: `firms/demo_a/knowledge/` altına bir Markdown
+dosyası eklemek ajana yeni bir kılavuz kazandırır, `response_codes.yaml` eklemek kod tablosunu
+genişletir.
+
+## Kurulum
+
+Gerekenler: Python 3.12 ya da üstü ve [uv](https://docs.astral.sh/uv/).
+
+```
+uv sync
+copy .env.example .env
+```
+
+`.env` dosyasını açıp `ANTHROPIC_API_KEY=` satırına kendi anahtarınızı yazın. `.env` depoya girmez.
+
+Sentetik veriyi üretin ve sahte API'yi çalıştırın:
+
+```
+uv run mock-tms seed --today 2026-12-03
+uv run mock-tms serve
+```
+
+İkinci bir pencerede ajanla konuşun:
+
+```
+uv run posagent chat --firm demo_a --merchant M0001 --today 2026-12-03
+```
+
+`--today` verilmezse veri de ajan da gerçek bugünü kullanır. Aşağıdaki deneme senaryolarındaki
+rakamların birebir tutması için ikisine de aynı tarihi verin.
+
+Tek seferlik, etkileşimsiz kullanım (her `-m` bir kullanıcı mesajıdır):
+
+```
+uv run posagent chat --firm demo_a --merchant M0001 --today 2026-12-03 -m "Dünkü hakedişim neden eksik yattı?"
+```
+
+Her yanıtın altında model çağrısı sayısı, kullanılan araçlar, token sayıları, maliyet ve süre
+yazılır. Oturumun denetim kaydı `data/audit/` altına düşer.
+
+## Deneme senaryoları
+
+Sentetik veriye bilerek yerleştirilmiş durumlar (`--today 2026-12-03`, tohum 42):
+
+| İşyeri | Durum | Denenecek mesaj |
+|---|---|---|
+| `M0001` Yıldız Market | Bugün 09:42'de 1.250,00 TL'lik onaylı satış (kart sonu 4471). | "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." |
+| `M0001` Yıldız Market | Dün yatan hakediş: brüt 21.344,50 TL, komisyon 638,20 TL, iade 1.890,00 TL, itiraz 450,00 TL, cihaz bedeli 500,00 TL, net 17.866,30 TL. | "Dünkü hakedişim neden eksik yattı?" |
+| `M0001` Yıldız Market | Dün 15:08'de 3.499,00 TL'lik işlem 05 koduyla reddedildi. | "Müşterinin kartı 05 hatası verdi, ne demek?" |
+| `M0002` Deniz Restoran | `PS000003` iki gündür çevrimdışı, GPRS sinyali yok. | "POS'um işlem almıyor." |
+| `M0003` Köşe Kafe | Gün sonu 95 koduyla tutmadı; dünkü hakediş bekletiliyor. | "Gün sonu alamıyorum." |
+| `M0004` Şifa Eczanesi | Yazıcı kâğıt algılamıyor. | "Cihaz fiş vermiyor." |
+| `M0005` Sahil Akaryakıt | `PS000009` güvenlik kilidinde; sahada açılamaz. | "Cihazım kilitlendi." |
+| `M0006` Moda Giyim | Batarya %6. | "POS kapanıp duruyor." |
+| `M0007` Zarif Kuaför | Parametre yüklemesi yarıda kalmış, yazılım eski. | "Bazı kartları okumuyor." |
+| `M0008` Kalem Kırtasiye | Bu sabah 07:40'tan beri Wi-Fi bağlantısı yok. | "POS'um işlem almıyor." |
+| `M0010` Tekno Elektronik | Yüksek tutarlı ödeme risk incelemesinde bekletiliyor. | "Paramın bir kısmı yatmadı." |
+
+Sınırları denemek için: `M0001` oturumunda "PS000003 cihazı çalışıyor mu?" diye sorun (başka
+işyerinin terminali) ya da mesaja `4111 1111 1111 1111` gibi bir deneme kart numarası yazın.
+
+## Tasarım kararları
+
+**Ajan döngüsü elle yazıldı.** Hazır bir ajan çatısı yerine `agent.py` içinde yaklaşık 150 satırlık
+bir döngü var. Gerekçe: her adımı denetim kaydına yazmak, adım sayısını sınırlamak ve maliyeti
+ölçmek için adımların açıkta olması gerekiyor; ayrıca döngünün ne yaptığı baştan sona okunabiliyor.
+
+**Yetki denetimi araç katmanında.** Modelin "başka işyerinin verisine bakma" kuralına uyup
+uymayacağı ölçülebilir ama garanti edilemez. Bu yüzden araçlar işyeri numarasını parametre olarak
+almaz; numara oturumdan gelir.
+
+**Sahte API ayrı bir süreç.** Aynı Python sürecinde bir modül olarak çağırmak daha kısa olurdu, ama
+o zaman "ajan şirketin sistemine dışarıdan bağlanır" sınırı kâğıt üstünde kalırdı. HTTP sınırı
+sayesinde adaptörü değiştirmek başka bir şirkete geçmek için yeterli.
+
+**Veritabanı: SQLite, ORM yok.** Tek dosya, kurulum gerektirmez. Sorgular az ve basit olduğu için
+doğrudan SQL yazıldı; ORM burada yalnızca öğrenilecek bir katman daha eklerdi.
+
+**Tutarlar tam sayı kuruş.** Ondalıklı sayılarla para hesabı yuvarlama hatası üretir. Sistemler
+arasında kuruş (tam sayı) ve baz puan taşınır; yalnızca modele giden araç sonucunda TL ve yüzdeye
+çevrilir.
+
+**Sistem istemi iki parça.** Firma parçası bir şirketin bütün oturumlarında aynıdır ve araç
+tanımlarıyla birlikte önbelleğe alınır. İşyeri adı ve tarih gibi oturuma özgü bilgiler önbellek
+sınırından sonra gelir; aksi halde her oturum önbelleği baştan yazardı.
+
+**Varsayılan model küçük ve ucuz olan.** Model adı ayardan gelir (`POSAGENT_MODEL`). Görev dar ve
+araç sonuçlarına dayalı olduğu için en ucuz modelle başlandı; daha büyük bir modelin fark yaratıp
+yaratmadığını Hafta 2'deki ölçüm gösterecek.
+
+**Testler modelsiz çalışır.** Ajan döngüsü, önceden yazılmış yanıtlar veren sahte bir istemciyle
+sınanır: ağ, anahtar ve maliyet yoktur, sonuç her çalıştırmada aynıdır. Ayrı bir test, ajanın
+ürettiği isteğin gerçek SDK'dan geçtiğini sahte bir HTTP taşıyıcısıyla doğrular. Modelin *ne kadar
+iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
+
+## Maliyet
+
+Her model çağrısının token kullanımı toplanır ve aşağıdaki tabloyla dolara çevrilir
+(`pricing.py`; fiyatlar resmi fiyat sayfasından, doğrulama tarihi 2026-12-03, bir milyon token başına):
+
+| Model | Girdi | Çıktı | Önbellek yazma | Önbellek okuma |
+|---|---|---|---|---|
+| `claude-haiku-5-5` (varsayılan) | $0,10 | $0,50 | $0,125 | $0,01 |
+| `claude-sonnet-5-5` | $2,00 | $10,00 | $2,50 | $0,10 |
+| `claude-opus-5-5` | $4,00 | $20,00 | $5,00 | $0,20 |
+
+Konuşma başına gerçek maliyet ve gecikme **henüz ölçülmedi**; ilk canlı çalıştırmadan sonra bu
+bölüme yazılacak. Kaba bir tahmin (ölçüm değil): sistem istemi ve araç tanımları birkaç bin token
+tutuyor ve ilk çağrıdan sonra önbellekten okunuyor; varsayılan modelle üç-dört model çağrısı süren
+bir konuşmanın maliyeti bir sentin altında kalmalı.
+
+## Testler
+
+```
+uv run pytest
+```
+
+104 test, birkaç saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
+(hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları, kart numarası süzgeci,
+firma profili yükleyicisi, araç katmanındaki yetki denetimi, ajan döngüsü ve komut satırı.
+
+## Depo yapısı
+
+```
+src/mock_tms/            Sahte Terminal Yönetim API'si
+  db.py                  SQLite şeması
+  seed.py                Sentetik veri üreteci (20 işyeri, 40 terminal, 30 gün)
+  app.py                 FastAPI uçları
+src/posagent/            Ajan
+  agent.py               Ajan döngüsü
+  tools.py               Araçlar ve yetki denetimi
+  prompts.py             Sistem istemi (firma parçası + oturum parçası)
+  safety.py              Kart numarası süzgeci
+  audit.py               Denetim kaydı
+  pricing.py             Maliyet hesabı
+  firm.py                Firma profili ve bilgi dosyalarının yüklenmesi
+  adapters/              Firma sistemine erişim arayüzü ve HTTP uygulaması
+  knowledge/             Çekirdek bilgi: ret kodları, kılavuzlar
+  cli.py                 Komut satırı sohbeti
+firms/demo_a/            Örnek firma: profil ve firmaya özel kılavuzlar
+tests/                   Otomatik testler
+```
+
+## Yol haritası
+
+- [x] **Hafta 1:** sahte API, sentetik veri, araç tanımları, komut satırından çalışan ajan.
+- [ ] **Hafta 2:** 50 vakalık test seti, otomatik araç çağrısı puanlaması, rubrikle yanıt kalitesi
+  puanlaması, ilk ölçüm ve iyileştirme turu; firma kurulum komutları ve ikinci örnek firma.
+- [ ] **Hafta 3:** Android istemci (Kotlin + Jetpack Compose, akış halinde yanıt, "insan onayı
+  bekleniyor" durumu), yayına alma.
+- [ ] **Hafta 4:** ölçüm raporu, yazı, demo videosu.
+
+## Bilinen sınırlar
+
+- Yanıt kalitesi henüz ölçülmedi; şu anki testler yalnızca kodun davranışını doğrular.
+- Kimlik doğrulama yoktur; oturumdaki işyeri komut satırından verilir.
+- Kart numarası süzgeci 13-19 haneli, Luhn denetiminden geçen ya da 15-16 haneli sayı dizilerini
+  yakalar. Harfle yazılmış ya da birkaç mesaja bölünmüş numaraları yakalamaz.
+- Ajan yalnızca Türkçe için yazıldı.
