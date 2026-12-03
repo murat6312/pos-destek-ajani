@@ -75,6 +75,34 @@ def test_transactions_require_a_valid_date(client):
     assert client.get("/merchants/M9999/transactions", params={"date": TODAY}).status_code == 404
 
 
+def test_sale_records_carry_their_refund_state(write_client):
+    """İade satıştan günler sonra yapılır; satış kaydı göstermezse o günün listesine bakan iadeyi göremez."""
+    days = [(TEST_TODAY - timedelta(days=back)).isoformat() for back in range(1, 8)]
+    refund = next(
+        txn
+        for day in days
+        for txn in write_client.get("/merchants/M0001/transactions", params={"date": day}).json()
+        if txn["type"] == "REFUND"
+    )
+    assert refund["refunds"] == [] and refund["pending_refund_kurus"] == 0
+
+    sale = write_client.get(f"/transactions/{refund['original_transaction_id']}").json()
+    assert sale["business_date"] < refund["business_date"]
+    assert sale["refunds"] == [
+        {key: refund[key] for key in ("id", "business_date", "ts", "amount_kurus")}
+    ]
+    assert sale["pending_refund_kurus"] == 0
+    listed = write_client.get("/merchants/M0001/transactions", params={"date": sale["business_date"]}).json()
+    assert next(txn for txn in listed if txn["id"] == sale["id"]) == sale
+
+    untouched = morning_sale(write_client)
+    assert untouched["refunds"] == [] and untouched["pending_refund_kurus"] == 0
+    request = {"merchant_id": "M0001", "transaction_id": untouched["id"], "amount_kurus": 100000, "reason": "Kısmi iade"}
+    assert write_client.post("/refund-requests", json=request).status_code == 201
+    assert morning_sale(write_client)["pending_refund_kurus"] == 100000
+    assert write_client.get(f"/transactions/{untouched['id']}").json()["pending_refund_kurus"] == 100000
+
+
 def test_settlements_by_payout_date_and_range(client):
     paid = client.get("/merchants/M0001/settlements", params={"date": YESTERDAY}).json()
     assert len(paid) == 1 and paid[0]["chargeback_kurus"] == 45000

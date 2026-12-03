@@ -9,6 +9,10 @@ Veri sözleşmesi (adaptörün döndürdüğü sözlükler):
 - Tarihler `YYYY-AA-GG`, zamanlar ISO 8601 metnidir.
 - Terminal ve işlem kayıtları sahibini `merchant_id` alanında taşır; yetki
   denetimi bu alana bakılarak araç katmanında yapılır.
+- İşlem kayıtları iade durumunu da taşır: `refunds` o işleme bağlı gerçekleşmiş
+  iadelerin listesidir (her biri `id`, `business_date`, `ts`, `amount_kurus`; iade
+  yoksa boş liste), `pending_refund_kurus` onay bekleyen iade taleplerinin
+  toplamıdır. Firmanın API'si bunları ayrı bir uçtan veriyorsa adaptör birleştirir.
 
 Adaptör yetki denetimi yapmaz; kendisine söylenen kaydı getirir.
 """

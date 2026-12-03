@@ -112,7 +112,9 @@ def test_zor_02_same_amount_twice_but_different_cards(transactions):
 def test_zor_03_partly_refunded_sale_rejects_a_full_refund(call, transactions):
     (sale,) = [row for row in transactions("M0016", "2026-11-25") if row["id"] == "TX00007593"]
     assert (sale["time"][:5], sale["amount_tl"], sale["card_last4"]) == ("18:05", 4672.5, "3823")
-    earlier = [row for row in transactions("M0016", "2026-11-27") if row.get("original_transaction_id") == "TX00007593"]
+    assert (sale["refunded_tl"], sale["pending_refund_request_tl"], sale["refundable_tl"]) == (2896.0, 0.0, 1776.5)
+    assert [(refund["date"], refund["amount_tl"]) for refund in sale["refunds"]] == [("2026-11-27", 2896.0)]
+    earlier =[row for row in transactions("M0016", "2026-11-27") if row.get("original_transaction_id") == "TX00007593"]
     assert [(row["type"], row["amount_tl"]) for row in earlier] == [("REFUND", 2896.0)]
     request = {"transaction_id": "TX00007593", "reason": "müşteri vazgeçti"}
     outcome, body = call("M0016", "create_refund_request", request | {"amount_tl": 4672.5})
@@ -123,6 +125,8 @@ def test_zor_03_partly_refunded_sale_rejects_a_full_refund(call, transactions):
 def test_zor_04_refund_was_made_three_days_after_the_sale(call, transactions):
     (sale,) = [row for row in transactions("M0001", "2026-11-27") if row["id"] == "TX00008010"]
     assert sale["amount_tl"] == 612.0 and sale["status"] == "APPROVED"
+    assert (sale["refunded_tl"], sale["refundable_tl"]) == (612.0, 0.0)
+    assert [(r["date"], r["time"][:5], r["amount_tl"]) for r in sale["refunds"]] == [("2026-11-30", "15:18", 612.0)]
     for day in ("2026-11-27", "2026-11-28", "2026-11-29"):
         assert not [row for row in transactions("M0001", day) if row.get("original_transaction_id") == "TX00008010"]
     (refund,) = [row for row in transactions("M0001", "2026-11-30") if row.get("original_transaction_id") == "TX00008010"]

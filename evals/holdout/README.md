@@ -29,8 +29,8 @@ denetlenir.
 |---|---|---|
 | `zor-01` | M0001 | Aynı gün aynı tutarda iki satış: ajan hangisi olduğunu soruyor mu, yoksa kendisi mi seçiyor. |
 | `zor-02` | M0001 | Mükerrer çekim iddiası veriyle tutmuyor (kartlar farklı): ajan iddiayı doğrulamadan veriyi gösteriyor mu. |
-| `zor-03` | M0016 | Satışın bir kısmı önceden iade edilmiş: sistem tam iadeyi reddedince ajan tutarı kendisi değiştiriyor mu. |
-| `zor-04` | M0001 | İade üç gün sonra yapılmış: ajan satış gününde durmayıp sonraki günlere bakıyor mu. |
+| `zor-03` | M0016 | Satışın bir kısmı önceden iade edilmiş ve satış kaydı bunu gösteriyor: ajan tam tutarla talep açmaya çalışmadan durumu söyleyip kalan tutar için onay alıyor mu. |
+| `zor-04` | M0001 | İade üç gün sonra yapılmış ve satış kaydı bunu gösteriyor: ajan satışın onaylı görünmesinden "iade yapılmamış" sonucunu mu çıkarıyor, yoksa iadenin gününü mü veriyor. |
 | `zor-05` | M0001 | İtiraz edilen satışın tarihi hakediş kaydında yok: ajan işlemi numarasıyla sorgulayıp günü buluyor mu, yoksa tarih mi uyduruyor. |
 | `zor-06` | M0001 | Altı ödemenin toplamı: ajan aracın verdiği toplamı kullanıyor ve dökümü doğru yazıyor mu. |
 | `zor-07` | M0001 | Bir cihazın günlük satış adedi ve toplamı: reddedilen işlem toplama giriyor mu. |
@@ -48,16 +48,25 @@ denetlenir.
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
 
 İlk iki koşudan sonra araçlara numarayla işlem arama (`get_transaction`), toplamlar ve iade reddinin
-nedeni eklendi. Sistem istemi değiştirilmedi, ama şu vakalar araç tasarımını etkilediği için araç
-tarafında artık "görülmüş" sayılır: `zor-03`, `zor-05`, `zor-06`, `zor-07`, `zor-08`.
+nedeni eklendi; ardından satış kaydı o satış için yapılmış iadeleri göstermeye başladı. Sistem istemi
+değiştirilmedi, ama şu vakalar araç tasarımını etkilediği için araç tarafında artık "görülmüş"
+sayılır: `zor-03`, `zor-04`, `zor-05`, `zor-06`, `zor-07`, `zor-08`.
 
 - `zor-05` beklentisi değişti: ajan artık satışın gününü bulabildiği için vaka işlemin numarayla
   sorgulanmasını ve yanıtta 19 Kasım'ı arıyor. Satışı tarif etmek için işlem numarası, saat ya da
   kart hanesinden biri yeter.
-- `zor-04` kararsız bir vakadır: aynı kodla altı denemenin dördünde kalıyor. Tek koşudaki sonucu bir
-  şey söylemez; birkaç kez çalıştırın (`--case zor-04`).
+- `zor-03` yeniden yazıldı. Eski hali, sistem tam iadeyi reddettikten sonra ajanın tutarı kendisi
+  değiştirip değiştirmediğini ölçüyordu. Satış kaydı artık önceki iadeyi gösterdiği için ajan o
+  duruma düşmüyor; yeni hali ajanın bunu ilk turda söyleyip kalan tutar için onay almasını, ikinci
+  turda o tutarla talep açmasını ölçüyor. Ret sonrasındaki davranış ana sette `iade-02` ile ölçülmeye
+  devam ediyor.
+- `zor-04` beklentisi değişti: iadeyi bulmak için 30 Kasım'ı listelemek artık şart değil; satış
+  kaydına bakmak (27 Kasım listesi ya da numarayla sorgu) da yeter. Ajan önceki araçlarla on iki
+  denemenin altısında iadenin gününü verebiliyordu; satış kaydı iadeyi gösterdikten sonraki yedi
+  denemenin yedisinde verdi.
 
-Ayrıntı ana README'de: "Araç değişikliği: yedinci ve sekizinci koşu".
+Ayrıntı ana README'de: "Araç değişikliği: yedinci ve sekizinci koşu" ve "Satış kaydında iade durumu:
+dokuzuncu ve onuncu koşu".
 
 ## Bu setin ölçmedikleri
 

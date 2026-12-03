@@ -100,6 +100,23 @@ def _transaction_view(row: dict) -> dict:
     }
     if row["original_transaction_id"]:
         view["original_transaction_id"] = row["original_transaction_id"]
+    if row["type"] == "SALE" and row["status"] == "APPROVED":
+        # İade satıştan günler sonra yapılabilir; satış kaydı göstermezse model "iade yok" sonucuna varıyor.
+        refunded = sum(refund["amount_kurus"] for refund in row["refunds"])
+        pending = row["pending_refund_kurus"]
+        view["refunded_tl"] = _tl(refunded)
+        if refunded or pending:
+            view["refunds"] = [
+                {
+                    "id": refund["id"],
+                    "date": refund["business_date"],
+                    "time": refund["ts"][11:19],
+                    "amount_tl": _tl(refund["amount_kurus"]),
+                }
+                for refund in row["refunds"]
+            ]
+            view["pending_refund_request_tl"] = _tl(pending)
+            view["refundable_tl"] = _tl(row["amount_kurus"] - refunded - pending)
     return view
 
 
@@ -390,14 +407,21 @@ class ToolBox:
                 "edildi, REVERSED=bankadan yanıt gelmediği için ters işlem yapıldı (ödeme alınmadı). "
                 "type değerleri: SALE=satış, REFUND=iade. totals alanı listelenen işlemlerin adet ve tutar "
                 "toplamlarını verir: onaylanan satışlar (ayrıca tek çekim ve taksitli olarak), onaylanan iadeler, "
-                "reddedilenler. Adet ya da toplam söyleyeceksen bu alandan oku, satırları kendin toplama.",
+                "reddedilenler. Adet ya da toplam söyleyeceksen bu alandan oku, satırları kendin toplama. "
+                "Onaylanmış her satışta refunded_tl o satış için gerçekleşmiş iadelerin toplamıdır; 0 ise iade "
+                "yapılmamıştır. İade ya da onay bekleyen iade talebi varsa satışta ayrıca refunds (her iadenin "
+                "numarası, günü, saati, tutarı), pending_refund_request_tl (onay bekleyen taleplerin toplamı) ve "
+                "refundable_tl (hâlâ iade edilebilir tutar) bulunur. İade satıştan sonraki bir günde yapılmış "
+                "olsa da satış kaydında görünür.",
                 {"date": day, "terminal_id": {**terminal, "description": "İsteğe bağlı: yalnızca bu terminalin işlemleri"}},
                 ["date"],
             ),
             tool(
                 "get_transaction",
                 "İşyerinin tek bir işlemini işlem numarasıyla getirir: günü, saati, terminali, türü, durumu, "
-                "tutarı ve kartın son 4 hanesi. Elinde yalnızca işlem numarası varsa (hakediş notunda, itiraz "
+                "tutarı, kartın son 4 hanesi ve satışsa iade durumu (list_transactions ile aynı alanlar: "
+                "refunded_tl, refunds, pending_refund_request_tl, refundable_tl). Elinde yalnızca işlem numarası "
+                "varsa (hakediş notunda, itiraz "
                 "kaydında, bir iadenin original_transaction_id alanında ya da işyerinin yazdığı fişte) işlemin ne "
                 "zaman yapıldığını bununla öğren; günü tahmin etme.",
                 {"transaction_id": {"type": "string", "description": "İşlem numarası (örn. TX00012345)"}},
@@ -456,7 +480,9 @@ class ToolBox:
                 "create_refund_request",
                 "Onaylanmış bir satış işlemi için iade TALEBİ oluşturur. İadeyi yapmaz; talep yetkili ekibin "
                 "onayına düşer. Çağırmadan önce list_transactions ile işlemi bul ve işyerine işlemi (saat, tutar, "
-                "kartın son 4 hanesi) ve iade tutarını teyit ettir.",
+                "kartın son 4 hanesi) ve iade tutarını teyit ettir. Satışın bir kısmı daha önce iade edildiyse ya "
+                "da onay bekleyen talebi varsa talep en fazla satış kaydındaki refundable_tl kadar olabilir; bunu "
+                "işyerine söyle.",
                 {
                     "transaction_id": {"type": "string", "description": "İade edilecek satışın işlem numarası"},
                     "amount_tl": {"type": "number", "description": "İade tutarı, TL (örn. 1250.00)"},

@@ -58,6 +58,30 @@ def create_app(db_path: str | Path) -> FastAPI:
             raise HTTPException(404, "Terminal bulunamadı")
         return row
 
+    def with_refund_state(db: sqlite3.Connection, txns: list[dict]) -> list[dict]:
+        """Her işleme ona bağlı gerçekleşmiş iadeleri ve onay bekleyen iade taleplerinin toplamını ekler."""
+        ids = [txn["id"] for txn in txns]
+        marks = ",".join("?" * len(ids))
+        refunds: dict[str, list[dict]] = {}
+        for row in db.execute(
+            "SELECT id, original_transaction_id, business_date, ts, amount_kurus FROM transactions "
+            f"WHERE original_transaction_id IN ({marks}) AND type = 'REFUND' AND status = 'APPROVED' ORDER BY ts",
+            ids,
+        ):
+            refund = dict(row)
+            refunds.setdefault(refund.pop("original_transaction_id"), []).append(refund)
+        pending = dict(
+            db.execute(
+                "SELECT transaction_id, SUM(amount_kurus) FROM refund_requests "
+                f"WHERE transaction_id IN ({marks}) AND status = 'PENDING_APPROVAL' GROUP BY transaction_id",
+                ids,
+            ).fetchall()
+        )
+        return [
+            {**txn, "refunds": refunds.get(txn["id"], []), "pending_refund_kurus": pending.get(txn["id"], 0)}
+            for txn in txns
+        ]
+
     @app.get("/health")
     def health(db: Db):
         meta = {row["key"]: row["value"] for row in db.execute("SELECT key, value FROM meta")}
@@ -100,14 +124,14 @@ def create_app(db_path: str | Path) -> FastAPI:
         if terminal_id:
             sql += " AND terminal_id = ?"
             params.append(terminal_id)
-        return [dict(row) for row in db.execute(sql + " ORDER BY ts", params)]
+        return with_refund_state(db, [dict(row) for row in db.execute(sql + " ORDER BY ts", params)])
 
     @app.get("/transactions/{transaction_id}")
     def get_transaction(transaction_id: str, db: Db):
         row = db.execute("SELECT * FROM transactions WHERE id = ?", (transaction_id,)).fetchone()
         if row is None:
             raise HTTPException(404, "İşlem bulunamadı")
-        return dict(row)
+        return with_refund_state(db, [dict(row)])[0]
 
     @app.get("/merchants/{merchant_id}/settlements")
     def list_settlements(
@@ -159,16 +183,10 @@ def create_app(db_path: str | Path) -> FastAPI:
         if txn["type"] != "SALE" or txn["status"] != "APPROVED":
             raise HTTPException(409, "Yalnızca onaylanmış satış işlemleri için iade talebi açılabilir")
 
-        refunded = db.execute(
-            "SELECT COALESCE(SUM(amount_kurus), 0) FROM transactions "
-            "WHERE original_transaction_id = ? AND type = 'REFUND' AND status = 'APPROVED'",
-            (txn["id"],),
-        ).fetchone()[0]
-        pending = db.execute(
-            "SELECT COALESCE(SUM(amount_kurus), 0) FROM refund_requests "
-            "WHERE transaction_id = ? AND status = 'PENDING_APPROVAL'",
-            (txn["id"],),
-        ).fetchone()[0]
+        # Kural, satış kaydında gösterilen iade durumuyla aynı veriden hesaplanır.
+        state = with_refund_state(db, [dict(txn)])[0]
+        refunded = sum(refund["amount_kurus"] for refund in state["refunds"])
+        pending = state["pending_refund_kurus"]
         remaining = txn["amount_kurus"] - refunded - pending
         if body.amount_kurus > remaining:
             raise HTTPException(

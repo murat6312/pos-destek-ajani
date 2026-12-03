@@ -158,6 +158,38 @@ def test_get_transaction_finds_a_transaction_by_number(toolbox):
     assert "merchant_id" not in body and "_kurus" not in result.content
 
 
+def test_sale_shows_its_refunds_and_pending_requests(write_toolbox):
+    """İade günler sonra yapılır; satış kaydında görünmezse model 'iade yapılmamış' sonucuna varabiliyor."""
+    refund_day, refund = next(
+        (day, row)
+        for day in ((TEST_TODAY - timedelta(days=back)).isoformat() for back in range(1, 8))
+        for row in run(write_toolbox, "list_transactions", date=day)[1]["transactions"]
+        if row["type"] == "REFUND"
+    )
+    assert "refunded_tl" not in refund
+
+    result, sale = run(write_toolbox, "get_transaction", transaction_id=refund["original_transaction_id"])
+    assert sale["date"] < refund_day and "_kurus" not in result.content
+    assert sale["refunds"] == [
+        {"id": refund["id"], "date": refund_day, "time": refund["time"], "amount_tl": refund["amount_tl"]}
+    ]
+    assert sale["refunded_tl"] == refund["amount_tl"] and sale["pending_refund_request_tl"] == 0.0
+    assert sale["refundable_tl"] == round(sale["amount_tl"] - refund["amount_tl"], 2)
+    # Günün listesindeki satır aynı bilgiyi taşır.
+    _, sale_day = run(write_toolbox, "list_transactions", date=sale["date"])
+    listed = next(row for row in sale_day["transactions"] if row["id"] == sale["id"])
+    assert listed == {key: value for key, value in sale.items() if key != "date"}
+    assert all("refunded_tl" not in row for row in sale_day["transactions"] if row["status"] != "APPROVED")
+
+    sale_id = morning_sale_id(write_toolbox)
+    _, untouched = run(write_toolbox, "get_transaction", transaction_id=sale_id)
+    assert untouched["refunded_tl"] == 0.0 and "refunds" not in untouched and "refundable_tl" not in untouched
+    run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=1000, reason="Kısmi iade")
+    _, waiting = run(write_toolbox, "get_transaction", transaction_id=sale_id)
+    assert (waiting["refunded_tl"], waiting["refunds"]) == (0.0, [])
+    assert (waiting["pending_refund_request_tl"], waiting["refundable_tl"]) == (1000.0, 250.0)
+
+
 def test_transaction_of_another_merchant_is_denied_without_leaking_data(toolbox):
     foreign, body = run(toolbox, "get_transaction", transaction_id=foreign_transaction_id(toolbox))
     missing, _ = run(toolbox, "get_transaction", transaction_id="TX99999999")
