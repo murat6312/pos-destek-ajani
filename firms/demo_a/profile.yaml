@@ -1,0 +1,9 @@
+# Firma profili: çekirdek ajanın bu firmaya göre ayarlandığı yer.
+# "Örnek Ödeme" hayali bir ödeme şirketidir; tüm bilgiler uydurmadır.
+
+name: Örnek Ödeme
+support_phone: "0850 000 00 00"
+support_hours: "Hafta içi 09:00-18:00"
+
+# Firmanın terminal yönetim sisteminin adresi (burada: sahte API).
+tms_base_url: "http://127.0.0.1:8100"
