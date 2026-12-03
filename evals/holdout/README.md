@@ -1,6 +1,6 @@
 # Ayrı tutulan sınama seti
 
-`evals/cases` altındaki 48 vaka sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
+`evals/cases` altındaki ana set (bugün 50 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
 iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 23 vaka o ayardan **sonra**, isteme
 dokunulmadan yazıldı: 17'si 3 Aralık'ta, 6'sı (ikinci tur) araçlar da sabitlendikten sonra 4 Aralık'ta. Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
 
