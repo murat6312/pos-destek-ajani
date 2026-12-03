@@ -106,7 +106,8 @@ FACTS = [
     ("M0001", "list_transactions", {"date": "2026-12-03"}, ['"id": "TX00010253", "time": "09:42:17"', '"amount_tl": 1250.0', '"card_last4": "4471"']),
     ("M0001", "list_transactions", {"date": "2026-12-02"},
      ['"id": "TX00010254", "time": "15:08:41"', '"status": "DECLINED", "response_code": "05", "amount_tl": 3499.0', '"card_last4": "9034"']),
-    ("M0002", "get_terminal_status", {"terminal_id": "PS000003"}, ['"connection_type": "GPRS", "status": "OFFLINE"', "2 gündür"]),
+    ("M0002", "get_terminal_status", {"terminal_id": "PS000003"},
+     ['"connection_type": "GPRS", "status": "OFFLINE"', "2 gündür", '"last_batch_close_at": "2026-12-01T16:05:00"', '"open_batch_transaction_count": 0']),
     ("M0002", "get_terminal_status", {"terminal_id": "PS000004"}, ['"status": "ONLINE"', '"fault_code": null']),
     ("M0002", "list_transactions", {"date": "2026-12-02"}, ['"id": "TX00009764", "time": "09:48:07"', '"status": "REVERSED"', '"amount_tl": 531.0', '"card_last4": "9320"']),
     ("M0003", "get_terminal_status", {"terminal_id": "PS000005"}, ['"fault_code": "BATCH_CLOSE_FAILED"', "yanıt kodu 95", '"last_batch_close_at": "2026-12-01T22:05:00"']),
@@ -121,6 +122,8 @@ FACTS = [
     ("M0009", "get_merchant_overview", {}, ['"settlement_delay_days": 3']),
     ("M0009", "list_settlements", {"start_date": "2026-12-07", "end_date": "2026-12-07"}, ['"transaction_date": "2026-12-02", "payout_date": "2026-12-07"', "pazartesiye kaydı"]),
     ("M0010", "list_settlements", {"start_date": "2026-12-07", "end_date": "2026-12-07"}, ['"transaction_date": "2026-11-30"', '"status": "HELD"', "Risk incelemesi", "belge istendi"]),
+    ("M0019", "list_settlements", {"start_date": "2026-12-03", "end_date": "2026-12-03"},
+     ['"count": 1,', '"commission_tl": 4807.99', '"single_payment_commission_tl": 2816.69', '"installment_commission_tl": 1991.3']),
 ]  # fmt: skip
 
 

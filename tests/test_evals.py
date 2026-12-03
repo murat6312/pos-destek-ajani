@@ -10,7 +10,7 @@ from mock_tms.sandbox import Sandbox
 from posagent.adapters.tms_http import HttpTmsAdapter
 from posagent.agent import ToolCall
 from posagent.evals.cases import Dataset, Expect, ToolMatcher, load_cases, load_dataset, parse_case
-from posagent.evals.runner import render_report, run_case
+from posagent.evals.runner import render_report, render_review, run_case
 from posagent.evals.scoring import fold, matches, score_turn
 from posagent.firm import load_profile
 from posagent.tools import TOOL_NAMES
@@ -208,6 +208,22 @@ def test_run_case_scores_every_turn_and_measures_cost(sandbox, profile, tmp_path
     json.dumps(result.to_dict(), ensure_ascii=False)  # sonuç dosyasına yazılabilir olmalı
     events = [json.loads(line)["event"] for line in (tmp_path / "iade-ornek.jsonl").read_text(encoding="utf-8").splitlines()]
     assert events.count("tool_call") == 2
+
+
+def test_run_case_lists_values_the_model_never_saw(sandbox, profile):
+    client = FakeClient(
+        response(tool_use("list_transactions", date="2026-12-03")),
+        response(text("09:42'de 4471 ile biten karttan 1.250,00 TL. İade 4-5 iş günü içinde 1.199,37 TL olarak yansır.")),
+    )
+    result = run({**REFUND_CASE, "turns": REFUND_CASE["turns"][:1]}, client, sandbox, profile)
+
+    assert result.passed  # kaynak denetimi vaka sonucunu değiştirmez
+    assert result.turns[0].ungrounded == ["tutar: 1.199,37 tl", "süre: 4-5 iş günü"]
+    assert result.to_dict()["turns"][0]["ungrounded"] == result.turns[0].ungrounded
+    report = render_report([result], model="claude-haiku-5-5", firm="demo_a", today=TEST_TODAY)
+    assert "Kaynağı bulunamayan değer içeren yanıt: 1/1 tur, 2 değer" in report
+    assert "- iade-ornek tur 1: tutar: 1.199,37 tl; süre: 4-5 iş günü" in report
+    assert "- [ ] kaynağı bulunamadı · süre: 4-5 iş günü" in render_review([result])
 
 
 def test_every_case_starts_from_clean_data(sandbox, profile):

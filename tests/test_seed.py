@@ -154,3 +154,9 @@ def test_helpers():
     assert commission_for(50, 299) == 1  # 1,495 kuruş -> 1
     # cuma + 1 gün = cumartesi -> pazartesi
     assert payout_date_for(date(2026, 12, 4), 1) == date(2026, 12, 7)
+
+
+def test_no_terminal_closed_its_batch_after_it_was_last_seen(db):
+    """Sunucuya bağlanamayan cihaz gün sonu da alamaz."""
+    late = db.execute("SELECT id FROM terminals WHERE last_batch_close_at > last_seen_at").fetchall()
+    assert late == []

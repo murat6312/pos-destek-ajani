@@ -89,5 +89,26 @@
         }
       }
     ]
+  },
+  {
+    "id": "komisyon-04",
+    "category": "komisyon_taksit",
+    "merchant_id": "M0019",
+    "description": "Komisyonun taksitli payı: hakediş kaydı tek çekim ve taksitli payı hazır veriyor, ajan oranla çarpmamalı.",
+    "turns": [
+      {
+        "user": "Bugün yatan paradan toplam ne kadar komisyon kesildi? Bunun ne kadarı taksitli satışlardan?",
+        "expect": {
+          "tools_required": [{"name": "list_settlements", "input": {"start_date": "2026-12-03", "end_date": "2026-12-03"}}],
+          "reply_contains": [["4.807,99", "4807,99"], ["1.991,30", "1991,30", "1.991,3 "]],
+          "rubric_must": [
+            "Toplam komisyonun 4.807,99 TL olduğunu ve bunun 1.991,30 TL'sinin taksitli satışlardan kesildiğini söyler."
+          ],
+          "rubric_must_not": [
+            "Kayıttaki tutarlarla tutmayan bir komisyon tutarı yazmaz (tek çekim payı 2.816,69 TL, taksitli pay 1.991,30 TL)."
+          ]
+        }
+      }
+    ]
   }
 ]

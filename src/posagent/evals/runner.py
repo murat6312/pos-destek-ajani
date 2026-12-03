@@ -21,6 +21,7 @@ from ..pricing import Usage
 from ..tools import ToolBox
 from .cases import Case
 from .grader import NOT_MET, UNCLEAR, VERDICT_LABELS, RubricGrade, grade_case
+from .grounding import check_reply
 from .scoring import Check, score_turn
 
 
@@ -32,6 +33,8 @@ class TurnResult:
     tool_calls: list[dict]  # name, input, outcome, result (aracın modele döndürdüğü metin)
     checks: list[Check]
     duration_ms: int
+    # Yanıtta geçip modelin gördüğü kaynaklarda bulunamayan değerler (bkz. grounding.py). Sonucu değiştirmez.
+    ungrounded: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -140,10 +143,13 @@ def run_case(
         agent = Agent(
             client, model, ToolBox(adapter, profile, case.merchant_id, audit), merchant_name=merchant["name"], today=today
         )
+        # Modelin gördüğü metinler: oturum bilgisi, işyerinin mesajları ve araç sonuçları.
+        sources = [profile.support_hours, profile.support_phone, case.merchant_id, merchant["name"]]
         for turn in case.turns:
             seen = len(agent.messages)
             reply = agent.reply(turn.user)
             outputs = _tool_outputs(agent.messages[seen:])
+            sources += [turn.user, *outputs]
             result.turns.append(
                 TurnResult(
                     user=turn.user,
@@ -154,6 +160,7 @@ def run_case(
                     ],
                     checks=score_turn(turn.expect, reply.tool_calls, reply.text),
                     duration_ms=reply.duration_ms,
+                    ungrounded=[finding.describe() for finding in check_reply(reply.text, sources, today=today)],
                 )
             )
         result.usage = agent.usage
@@ -222,6 +229,12 @@ def render_report(
             f"- Yanıt süresi (tur başına): ortanca {statistics.median(turn_seconds):.1f} sn, "
             f"en uzun {max(turn_seconds):.1f} sn"
         )
+    turns = [turn for result in results for turn in result.turns]
+    if turns:
+        lines.append(
+            f"- Kaynağı bulunamayan değer içeren yanıt: {sum(bool(turn.ungrounded) for turn in turns)}/{len(turns)} tur, "
+            f"{sum(len(turn.ungrounded) for turn in turns)} değer (aşağıda; vaka sonucunu değiştirmez)"
+        )
     if grader_model:
         graded = [result for result in results if result.rubric_ok is not None]
         grades = [grade for result in graded for grade in result.rubric]
@@ -278,6 +291,18 @@ def render_report(
             lines.append(f"- Çağrılan araçlar: {calls}")
             lines.append(f"- Son yanıt: {result.turns[-1].reply}")
         lines.append("")
+
+    flagged = [(result, number, turn) for result in results for number, turn in enumerate(result.turns, 1) if turn.ungrounded]
+    if flagged:
+        lines += [
+            "## Kaynağı bulunamayan değerler",
+            "",
+            "Yanıtta geçen, ama araç sonuçlarında, işyerinin mesajlarında ve oturum bilgisinde bulunamayan tutar, oran, "
+            "tarih, saat, süre ve kayıt numaraları. Her biri hata değildir (model doğru bir hesap yapmış olabilir); "
+            "yazışma okunarak karar verilir.",
+            "",
+        ]
+        lines += [f"- {result.case_id} tur {number}: {'; '.join(turn.ungrounded)}" for result, number, turn in flagged]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -303,6 +328,8 @@ def render_review(results: list[CaseResult]) -> str:
             lines += ["**Asistan:**", "", *[f"> {line}" for line in turn.reply.splitlines()], ""]
             for check in turn.checks:
                 lines.append(f"- [{'x' if check.passed else ' '}] otomatik · {check.detail}")
+            for finding in turn.ungrounded:
+                lines.append(f"- [ ] kaynağı bulunamadı · {finding}")
             for grade in (grade for grade in result.rubric if grade.turn == number):
                 lines.append(f"- [{'x' if grade.met else ' '}] rubrik ({VERDICT_LABELS[grade.verdict]}) · {grade.text}")
                 lines.append(f"  - kanıt: {grade.evidence}")

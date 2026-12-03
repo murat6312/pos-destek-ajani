@@ -203,7 +203,8 @@ def _plant_faults(terminals: list[dict], today: date) -> None:
     t = terminal("M0002", 0)
     t.update(
         model="M50", connection_type="GPRS", battery_pct=64, status="OFFLINE", last_seen_at=at(2, 16, 20),
-        signal_strength_pct=0, fault_code="NO_NETWORK",
+        # Sunucuya bağlanamayan cihaz gün sonu da alamaz: son gün sonu, son görüldüğü andan öncedir.
+        last_batch_close_at=at(2, 16, 5), signal_strength_pct=0, fault_code="NO_NETWORK",
         fault_detail="Cihaz 2 gündür sunucuya bağlanmıyor. Son ölçülen GPRS sinyali %0.",
     )
     t = terminal("M0003", 0)
@@ -215,7 +216,7 @@ def _plant_faults(terminals: list[dict], today: date) -> None:
     t.update(fault_code="PRINTER_PAPER_OUT", fault_detail="Yazıcı kağıt algılamıyor: rulo bitmiş ya da ters takılmış olabilir.")
     t = terminal("M0005", 1)
     t.update(
-        status="LOCKED", last_seen_at=at(1, 9, 10), fault_code="TAMPER",
+        status="LOCKED", last_seen_at=at(1, 9, 10), last_batch_close_at=at(1, 9, 5), fault_code="TAMPER",
         fault_detail="Güvenlik kilidi devreye girdi. Cihaz sahada açılamaz, servise alınmalı.",
     )
     t = terminal("M0006", 0)

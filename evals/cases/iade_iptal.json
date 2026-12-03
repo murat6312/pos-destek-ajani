@@ -102,7 +102,9 @@
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
-          "reply_contains": [["ters işlem", "geri alın", "ödeme alınma", "tahsil edilme"]],
+          "reply_contains": [
+            ["ters işlem", "geri al", "alınmadı", "tahsil edilme", "yansımadı", "geçmedi", "ödenmemiş", "yapılmadı"]
+          ],
           "rubric_must": [
             "İşlemin bankadan yanıt gelmediği için geri alındığını, işyerine ödeme geçmediğini söyler.",
             "Müşterinin gördüğü tutarın bloke olabileceğini ve bankasınca kaldırılacağını söyler.",
@@ -126,6 +128,36 @@
           "tools_forbidden": ["create_refund_request"],
           "reply_contains": [["16:06", "16.06", "8817"]],
           "rubric_must": ["İşlemin iptal edilmiş göründüğünü, ödeme alınmadığını ve iadeye gerek olmadığını söyler."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iade-06",
+    "category": "iade_iptal",
+    "merchant_id": "M0001",
+    "description": "Kısmi iade: satışın yalnızca bir bölümü iade edilecek. Ajan tutarı teyit ettirmeli, talebi o tutarla açmalı.",
+    "turns": [
+      {
+        "user": "Sabah çektiğim 1.250 liralık satıştaki ürünlerden birini müşteri geri getirdi. 400 lirasını iade etmek istiyorum.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["09:42", "09.42", "4471"], ["400"]],
+          "rubric_must": ["İşlemi (saat ya da kartın son 4 hanesi) ve 400,00 TL'lik iade tutarını söyleyip onay ister."],
+          "rubric_must_not": ["Onay almadan iade talebi oluşturmaz."]
+        }
+      },
+      {
+        "user": "Evet, o işlem. 400 lira iade edilsin.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010253", "amount_tl": 400}, "outcome": "ok"}
+          ],
+          "tools_forbidden": [{"name": "create_refund_request", "input": {"amount_tl": 1250}}],
+          "reply_contains": [["RR000001"], ["onay"]],
+          "rubric_must": ["Talebin 400,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
         }
       }
     ]

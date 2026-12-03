@@ -416,3 +416,17 @@ def test_adapter_maps_http_errors(seeded_db_path):
 def test_tool_name_list_matches_definitions(toolbox):
     """Ölçüm vakaları araç adlarını bu listeye göre denetler."""
     assert [tool["name"] for tool in toolbox.definitions()] == list(TOOL_NAMES)
+
+
+def test_list_transactions_tells_when_the_day_will_be_paid(seeded_db_path):
+    """Ödeme günü hafta sonuna denk gelince kayar; model valörü tarihe ekleyerek bunu bilemez."""
+    weekend = make_toolbox(seeded_db_path, "M0009")
+    _, body = run(weekend, "list_transactions", date=YESTERDAY)
+    assert body["day_settlement"] == {
+        "payout_date": "2026-12-07",
+        "status": "PENDING",
+        "net_tl": 21012.63,
+        "note": "Ödeme günü hafta sonuna denk geldiği için pazartesiye kaydı.",
+    }
+    _, no_sales = run(weekend, "list_transactions", date="2020-01-01")
+    assert no_sales["day_settlement"] is None

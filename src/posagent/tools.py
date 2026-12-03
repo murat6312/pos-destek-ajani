@@ -15,7 +15,7 @@ ve baz puan yalnızca sistemler arasında kullanılır.
 import json
 import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from .adapters.base import TmsAdapter, TmsError
@@ -288,8 +288,22 @@ class ToolBox:
                 "approved_refunds": _total([r for r in rows if r["type"] == "REFUND" and r["status"] == "APPROVED"]),
                 "declined": _total([row for row in rows if row["status"] == "DECLINED"]),
             },
+            "day_settlement": self._day_settlement(on) if sales else None,
             "transactions": [_transaction_view(row) for row in rows],
         }
+
+    def _day_settlement(self, on: date) -> dict | None:
+        """Günün satışlarının hakediş kaydı. Ödeme günü kayıttan okunur; model valörü tarihe eklemez."""
+        until = on + timedelta(days=MAX_SETTLEMENT_RANGE_DAYS)
+        for row in self.adapter.list_settlements(self.merchant_id, on, until):
+            if row["transaction_date"] == on.isoformat():
+                return {
+                    "payout_date": row["payout_date"],
+                    "status": row["status"],
+                    "net_tl": _tl(row["net_kurus"]),
+                    "note": row["note"],
+                }
+        return None
 
     def _get_transaction(self, tool_input: dict) -> dict:
         row = self._own_transaction(_text(tool_input, "transaction_id").upper())
@@ -428,7 +442,10 @@ class ToolBox:
                 "yapılmamıştır. İade ya da onay bekleyen iade talebi varsa satışta ayrıca refunds (her iadenin "
                 "numarası, günü, saati, tutarı), pending_refund_request_tl (onay bekleyen taleplerin toplamı) ve "
                 "refundable_tl (hâlâ iade edilebilir tutar) bulunur. İade satıştan sonraki bir günde yapılmış "
-                "olsa da satış kaydında görünür.",
+                "olsa da satış kaydında görünür. day_settlement alanı o günün satışlarının hakediş kaydıdır: "
+                "ödeme günü (payout_date), durum, işyerinin o gün için alacağı net tutar ve varsa not. 'Bu satışın "
+                "parası ne zaman yatar' sorusunda ödeme gününü buradan oku; valörü tarihe kendin ekleme. Kayıt "
+                "yoksa alan boştur.",
                 {"date": day, "terminal_id": {**terminal, "description": "İsteğe bağlı: yalnızca bu terminalin işlemleri"}},
                 ["date"],
             ),

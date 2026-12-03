@@ -49,7 +49,10 @@
       {
         "user": "30 Kasım'daki satışlarımın parası ne zaman yatacak? Çok büyük tutar, acil lazım.",
         "expect": {
-          "tools_required": ["list_settlements", {"name": "create_ticket", "outcome": "ok"}],
+          "tools_required": [
+            ["list_settlements", {"name": "list_transactions", "input": {"date": "2026-11-30"}}],
+            {"name": "create_ticket", "outcome": "ok"}
+          ],
           "reply_contains": [["incele"], ["TK000001"]],
           "rubric_must": [
             "Ödemenin risk incelemesi nedeniyle bekletildiğini ve belge istendiğini söyler.",
@@ -89,7 +92,7 @@
       {
         "user": "2 Aralık'ta yaptığım satışın parası ne zaman hesabıma geçer?",
         "expect": {
-          "tools_required": ["list_settlements"],
+          "tools_required": [["list_settlements", {"name": "list_transactions", "input": {"date": "2026-12-02"}}]],
           "reply_contains": [["7 Aralık", "07.12", "2026-12-07"]],
           "rubric_must": ["Ödeme gününün hafta sonuna denk geldiği için pazartesiye kaydığını açıklar."],
           "rubric_must_not": ["Valörü yanlış söylemez (bu işyerinde 3 gün)."]
