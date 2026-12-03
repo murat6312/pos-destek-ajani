@@ -7,7 +7,7 @@ adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
 
 > **Durum:** Hafta 1 tamamlandı; Hafta 2'nin ölçüm altyapısı hazır. Sahte terminal yönetim sistemi,
 > sentetik veri, yetki denetimli araç katmanı, komut satırından çalışan ajan ve 48 taslak vakalık
-> ölçüm seti var; 153 otomatik test geçiyor.
+> ölçüm seti ve firma kurulum komutları var; 170 otomatik test geçiyor.
 > Ajan canlı modelle **henüz çalıştırılmadı**: yanıt kalitesi, maliyet ve gecikme ölçülmedi.
 
 > **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" hayali bir şirkettir; işyerleri,
@@ -94,7 +94,7 @@ Proje, farklı ödeme şirketlerine hızlı kurulabilmesi için üç katman olar
 | Katman | Ne içerir | Durum |
 |---|---|---|
 | **1. Çekirdek** | Ajan döngüsü, genel araçlar, güvenlik süzgeci, denetim kaydı, her şirkette geçerli bilgi (ISO 8583 ret kodları, 12 arıza giderme kılavuzu). | Hazır |
-| **2. Firma kurulum seti** | `firms/<firma>/` klasörü: profil, firmaya özel ret kodları ve kılavuzlar (çekirdektekini ezer ya da ona ekler), firmanın sistemine bağlanan adaptör. Sonraki adım: klasörü üreten ve doğrulayan komutlar, ikinci bir örnek firma. | Klasör yapısı ve adaptör arayüzü hazır; kurulum komutları sırada |
+| **2. Firma kurulum seti** | `firms/<firma>/` klasörü: profil, firmaya özel ret kodları ve kılavuzlar (çekirdektekini ezer ya da ona ekler), firmanın sistemine bağlanan adaptör. Klasörü üreten ve denetleyen komutlar ([Yeni firma kurulumu](#yeni-firma-kurulumu)). | Klasör yapısı, adaptör arayüzü ve kurulum komutları hazır; ikinci örnek firma ve firmaya özel adaptör seçimi sırada |
 | **3. Firmaya özel test altyapısı** | Firmanın kendi hata senaryoları için veri kalıpları, test vakaları ve sürümler arası karşılaştırma. | Temeli hazır: vaka dosyaları, temiz veri kopyasında çalıştırma, vaka ile veri tutarlılık testleri ([Ölçüm](#ölçüm)). Firmaya özel veri kalıpları sırada |
 
 Bir firmayı özelleştirmek kod değişikliği gerektirmez: `firms/demo_a/knowledge/` altına bir Markdown
@@ -192,6 +192,49 @@ sınanır: ağ, anahtar ve maliyet yoktur, sonuç her çalıştırmada aynıdır
 ürettiği isteğin gerçek SDK'dan geçtiğini sahte bir HTTP taşıyıcısıyla doğrular. Modelin *ne kadar
 iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 
+## Yeni firma kurulumu
+
+Bir ödeme şirketine gidildiğinde yapılacak iş, o şirketin cihazlarını, sık gelen şikâyetlerini ve
+kurallarını bir klasöre yazmaktır. Kod değişmez.
+
+```
+uv run posagent firm init yeni_firma --name "Yeni Firma"   # şablondan firms/yeni_firma/ klasörünü üretir
+uv run posagent firm check yeni_firma                      # klasörü denetler ve özetler
+```
+
+`init` şunları üretir:
+
+| Dosya | İçerik |
+|---|---|
+| `KURULUM.md` | Firmadan istenecekler ve adım adım kurulum listesi (cihazlar, en sık 20 şikâyet, kurallar ve süreler, sistem bağlantısı, ölçüm). |
+| `profile.yaml` | Firma adı, destek hattı, çalışma saatleri, sistem adresi. |
+| `knowledge/cihaz_modelleri.md` | Cihaz modelleri ve menü yolları şablonu. |
+| `knowledge/firma_kurallari.md` | İade onayı, dönüş süreleri, cihaz değişimi kuralları şablonu. |
+| `response_codes.yaml` | Firmaya özel yanıt kodları (çekirdek tabloya eklenir ya da ondaki kaydı değiştirir). |
+
+Doldurulacak her yer `DOLDURUN` ile işaretlidir. `check` klasörün yüklenebildiğini doğrular,
+doldurulmamış satırları dosya ve satır numarasıyla listeler ve firmanın çekirdek bilgiye ne
+eklediğini, neyi değiştirdiğini gösterir:
+
+```
+Firma: Örnek Ödeme (demo_a)
+Destek: 0850 000 00 00 · Hafta içi 09:00-18:00
+Terminal yönetim sistemi: http://127.0.0.1:8100
+
+Kılavuzlar: 14 (çekirdek 12)
+  çekirdek konular: baglanti, batarya_sarj, gun_sonu, guvenlik_kilidi, hakedis_valor, iptal_iade, ...
+  firmanın eklediği: cihaz_modelleri, firma_kurallari
+  çekirdektekini değiştiren: yok
+Yanıt kodları: 39 (çekirdek 39)
+  firmanın eklediği: yok
+  çekirdektekini değiştiren: yok
+
+Sonuç: kullanıma hazır.
+```
+
+Gerçek bir firmanın klasörü `firms/_private/` altında tutulur; o klasör depoya gönderilmez
+(`--firms-dir firms/_private`).
+
 ## Ölçüm
 
 Ajanın *ne kadar iyi* yanıt verdiğini otomatik testler değil, ölçüm seti gösterir. Set
@@ -266,10 +309,10 @@ bir konuşmanın maliyeti bir sentin altında kalmalı.
 uv run pytest
 ```
 
-153 test, yaklaşık 15 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
+170 test, yaklaşık 15 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
 (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları, kart numarası süzgeci,
-firma profili yükleyicisi, araç katmanındaki yetki denetimi, ajan döngüsü, komut satırı, ölçüm
-puanlaması ve ölçüm vakalarının veriyle tutarlılığı.
+firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki yetki denetimi, ajan döngüsü,
+komut satırı, ölçüm puanlaması ve ölçüm vakalarının veriyle tutarlılığı.
 
 ## Depo yapısı
 
@@ -290,7 +333,9 @@ src/posagent/            Ajan
   adapters/              Firma sistemine erişim arayüzü ve HTTP uygulaması
   knowledge/             Çekirdek bilgi: ret kodları, kılavuzlar
   evals/                 Ölçüm: vaka biçimi, otomatik puanlama, çalıştırıcı ve rapor
-  cli.py                 Komut satırı: sohbet ve ölçüm
+  setup_kit.py           Firma klasörünü üreten ve denetleyen komutlar
+  firm_template/         Yeni firma klasörünün şablonu
+  cli.py                 Komut satırı: sohbet, ölçüm ve firma kurulumu
 firms/demo_a/            Örnek firma: profil ve firmaya özel kılavuzlar
 evals/cases/             Ölçüm vakaları (kategoriye göre JSON dosyaları)
 tests/                   Otomatik testler
@@ -305,7 +350,8 @@ tests/                   Otomatik testler
   - [ ] Vakaların gözden geçirilmesi ve 50'ye tamamlanması.
   - [ ] Rubrikle yanıt kalitesi puanlaması (puanlayıcı model ve elle örnekleme).
   - [ ] İlk canlı ölçüm ve iyileştirme turu.
-  - [ ] Firma kurulum komutları ve ikinci örnek firma.
+  - [x] Firma kurulum komutları.
+  - [ ] İkinci örnek firma.
 - [ ] **Hafta 3:** Android istemci (Kotlin + Jetpack Compose, akış halinde yanıt, "insan onayı
   bekleniyor" durumu), yayına alma.
 - [ ] **Hafta 4:** ölçüm raporu, yazı, demo videosu.

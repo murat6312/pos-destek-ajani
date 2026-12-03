@@ -1,0 +1,10 @@
+# Firma profili: çekirdek ajanın bu firmaya göre ayarlandığı yer.
+# DOLDURUN yazan her yeri doldurun, sonra denetleyin:
+#     uv run posagent firm check {{FIRMA_KLASORU}}
+
+name: "{{FIRMA_ADI}}"
+support_phone: "DOLDURUN: üye işyeri destek hattı"
+support_hours: "DOLDURUN: örn. Hafta içi 09:00-18:00"
+
+# Firmanın terminal yönetim sisteminin adresi. Geliştirme sırasında sahte API kullanılır.
+tms_base_url: "http://127.0.0.1:8100"

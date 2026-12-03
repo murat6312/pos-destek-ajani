@@ -1,0 +1,15 @@
+# Firmaya özel yanıt kodları.
+#
+# Çekirdek tablo (ISO 8583 kodları) her firmada geçerlidir. Buraya yalnızca
+# - firmanın ekranda gösterdiği, çekirdekte olmayan kodlar,
+# - çekirdekteki bir kod için bu firmada farklı olan yönlendirmeler
+# yazılır. Aynı koddaki kayıt çekirdektekini ezer. Kodlar tırnak içinde yazılır.
+#
+# Örnek (baştaki # işaretlerini kaldırıp doldurun):
+#
+# "N7":
+#   meaning: Kısa anlam
+#   detail: İşyerine anlatılacak açıklama.
+#   merchant_action: İşyerinin yapması gereken.
+#   resolved_by: odeme_kurulusu   # kart_sahibi | kart_bankasi | isyeri | odeme_kurulusu
+#   retry: false                  # aynı kartla hemen tekrar denemek anlamlı mı

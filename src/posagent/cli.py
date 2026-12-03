@@ -1,8 +1,10 @@
-"""Komut satırı: sohbet ve ölçüm.
+"""Komut satırı: sohbet, ölçüm ve firma kurulumu.
 
     uv run posagent chat --firm demo_a --merchant M0001
     uv run posagent chat --firm demo_a --merchant M0001 -m "POS'um işlem almıyor."
     uv run posagent eval --firm demo_a
+    uv run posagent firm init yeni_firma --name "Yeni Firma"
+    uv run posagent firm check yeni_firma
 
 Sohbetten önce sahte API çalışıyor olmalı: `uv run mock-tms seed` ve `uv run mock-tms serve`.
 Ölçüm kendi veri kopyasını üretir; sunucu gerekmez.
@@ -22,6 +24,7 @@ from .config import Settings, load_settings
 from .evals.cases import CATEGORIES, load_cases, load_dataset
 from .evals.runner import render_report, run_case
 from .firm import load_profile
+from .setup_kit import check_firm, init_firm, render_report as render_firm_report
 from .tools import TOOL_NAMES, ToolBox
 
 EXIT_WORDS = {"", "çıkış", "cikis", "exit", "quit", "q"}
@@ -201,6 +204,21 @@ def evaluate(args, *, client=None) -> int:
     return 0
 
 
+def firm(args) -> int:
+    firms_dir = Path(args.firms_dir)
+    if args.firm_command == "init":
+        try:
+            target = init_firm(firms_dir, args.key, args.name)
+        except ValueError as exc:
+            print(f"Firma klasörü oluşturulamadı: {exc}", file=sys.stderr)
+            return 1
+        print(f"{target} oluşturuldu. Sıradaki adımlar: {target / 'KURULUM.md'}")
+        return 0
+    report = check_firm(firms_dir / args.key)
+    print(render_firm_report(report, args.key), file=sys.stderr if report.error else sys.stdout)
+    return 0 if report.ready else 1
+
+
 def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     """`client` ve `adapter` testlerin sahte nesne verebilmesi içindir."""
     sys.stdout.reconfigure(encoding="utf-8")
@@ -229,7 +247,19 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     eval_parser.add_argument("--firms-dir", default="firms")
     eval_parser.add_argument("--out", default="data/evals", help="Sonuçların yazılacağı klasör")
 
+    firm_parser = commands.add_parser("firm", help="Firma klasörü üretir ya da denetler")
+    firm_commands = firm_parser.add_subparsers(dest="firm_command", required=True)
+    init_parser = firm_commands.add_parser("init", help="Şablondan yeni bir firma klasörü üretir")
+    init_parser.add_argument("key", help="Klasör adı (örn. yeni_firma)")
+    init_parser.add_argument("--name", required=True, help="Firmanın işyerlerine görünen adı")
+    check_parser = firm_commands.add_parser("check", help="Firma klasörünü denetler ve özetler")
+    check_parser.add_argument("key", help="Klasör adı (örn. demo_a)")
+    for sub_parser in (init_parser, check_parser):
+        sub_parser.add_argument("--firms-dir", default="firms")
+
     args = parser.parse_args(argv)
     if args.command == "eval":
         return evaluate(args, client=client)
+    if args.command == "firm":
+        return firm(args)
     return chat(args, client=client, adapter=adapter)
