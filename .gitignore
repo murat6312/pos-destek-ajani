@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Gizli anahtarlar
+.env
+
+# Çalışma zamanı verisi (sentetik veritabanı, denetim kaydı)
+data/
+
+# Yerelde kalması gereken firma profilleri (gizli doküman içerebilir)
+firms/_private/
+
+# Editör / araç klasörleri
+.claude/
+.idea/
+.vscode/
