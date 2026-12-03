@@ -142,6 +142,18 @@ def _totals_by_status(settlements: list[dict]) -> dict:
     return {status: _money_in_tl(bucket) for status, bucket in totals.items()}
 
 
+def _totals_by_payout_date(settlements: list[dict]) -> list[dict]:
+    """Aynı gün ödenen kayıtların net toplamı. Hafta sonundan kayan ödemeler pazartesi birlikte yatar;
+    model bu üç tutarı kendisi toplarken yanıldı."""
+    totals: dict[tuple[str, str], dict] = {}
+    for row in settlements:
+        key = (row["payout_date"], row["status"])
+        bucket = totals.setdefault(key, {"payout_date": key[0], "status": key[1], "count": 0, "net_kurus": 0})
+        bucket["count"] += 1
+        bucket["net_kurus"] += row["net_kurus"]
+    return [_money_in_tl(bucket) for bucket in totals.values()]
+
+
 def _text(tool_input: dict, key: str, *, min_length: int = 1) -> str:
     value = tool_input.get(key)
     if not isinstance(value, str) or len(value.strip()) < min_length:
@@ -321,6 +333,7 @@ class ToolBox:
             "payout_date_to": end.isoformat(),
             "count": len(rows),
             "totals_by_status": _totals_by_status(rows),
+            "totals_by_payout_date": _totals_by_payout_date(rows),
             "settlements": [_money_in_tl(row, drop=("merchant_id",)) for row in rows],
         }
 
@@ -470,7 +483,9 @@ class ToolBox:
                 "'Hakedişim eksik yattı' ya da 'yatmadı' sorularında kullan. Tek gün için başlangıç ve bitişe "
                 "aynı tarihi ver; aralık en fazla 31 gündür. totals_by_status alanı listelenen kayıtların "
                 "kalem kalem toplamını duruma göre ayrı verir; birden çok ödemenin toplamını söyleyeceksen bu "
-                "alandan oku, kendin toplama. Hesaba yatan tutar yalnızca PAID toplamıdır. Komisyonun tek çekim "
+                "alandan oku, kendin toplama. totals_by_payout_date alanı aynı gün ödenen kayıtların net toplamıdır "
+                "(hafta sonundan kayan ödemeler pazartesi birlikte yatar); bir günde yatan tutarı bu alandan oku. "
+                "Hesaba yatan tutar yalnızca PAID toplamıdır. Komisyonun tek çekim "
                 "ve taksitli payını söyleyeceksen kayıttaki alanlardan oku; tutarı oranla kendin çarpma.",
                 {
                     "start_date": {**day, "description": "Ödeme günü aralığının başlangıcı (YYYY-AA-GG)"},

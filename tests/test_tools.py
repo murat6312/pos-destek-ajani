@@ -217,7 +217,19 @@ def test_list_settlements_totals_are_grouped_by_status(toolbox):
     assert "_kurus" not in json.dumps(by_status)
 
     _, empty = run(toolbox, "list_settlements", start_date="2020-01-01", end_date="2020-01-02")
-    assert empty["totals_by_status"] == {}
+    assert empty["totals_by_status"] == {} and empty["totals_by_payout_date"] == []
+
+
+def test_list_settlements_totals_one_payout_day(toolbox):
+    """Aynı gün yatan birkaç kaydın toplamını araç verir: pazartesi üç günün satışı birlikte ödenir."""
+    _, body = run(toolbox, "list_settlements", start_date="2026-11-26", end_date="2026-12-03")
+    by_day = {(entry["payout_date"], entry["status"]): entry for entry in body["totals_by_payout_date"]}
+    assert len(by_day) == len(body["totals_by_payout_date"])
+    for (day, status), entry in by_day.items():
+        rows = [row for row in body["settlements"] if (row["payout_date"], row["status"]) == (day, status)]
+        assert entry["count"] == len(rows) and entry["net_tl"] == round(sum(row["net_tl"] for row in rows), 2)
+    assert by_day[("2026-11-30", "PAID")] == {"payout_date": "2026-11-30", "status": "PAID", "count": 3, "net_tl": 57782.47}
+    assert "_kurus" not in json.dumps(body["totals_by_payout_date"])
 
 
 def test_list_settlements_explains_a_short_payout(toolbox):
