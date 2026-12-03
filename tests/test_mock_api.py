@@ -1,0 +1,158 @@
+from datetime import timedelta
+
+import pytest
+from conftest import TEST_TODAY
+from fastapi.testclient import TestClient
+
+from mock_tms.app import create_app
+
+TODAY = TEST_TODAY.isoformat()
+YESTERDAY = (TEST_TODAY - timedelta(days=1)).isoformat()
+
+
+@pytest.fixture
+def client(seeded_db_path):
+    return TestClient(create_app(seeded_db_path))
+
+
+@pytest.fixture
+def write_client(writable_db_path):
+    return TestClient(create_app(writable_db_path))
+
+
+def morning_sale(client) -> dict:
+    txns = client.get("/merchants/M0001/transactions", params={"date": TODAY}).json()
+    return next(t for t in txns if t["amount_kurus"] == 125000)
+
+
+def test_health(client):
+    body = client.get("/health").json()
+    assert body == {"status": "ok", "data_until": f"{TODAY}T12:00:00"}
+
+
+def test_merchant_and_terminals(client):
+    merchant = client.get("/merchants/M0001").json()
+    assert merchant["name"] == "Yıldız Market" and merchant["settlement_delay_days"] == 1
+    terminals = client.get("/merchants/M0001/terminals").json()
+    assert [t["id"] for t in terminals] == ["PS000001", "PS000002"]
+    assert client.get("/merchants/M9999").status_code == 404
+    assert client.get("/merchants/M9999/terminals").status_code == 404
+
+
+def test_terminal_status_reports_fault_and_owner(client):
+    offline_id = client.get("/merchants/M0002/terminals").json()[0]["id"]
+    status = client.get(f"/terminals/{offline_id}/status").json()
+    assert status["merchant_id"] == "M0002"
+    assert status["status"] == "OFFLINE" and status["fault_code"] == "NO_NETWORK"
+    assert status["signal_strength_pct"] == 0
+    assert "open_batch_transaction_count" in status
+    assert client.get("/terminals/PS999999/status").status_code == 404
+
+
+def test_batch_close_failure_leaves_open_batch(client):
+    terminal_id = client.get("/merchants/M0003/terminals").json()[0]["id"]
+    status = client.get(f"/terminals/{terminal_id}/status").json()
+    assert status["fault_code"] == "BATCH_CLOSE_FAILED"
+    assert status["open_batch_transaction_count"] > 10  # iki günün işlemi kapatılmayı bekliyor
+
+
+def test_transactions_by_date(client):
+    txns = client.get("/merchants/M0001/transactions", params={"date": YESTERDAY}).json()
+    assert len(txns) > 5
+    assert all(t["business_date"] == YESTERDAY and t["merchant_id"] == "M0001" for t in txns)
+    assert [t["ts"] for t in txns] == sorted(t["ts"] for t in txns)
+
+    one_terminal = client.get(
+        "/merchants/M0001/transactions", params={"date": YESTERDAY, "terminal_id": "PS000002"}
+    ).json()
+    assert 0 < len(one_terminal) < len(txns)
+    assert {t["terminal_id"] for t in one_terminal} == {"PS000002"}
+
+
+def test_transactions_require_a_valid_date(client):
+    assert client.get("/merchants/M0001/transactions").status_code == 422
+    assert client.get("/merchants/M0001/transactions", params={"date": "dün"}).status_code == 422
+    assert client.get("/merchants/M9999/transactions", params={"date": TODAY}).status_code == 404
+
+
+def test_settlements_by_payout_date_and_range(client):
+    paid = client.get("/merchants/M0001/settlements", params={"date": YESTERDAY}).json()
+    assert len(paid) == 1 and paid[0]["chargeback_kurus"] == 45000
+
+    week_ago = (TEST_TODAY - timedelta(days=7)).isoformat()
+    ranged = client.get("/merchants/M0001/settlements", params={"date_from": week_ago, "date_to": TODAY}).json()
+    assert len(ranged) >= 5
+    assert all(week_ago <= s["payout_date"] <= TODAY for s in ranged)
+
+    assert client.get("/merchants/M0001/settlements").status_code == 422
+    too_wide = {"date_from": "2026-01-01", "date_to": TODAY}
+    assert client.get("/merchants/M0001/settlements", params=too_wide).status_code == 422
+
+
+def test_create_ticket(write_client):
+    response = write_client.post(
+        "/tickets",
+        json={"merchant_id": "M0001", "terminal_id": "PS000001", "category": "cihaz", "summary": "Ekran açılmıyor"},
+    )
+    assert response.status_code == 201
+    body = response.json()
+    assert body["id"] == "TK000001" and body["status"] == "OPEN" and body["priority"] == "NORMAL"
+
+
+def test_ticket_rejects_terminal_of_another_merchant(write_client):
+    foreign_terminal = write_client.get("/merchants/M0002/terminals").json()[0]["id"]
+    response = write_client.post(
+        "/tickets",
+        json={"merchant_id": "M0001", "terminal_id": foreign_terminal, "category": "cihaz", "summary": "Deneme kaydı"},
+    )
+    assert response.status_code == 403
+
+
+def test_refund_request_is_created_as_pending(write_client):
+    sale = morning_sale(write_client)
+    response = write_client.post(
+        "/refund-requests",
+        json={"merchant_id": "M0001", "transaction_id": sale["id"], "amount_kurus": 125000, "reason": "Müşteri vazgeçti"},
+    )
+    assert response.status_code == 201
+    assert response.json()["status"] == "PENDING_APPROVAL"
+    # İşlemin kendisi değişmez: para hareketi insan onayından sonra olur.
+    assert write_client.get(f"/transactions/{sale['id']}").json()["status"] == "APPROVED"
+
+
+def test_refund_request_cannot_exceed_refundable_amount(write_client):
+    sale = morning_sale(write_client)
+    payload = {"merchant_id": "M0001", "transaction_id": sale["id"], "reason": "Kısmi iade"}
+
+    too_much = write_client.post("/refund-requests", json={**payload, "amount_kurus": 125001})
+    assert too_much.status_code == 409
+    assert too_much.json()["detail"]["refundable_kurus"] == 125000
+
+    assert write_client.post("/refund-requests", json={**payload, "amount_kurus": 100000}).status_code == 201
+    # Bekleyen talep, kalan iade edilebilir tutarı düşürür.
+    second = write_client.post("/refund-requests", json={**payload, "amount_kurus": 30000})
+    assert second.status_code == 409
+    assert second.json()["detail"]["refundable_kurus"] == 25000
+
+
+def test_refund_request_rejects_other_merchants_and_unapproved_transactions(write_client):
+    sale = morning_sale(write_client)
+    foreign = write_client.post(
+        "/refund-requests",
+        json={"merchant_id": "M0002", "transaction_id": sale["id"], "amount_kurus": 1000, "reason": "Deneme"},
+    )
+    assert foreign.status_code == 403
+
+    txns = write_client.get("/merchants/M0001/transactions", params={"date": YESTERDAY}).json()
+    declined = next(t for t in txns if t["status"] == "DECLINED")
+    response = write_client.post(
+        "/refund-requests",
+        json={"merchant_id": "M0001", "transaction_id": declined["id"], "amount_kurus": 1000, "reason": "Deneme"},
+    )
+    assert response.status_code == 409
+
+    missing = write_client.post(
+        "/refund-requests",
+        json={"merchant_id": "M0001", "transaction_id": "TX99999999", "amount_kurus": 1000, "reason": "Deneme"},
+    )
+    assert missing.status_code == 404

@@ -1,0 +1,59 @@
+"""Komut satırı: sentetik veriyi üretir ve sahte API'yi çalıştırır.
+
+    uv run mock-tms seed
+    uv run mock-tms serve
+"""
+
+import argparse
+import sys
+from datetime import date
+from pathlib import Path
+
+from .db import connect
+from .seed import generate
+
+DEFAULT_DB = "data/tms.db"
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(prog="mock-tms", description="Sahte Terminal Yönetim API'si")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    seed = commands.add_parser("seed", help="Sentetik veritabanını baştan üretir")
+    seed.add_argument("--db", default=DEFAULT_DB)
+    seed.add_argument("--seed", type=int, default=42)
+    seed.add_argument(
+        "--today", type=date.fromisoformat, default=None,
+        help="Verinin 'bugünü' (YYYY-AA-GG). Verilmezse gerçek bugün kullanılır.",
+    )
+
+    serve = commands.add_parser("serve", help="API'yi çalıştırır")
+    serve.add_argument("--db", default=DEFAULT_DB)
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8100)
+
+    args = parser.parse_args()
+    db_path = Path(args.db)
+
+    if args.command == "seed":
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        db_path.unlink(missing_ok=True)  # veri sentetik; her seferinde baştan üretilir
+        conn = connect(db_path)
+        today = args.today or date.today()
+        summary = generate(conn, today=today, seed=args.seed)
+        conn.close()
+        print(f"{db_path} üretildi (bugün={today}, tohum={args.seed}): {summary}")
+        return
+
+    if not db_path.exists():
+        parser.error(f"{db_path} bulunamadı. Önce 'mock-tms seed' çalıştırın.")
+    import uvicorn
+
+    from .app import create_app
+
+    uvicorn.run(create_app(db_path), host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()

@@ -13,6 +13,9 @@ data/
 # Yerelde kalması gereken firma profilleri (gizli doküman içerebilir)
 firms/_private/
 
+# Ticari değerlendirme notları (portfolyo deposuna girmez)
+MARKET-RESEARCH.md
+
 # Editör / araç klasörleri
 .claude/
 .idea/
