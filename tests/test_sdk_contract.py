@@ -1,0 +1,83 @@
+"""Ajanın ürettiği isteğin gerçek SDK'dan geçtiğini sınar.
+
+Ağ yoktur: SDK'nın HTTP katmanı, hazır yanıt döndüren sahte bir taşıyıcıyla
+değiştirilir. Böylece parametre adları, yanıtın tipli bloklara çözülmesi ve bu
+blokların sonraki istekte geri gönderilmesi anahtarsız ve ücretsiz doğrulanır.
+"""
+
+import json
+from pathlib import Path
+
+import anthropic
+import httpx2  # SDK'nın kullandığı HTTP kitaplığı
+from conftest import TEST_TODAY
+from fastapi.testclient import TestClient
+
+from mock_tms.app import create_app
+from posagent.adapters.tms_http import HttpTmsAdapter
+from posagent.agent import Agent
+from posagent.audit import AuditLog
+from posagent.firm import load_profile
+from posagent.tools import ToolBox
+
+DEMO_FIRM = Path(__file__).parent.parent / "firms" / "demo_a"
+
+
+def api_message(content: list[dict], stop_reason: str, **usage) -> dict:
+    return {
+        "id": "msg_test",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-haiku-5-5",
+        "content": content,
+        "stop_reason": stop_reason,
+        "stop_sequence": None,
+        "usage": {
+            "input_tokens": 120,
+            "output_tokens": 30,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            **usage,
+        },
+    }
+
+
+def test_request_shape_and_round_trip_through_the_real_sdk(seeded_db_path):
+    thinking = {"type": "thinking", "thinking": "Kodu bilgi tabanından okumalıyım.", "signature": "imza"}
+    call = {"type": "tool_use", "id": "toolu_01", "name": "lookup_response_code", "input": {"code": "05"}}
+    replies = [
+        api_message([thinking, call], "tool_use", cache_creation_input_tokens=3100),
+        api_message([{"type": "text", "text": "05 kodu, kartın bankasınca onaylanmadığını gösterir."}], "end_turn",
+                    cache_read_input_tokens=3100),
+    ]  # fmt: skip
+    bodies = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.url.path == "/v1/messages"
+        bodies.append(json.loads(request.content))
+        return httpx2.Response(200, json=replies[len(bodies) - 1])
+
+    client = anthropic.Anthropic(
+        api_key="test-anahtari", max_retries=0, http_client=httpx2.Client(transport=httpx2.MockTransport(handler))
+    )
+    adapter = HttpTmsAdapter(client=TestClient(create_app(seeded_db_path)))
+    toolbox = ToolBox(adapter, load_profile(DEMO_FIRM), "M0001", AuditLog(None, session_id="t", merchant_id="M0001"))
+    agent = Agent(client, "claude-haiku-5-5", toolbox, merchant_name="Yıldız Market", today=TEST_TODAY)
+
+    reply = agent.reply("Müşterinin kartı 05 hatası verdi, ne demek?")
+
+    assert reply.text.startswith("05 kodu") and reply.stop_reason == "end_turn"
+    assert reply.usage.cache_write_tokens == 3100 and reply.usage.cache_read_tokens == 3100
+
+    first, second = bodies
+    assert set(first) == {"model", "max_tokens", "system", "tools", "messages", "cache_control"}
+    assert first["cache_control"] == {"type": "ephemeral"}
+    assert first["system"][0]["cache_control"] == {"type": "ephemeral"} and len(first["system"]) == 2
+    assert all(set(tool) == {"name", "description", "input_schema"} for tool in first["tools"])
+    assert first["messages"] == [{"role": "user", "content": "Müşterinin kartı 05 hatası verdi, ne demek?"}]
+
+    # Düşünme bloğu imzasıyla, araç çağrısı kimliğiyle birlikte aynen geri gönderilir.
+    assert second["messages"][1] == {"role": "assistant", "content": [thinking, call]}
+    (tool_result,) = second["messages"][2]["content"]
+    assert tool_result["type"] == "tool_result" and tool_result["tool_use_id"] == "toolu_01"
+    assert json.loads(tool_result["content"])["found"] is True

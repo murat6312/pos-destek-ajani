@@ -1,0 +1,158 @@
+"""Ajan döngüsü.
+
+Bir kullanıcı mesajı için: metni kart numarası süzgecinden geçir, modeli çağır,
+model araç isterse çalıştırıp sonucu geri ver, model yanıt yazana kadar sürdür.
+
+Döngü hazır bir çatı yerine elle yazıldı: her adımı denetim kaydına yazmak, adım
+sayısını sınırlamak ve maliyeti ölçmek için adımların açıkta olması gerekiyor.
+"""
+
+import time
+from dataclasses import dataclass, field
+from datetime import date
+
+from .pricing import Usage
+from .prompts import build_system
+from .safety import mask_card_numbers
+from .tools import ToolBox
+
+CARD_WARNING = (
+    "Güvenliğiniz için mesajınızdaki kart numarası gizlendi. Lütfen kart numarasını hiçbir "
+    "kanalda paylaşmayın; bir işlemi bulmak için saat, tutar ve kartın son 4 hanesi yeterlidir."
+)
+FALLBACK = (
+    "Talebinizi şu anda tamamlayamadım. Lütfen biraz sonra yeniden deneyin ya da "
+    "{support_phone} numarasından destek ekibimize ulaşın ({support_hours})."
+)
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    name: str
+    input: dict
+    outcome: str
+
+
+@dataclass
+class Reply:
+    text: str
+    # end_turn: model yanıtladı. Diğer değerlerde (max_steps, max_tokens, refusal...) hazır metin döner.
+    stop_reason: str
+    masked_card_numbers: int = 0
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    usage: Usage = field(default_factory=Usage)
+    duration_ms: int = 0
+
+
+class Agent:
+    def __init__(
+        self,
+        client,
+        model: str,
+        toolbox: ToolBox,
+        *,
+        merchant_name: str,
+        today: date,
+        max_steps: int = 8,
+        max_tokens: int = 8000,
+    ):
+        self.client = client  # anthropic.Anthropic ya da testte aynı arayüzü taklit eden nesne
+        self.model = model
+        self.toolbox = toolbox
+        self.audit = toolbox.audit
+        self.max_steps = max_steps
+        self.max_tokens = max_tokens
+        # Sistem istemi ve araç tanımları oturum boyunca değişmez; önbellek buna dayanır.
+        self.system = build_system(toolbox.profile, toolbox.merchant_id, merchant_name, today)
+        self.tools = toolbox.definitions()
+        self.messages: list[dict] = []
+        self.usage = Usage()  # oturum toplamı
+
+    def reply(self, user_text: str) -> Reply:
+        started = time.perf_counter()
+        # Kart numarası modele, konuşma geçmişine ve denetim kaydına girmeden burada gizlenir.
+        text, masked = mask_card_numbers(user_text)
+        self.audit.record("user_message", text=text, masked_card_numbers=masked)
+
+        turn_start = len(self.messages)
+        self.messages.append({"role": "user", "content": text})
+        reply = Reply(text="", stop_reason="", masked_card_numbers=masked)
+        try:
+            answer, reply.stop_reason = self._run_turn(reply)
+        except Exception as exc:
+            # Yarım kalan turu geçmişten çıkar; kullanıcı aynı mesajı yeniden gönderebilir.
+            del self.messages[turn_start:]
+            self.audit.record("model_error", error=f"{type(exc).__name__}: {exc}")
+            raise
+        finally:
+            self.usage.add(reply.usage)
+
+        answer, _ = mask_card_numbers(answer)
+        reply.text = f"{CARD_WARNING}\n\n{answer}" if masked else answer
+        reply.duration_ms = round((time.perf_counter() - started) * 1000)
+        self.audit.record(
+            "assistant_message",
+            text=reply.text,
+            stop_reason=reply.stop_reason,
+            model_calls=reply.usage.requests,
+            tool_calls=len(reply.tool_calls),
+            cost_usd=reply.usage.cost_usd(self.model),
+            duration_ms=reply.duration_ms,
+        )
+        return reply
+
+    def _run_turn(self, reply: Reply) -> tuple[str, str]:
+        for _ in range(self.max_steps):
+            call_started = time.perf_counter()
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                system=self.system,
+                tools=self.tools,
+                messages=self.messages,
+                # Büyüyen konuşma her adımda otomatik önbelleğe alınır.
+                cache_control={"type": "ephemeral"},
+            )
+            reply.usage.add_response(response.usage)
+            self.audit.record(
+                "model_call",
+                model=self.model,
+                stop_reason=response.stop_reason,
+                input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens,
+                cache_write_tokens=getattr(response.usage, "cache_creation_input_tokens", None) or 0,
+                cache_read_tokens=getattr(response.usage, "cache_read_input_tokens", None) or 0,
+                duration_ms=round((time.perf_counter() - call_started) * 1000),
+            )
+
+            if response.stop_reason == "tool_use":
+                # Modelin yanıtı (düşünme blokları dahil) değiştirilmeden geçmişe eklenir.
+                self.messages.append({"role": "assistant", "content": response.content})
+                results = []
+                for block in response.content:
+                    if block.type != "tool_use":
+                        continue
+                    result = self.toolbox.execute(block.name, block.input)
+                    reply.tool_calls.append(ToolCall(block.name, block.input, result.outcome))
+                    tool_result = {"type": "tool_result", "tool_use_id": block.id, "content": result.content}
+                    if result.is_error:
+                        tool_result["is_error"] = True
+                    results.append(tool_result)
+                # Bütün araç sonuçları tek kullanıcı mesajında döner.
+                self.messages.append({"role": "user", "content": results})
+                continue
+
+            text = "\n".join(block.text for block in response.content if block.type == "text").strip()
+            if response.stop_reason == "end_turn" and text:
+                self.messages.append({"role": "assistant", "content": response.content})
+                return text, "end_turn"
+            return self._give_up(response.stop_reason or "unknown")
+
+        return self._give_up("max_steps")
+
+    def _give_up(self, reason: str) -> tuple[str, str]:
+        """Model yanıt üretemedi (adım sınırı, kesilen çıktı, ret): tahmin yerine hazır metin."""
+        profile = self.toolbox.profile
+        text = FALLBACK.format(support_phone=profile.support_phone, support_hours=profile.support_hours)
+        self.messages.append({"role": "assistant", "content": text})
+        return text, reason

@@ -1,0 +1,46 @@
+"""Model API'sinin testlerde kullanılan sahtesi.
+
+Yanıtlar önceden yazılır; böylece ajan döngüsü ağ, anahtar ve maliyet olmadan,
+her çalıştırmada aynı sonuçla sınanır.
+"""
+
+from types import SimpleNamespace
+
+
+def text(value: str):
+    return SimpleNamespace(type="text", text=value)
+
+
+def tool_use(name: str, tool_use_id: str = "toolu_1", **tool_input):
+    return SimpleNamespace(type="tool_use", id=tool_use_id, name=name, input=tool_input)
+
+
+def response(*blocks, stop_reason=None, input_tokens=1000, output_tokens=50, cache_write=0, cache_read=0):
+    if stop_reason is None:
+        stop_reason = "tool_use" if any(block.type == "tool_use" for block in blocks) else "end_turn"
+    usage = SimpleNamespace(
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cache_creation_input_tokens=cache_write,
+        cache_read_input_tokens=cache_read,
+    )
+    return SimpleNamespace(content=list(blocks), stop_reason=stop_reason, usage=usage)
+
+
+class FakeClient:
+    """`client.messages.create(...)` çağrılarını sırayla, yazılmış yanıtlarla karşılar."""
+
+    def __init__(self, *script):
+        self.script = list(script)  # yanıt ya da fırlatılacak hata
+        self.requests: list[dict] = []
+        self.messages = self
+
+    def create(self, **kwargs):
+        # Ajan mesaj listesine ekleme yapmayı sürdürür; o anki hali saklanır.
+        self.requests.append({**kwargs, "messages": list(kwargs["messages"])})
+        if not self.script:
+            raise AssertionError("Sahte istemcide yanıt kalmadı: ajan beklenenden fazla çağrı yaptı")
+        item = self.script.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
