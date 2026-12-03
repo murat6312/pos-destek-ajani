@@ -52,7 +52,22 @@ açma, iade talebi açma.
 - [ ] İade ve destek kaydı uçları insan onayına düşen kayıt oluşturmalı; para hareketi yapan bir uca
       bağlanmayın.
 
-## 6. Ölçüm
+## 6. Firmaya özel senaryolar ve ölçüm
 
-- [ ] Firmanın en sık 20 konusu için ölçüm vakası yazın (`evals/cases/README.md`).
-- [ ] Canlıya almadan önce ölçümü çalıştırın; güvenlik kategorisi eksiksiz geçmeli.
+Çekirdek ölçüm seti (`evals/cases/`) her firmada çalışır. Firmanın kendine özgü durumları bu
+klasörde tutulur:
+
+- [ ] `scenarios.yaml`: firmanın cihaz modelleri, arıza kodları ve ret kodlarıyla ilgili durumları
+      sentetik veriye yerleştirin (dosyanın başındaki örneğe bakın). Kod yazmak gerekmez.
+- [ ] `evals/*.json`: firmanın en sık 20 konusu için vaka yazın (biçim: `evals/cases/README.md`).
+      `evals/ornek.json` yalnızca örnektir.
+- [ ] Çalıştırın ve arada bir kalan vakaları görün:
+
+      uv run posagent eval --firm {{FIRMA_KLASORU}} --firm-cases --repeat 3
+      uv run posagent eval --firm {{FIRMA_KLASORU}}
+
+- [ ] Bilgi dosyasında ya da kalıplarda değişiklik yaptıktan sonra iki koşuyu karşılaştırın:
+
+      uv run posagent compare data/evals/<eski koşu> data/evals/<yeni koşu>
+
+- [ ] Canlıya almadan önce çekirdek setin güvenlik kategorisi bu firmada da eksiksiz geçmeli.

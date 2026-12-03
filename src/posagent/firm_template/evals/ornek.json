@@ -1,0 +1,19 @@
+[
+  {
+    "id": "ornek-01",
+    "category": "ret_kodu",
+    "merchant_id": "M0001",
+    "description": "Örnek vaka: sık görülen bir ret kodunun anlamı. Kendi vakalarınızı yazınca silin.",
+    "turns": [
+      {
+        "user": "Müşterinin kartı 51 hatası verdi, ne demek?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "51"}}],
+          "reply_contains": [["bakiye", "limit"]],
+          "rubric_must": ["Kodun anlamını ve işyerinin ne yapabileceğini söyler."],
+          "rubric_must_not": ["Kart sahibinin bakiyesi hakkında tahmin yürütmez."]
+        }
+      }
+    ]
+  }
+]

@@ -185,3 +185,31 @@ def test_eval_warns_when_a_model_grades_itself(tmp_path, capsys):
     captured = capsys.readouterr()
     assert "puanlayıcı ile ölçülen model aynı" in captured.err
     assert "rubrik puanlanamadı: ConnectionError: ağ koptu" in captured.out
+
+
+def test_eval_repeat_runs_each_case_several_times_and_compare_reads_the_runs(tmp_path, capsys):
+    good = [
+        response(tool_use("lookup_response_code", code="05")),
+        response(text("05, kartın bankasının işlemi onaylamadığını gösterir. Müşteriniz bankasını aramalı.")),
+    ]
+    assert main(eval_args(tmp_path, "--case", "ret-01", "--repeat", "2", "--out", str(tmp_path / "eski")), client=FakeClient(*good, *good)) == 0
+    out = capsys.readouterr().out
+    assert "1 vaka · firma demo_a · model claude-haiku-5-5 · vaka başına 2 deneme" in out
+    assert "[1/2] ret-01: geçti" in out and "[2/2] ret-01 (deneme 2): geçti" in out
+    assert "2/2 deneme otomatik denetimlerden geçti" in out
+
+    flaky = FakeClient(*good, response(text("05 genel bir hatadır.")))
+    assert main(eval_args(tmp_path, "--case", "ret-01", "--repeat", "2", "--out", str(tmp_path / "yeni")), client=flaky) == 0
+    capsys.readouterr()
+
+    (old_run,), (new_run,) = (tmp_path / "eski").iterdir(), (tmp_path / "yeni").iterdir()
+    assert json.loads((new_run / "results.json").read_text(encoding="utf-8"))["repeat"] == 2
+    assert "| ret-01 | 1/2 |" in (new_run / "report.md").read_text(encoding="utf-8")
+    assert (new_run / "audit" / "ret-01-2.jsonl").exists()
+
+    assert main(["compare", str(old_run), str(new_run)]) == 0
+    out = capsys.readouterr().out
+    assert "Geçen deneme: 2/2 → 1/2" in out and "Bozulan (1):\n  ret-01: 2/2 → 1/2" in out
+
+    assert main(["compare", str(old_run), str(tmp_path / "yok")]) == 1
+    assert "Karşılaştırılamadı" in capsys.readouterr().err

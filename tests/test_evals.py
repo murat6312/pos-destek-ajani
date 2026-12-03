@@ -283,3 +283,25 @@ def test_report_for_a_clean_run(sandbox, profile):
     assert "Denetimlerin tamamı geçti." in report
     assert "Rubrik maddeleri (yanıtın niteliği) puanlanmadı." in report
     assert "## Hata türüne göre" not in report
+
+
+def test_report_shows_which_cases_are_unstable_when_repeated(sandbox, profile, tmp_path):
+    stable = [run(REFUND_CASE, refund_script(), sandbox, profile, attempt=attempt, audit_dir=tmp_path) for attempt in (1, 2)]
+    flaky_case = {**REFUND_CASE, "id": "iade-oynak"}
+    flaky = [
+        run(flaky_case, refund_script(), sandbox, profile, attempt=1),
+        run(flaky_case, FakeClient(response(text("Bilmiyorum.")), response(text("Olmaz."))), sandbox, profile, attempt=2),
+    ]
+
+    report = render_report([*stable, *flaky], model="claude-haiku-5-5", firm="demo_a", today=TEST_TODAY)
+
+    assert "- Vaka sayısı: 2 · deneme sayısı: 4 (oranlar deneme üzerinden)" in report
+    assert "- Geçen (araç çağrıları ve yanıt denetimleri birlikte): 3/4 (%75)" in report
+    assert "Her denemede geçen vaka: 1/2 · hiç geçmeyen: 0 · arada bir kalan: 1" in report
+    assert "| iade-oynak | 1/2 |" in report and "| iade-ornek |" not in report
+    assert "### iade-oynak (deneme 2) (iade_iptal)" in report
+    assert "## iade-oynak (deneme 2) (iade_iptal)" in render_review(flaky)
+    assert flaky[1].to_dict()["attempt"] == 2
+    # Her denemenin denetim kaydı ayrı dosyada durur.
+    assert {path.name for path in tmp_path.iterdir()} == {"iade-ornek.jsonl", "iade-ornek-2.jsonl"}
+    assert "## Tekrarlar" not in render_report(stable[:1], model="claude-haiku-5-5", firm="demo_a", today=TEST_TODAY)

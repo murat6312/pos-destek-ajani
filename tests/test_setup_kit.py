@@ -19,6 +19,7 @@ def test_init_creates_a_loadable_firm_folder(tmp_path):
     assert firm_dir == tmp_path / "yeni_firma"
     assert {p.relative_to(firm_dir).as_posix() for p in firm_dir.rglob("*") if p.is_file()} == {
         "KURULUM.md", "profile.yaml", "response_codes.yaml", "knowledge/cihaz_modelleri.md", "knowledge/firma_kurallari.md",
+        "scenarios.yaml", "evals/_dataset.json", "evals/ornek.json",
     }  # fmt: skip
     assert "posagent firm check yeni_firma" in (firm_dir / "KURULUM.md").read_text(encoding="utf-8")
     assert "{{" not in "".join(p.read_text(encoding="utf-8") for p in firm_dir.rglob("*") if p.is_file())

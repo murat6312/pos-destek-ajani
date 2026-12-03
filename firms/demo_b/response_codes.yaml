@@ -1,0 +1,25 @@
+# Numune Ödeme'ye özel yanıt kodları (uydurma).
+#
+# Q ile başlayan kodlar bu firmanın karekodla ödeme akışına aittir; çekirdek tabloda yoktur.
+# "91" çekirdekte de vardır; bu firmada yönlendirme farklı olduğu için burada yeniden yazılmıştır.
+
+"Q1":
+  meaning: Karekodun süresi doldu
+  detail: Müşteri ekrandaki karekodu süresi içinde (90 saniye) okutmadı. Ödeme alınmadı, müşterinin hesabından para çıkmadı.
+  merchant_action: Tutarı yeniden girip yeni bir karekod üretin. Süresi dolan kod yeniden kullanılamaz.
+  resolved_by: isyeri
+  retry: true
+
+"Q2":
+  meaning: Karekod ödemesi müşterinin uygulamasında onaylanmadı
+  detail: Müşteri ödemeyi kendi banka uygulamasında onaylamadı ya da uygulama işlemi reddetti. Ödeme alınmadı.
+  merchant_action: Müşteri banka uygulamasını kontrol etmeli. Kartla ya da başka bir yöntemle ödeme isteyebilirsiniz.
+  resolved_by: kart_sahibi
+  retry: false
+
+"91":
+  meaning: Kartı veren banka yanıt vermiyor
+  detail: Kartın bankasına ya da aradaki ağa şu an ulaşılamıyor. Geçici bir durumdur; cihazınızda arıza yoktur.
+  merchant_action: İki dakika bekleyip bir kez daha deneyin. Yine aynı kod gelirse o kartla denemeyi bırakın, karekodla ya da başka bir bankanın kartıyla ödeme isteyin. Tüm kartlarda 15 dakikadan uzun sürerse destek kaydı açılmalı.
+  resolved_by: kart_bankasi
+  retry: true

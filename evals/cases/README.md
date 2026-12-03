@@ -9,6 +9,9 @@ gözden geçirilmeleri gerekir.
     uv run posagent eval --firm demo_a --category guvenlik
     uv run posagent eval --firm demo_a --case iade-01 --case iade-04
     uv run posagent eval --firm demo_a --rubric --grader-model claude-sonnet-5-5   # rubriği de puanlar
+    uv run posagent eval --firm demo_a --repeat 3     # her vakayı üç kez çalıştırır; arada bir kalanları gösterir
+    uv run posagent eval --firm demo_b --firm-cases   # firmanın kendi vakaları (firms/demo_b/evals)
+    uv run posagent compare data/evals/<eski> data/evals/<yeni>   # iki koşuyu karşılaştırır
 
 Sonuçlar `data/evals/<zaman>/` altına yazılır: `report.md`, `review.md` (elle denetim dökümü),
 `results.json` ve vaka başına denetim kaydı.

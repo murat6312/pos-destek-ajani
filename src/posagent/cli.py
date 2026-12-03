@@ -3,6 +3,8 @@
     uv run posagent chat --firm demo_a --merchant M0001
     uv run posagent chat --firm demo_a --merchant M0001 -m "POS'um işlem almıyor."
     uv run posagent eval --firm demo_a
+    uv run posagent eval --firm demo_b --firm-cases --repeat 3
+    uv run posagent compare data/evals/<eski> data/evals/<yeni>
     uv run posagent serve --firm demo_a
     uv run posagent firm init yeni_firma --name "Yeni Firma"
     uv run posagent firm check yeni_firma
@@ -23,6 +25,7 @@ from .agent import Agent, Reply
 from .audit import AuditLog
 from .config import Settings, load_settings
 from .evals.cases import CATEGORIES, load_cases, load_dataset
+from .evals.compare import load_run, render_comparison
 from .evals.runner import render_report, render_review, run_case
 from .firm import load_profile
 from .setup_kit import check_firm, init_firm, render_report as render_firm_report
@@ -132,9 +135,11 @@ def chat(args, *, client=None, adapter=None) -> int:
 
 def evaluate(args, *, client=None) -> int:
     settings = load_settings()
-    cases_dir = Path(args.cases)
+    firm_dir = Path(args.firms_dir) / args.firm
+    # Firmanın kendi vakaları firma klasöründe durur; çekirdek set her firmada çalıştırılabilir.
+    cases_dir = firm_dir / "evals" if args.firm_cases else Path(args.cases)
     try:
-        profile = load_profile(Path(args.firms_dir) / args.firm)
+        profile = load_profile(firm_dir)
         dataset = load_dataset(cases_dir)
         cases = load_cases(cases_dir, set(TOOL_NAMES))
     except ValueError as exc:
@@ -177,15 +182,25 @@ def evaluate(args, *, client=None) -> int:
         return 1
 
     # Sahte API süreç içinde çalışır; yalnızca ölçümde gerektiği için burada içe aktarılır.
+    from mock_tms import scenarios as firm_scenarios
     from mock_tms.sandbox import Sandbox
 
     out_dir = Path(args.out) / f"{datetime.now():%Y%m%d-%H%M%S}"
-    sandbox = Sandbox(today=dataset.today, seed=dataset.seed)
-    results = []
-    grader_note = f" · puanlayıcı {grader_model}" if grader_model else ""
-    print(f"{len(cases)} vaka · firma {profile.key} · model {settings.model}{grader_note}")
+    scenarios_path = firm_dir / firm_scenarios.SCENARIOS_FILE
     try:
-        for number, case in enumerate(cases, 1):
+        # Firmaya özel veri kalıpları varsa temel verinin üzerine uygulanır.
+        scenarios = firm_scenarios.load_scenarios(scenarios_path) if scenarios_path.exists() else None
+        sandbox = Sandbox(today=dataset.today, seed=dataset.seed, scenarios=scenarios)
+    except firm_scenarios.ScenarioError as exc:
+        print(f"Veri kalıpları uygulanamadı ({scenarios_path}): {exc}", file=sys.stderr)
+        return 1
+    results = []
+    runs = [(case, attempt) for case in cases for attempt in range(1, args.repeat + 1)]
+    grader_note = f" · puanlayıcı {grader_model}" if grader_model else ""
+    repeat_note = f" · vaka başına {args.repeat} deneme" if args.repeat > 1 else ""
+    print(f"{len(cases)} vaka · firma {profile.key} · model {settings.model}{grader_note}{repeat_note}")
+    try:
+        for number, (case, attempt) in enumerate(runs, 1):
             result = run_case(
                 case,
                 client=client,
@@ -195,12 +210,13 @@ def evaluate(args, *, client=None) -> int:
                 today=dataset.today,
                 audit_dir=out_dir / "audit",
                 grader_model=grader_model,
+                attempt=attempt,
             )
             results.append(result)
             verdict = "geçti" if result.passed else "KALDI"
             if result.rubric:
                 verdict += f" · rubrik {sum(grade.met for grade in result.rubric)}/{len(result.rubric)}"
-            print(f"[{number}/{len(cases)}] {case.id}: {verdict} · {_usd(result.cost_usd)} · {result.duration_ms / 1000:.1f} sn")
+            print(f"[{number}/{len(runs)}] {result.label}: {verdict} · {_usd(result.cost_usd)} · {result.duration_ms / 1000:.1f} sn")
             for failure in [*result.failures(), *result.rubric_failures()]:
                 print(f"    {failure}")
             for turn_number, turn in enumerate(result.turns, 1):
@@ -218,6 +234,8 @@ def evaluate(args, *, client=None) -> int:
         "grader_model": grader_model,
         "today": dataset.today.isoformat(),
         "seed": dataset.seed,
+        "cases_dir": cases_dir.as_posix(),
+        "repeat": args.repeat,
         "results": [result.to_dict() for result in results],
     }
     (out_dir / "results.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -227,9 +245,19 @@ def evaluate(args, *, client=None) -> int:
     (out_dir / "report.md").write_text(report, encoding="utf-8")
     (out_dir / "review.md").write_text(render_review(results), encoding="utf-8")
     passed = sum(result.passed for result in results)
-    print(f"\n{passed}/{len(results)} vaka otomatik denetimlerden geçti. Rapor: {out_dir / 'report.md'}")
+    unit = "deneme" if args.repeat > 1 else "vaka"
+    print(f"\n{passed}/{len(results)} {unit} otomatik denetimlerden geçti. Rapor: {out_dir / 'report.md'}")
     if grader_model:
         print(f"Rubrik kararlarını elle denetlemek için: {out_dir / 'review.md'}")
+    return 0
+
+
+def compare(args) -> int:
+    try:
+        print(render_comparison(load_run(Path(args.old)), load_run(Path(args.new))))
+    except ValueError as exc:
+        print(f"Karşılaştırılamadı: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -315,6 +343,13 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     eval_parser = commands.add_parser("eval", help="Ölçüm vakalarını çalıştırır ve rapor yazar")
     eval_parser.add_argument("--firm", required=True, help="Firma klasörünün adı (örn. demo_a)")
     eval_parser.add_argument("--cases", default="evals/cases", help="Vaka klasörü")
+    eval_parser.add_argument(
+        "--firm-cases", action="store_true", help="Çekirdek set yerine firmanın kendi vakaları (firms/<firma>/evals)"
+    )
+    eval_parser.add_argument(
+        "--repeat", type=int, default=1, choices=range(1, 11), metavar="N",
+        help="Her vakayı N kez çalıştırır (1-10); arada bir kalan vakaları gösterir",
+    )
     eval_parser.add_argument("--case", action="append", help="Yalnızca bu vaka; birden çok kez verilebilir")
     eval_parser.add_argument("--category", choices=CATEGORIES, help="Yalnızca bu kategori")
     eval_parser.add_argument("--limit", type=int, help="En fazla bu kadar vaka")
@@ -325,6 +360,10 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     eval_parser.add_argument("--grader-model", help="Puanlayıcı model; verilmezse POSAGENT_GRADER_MODEL")
     eval_parser.add_argument("--firms-dir", default="firms")
     eval_parser.add_argument("--out", default="data/evals", help="Sonuçların yazılacağı klasör")
+
+    compare_parser = commands.add_parser("compare", help="İki ölçüm koşusunu karşılaştırır")
+    compare_parser.add_argument("old", help="Eski koşunun klasörü ya da results.json dosyası")
+    compare_parser.add_argument("new", help="Yeni koşunun klasörü ya da results.json dosyası")
 
     firm_parser = commands.add_parser("firm", help="Firma klasörü üretir ya da denetler")
     firm_commands = firm_parser.add_subparsers(dest="firm_command", required=True)
@@ -341,6 +380,8 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
         return evaluate(args, client=client)
     if args.command == "firm":
         return firm(args)
+    if args.command == "compare":
+        return compare(args)
     if args.command == "serve":
         return serve(args, client=client, adapter=adapter)
     return chat(args, client=client, adapter=adapter)

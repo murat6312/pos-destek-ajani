@@ -1,0 +1,36 @@
+# Firmaya özel veri kalıpları.
+#
+# Ölçüm ve deneme için kullanılan sentetik veri her firmada aynıdır. Bu firmanın kendi cihaz
+# modelleri, arıza kodları ve ret kodlarıyla ilgili durumlar buraya yazılır; ölçüm bunları temel
+# verinin üzerine uygular. Elle denemek için:
+#     uv run mock-tms seed --scenarios firms/{{FIRMA_KLASORU}}/scenarios.yaml
+#
+# Günler "bugünden kaç gün önce" olarak yazılır. Yalnızca hakedişe girmeyen işlemler eklenebilir
+# (DECLINED, REVERSED, VOIDED); hakedişte yalnızca durum ve not değişir.
+#
+# Örnek (baştaki # işaretlerini kaldırıp uyarlayın):
+#
+# terminals:
+#   - id: PS000021
+#     set:
+#       model: "Firmanın cihaz modeli"
+#       fault_code: FIRMAYA_OZEL_KOD
+#       fault_detail: "Arızanın işyerine anlatılacak açıklaması."
+#       status: ONLINE                                # ONLINE | OFFLINE | LOCKED
+#       last_seen: {days_ago: 0, time: "08:30"}
+#
+# transactions:
+#   - terminal_id: PS000027
+#     days_ago: 0
+#     time: "10:15:00"
+#     amount_tl: 480.00
+#     status: DECLINED
+#     response_code: "N7"
+#     card_last4: "7310"
+#
+# settlements:
+#   - merchant_id: M0018
+#     transaction_days_ago: 3
+#     set:
+#       status: HELD                                  # PAID | PENDING | HELD
+#       note: "Bekletme nedeni."

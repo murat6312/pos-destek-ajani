@@ -1,0 +1,17 @@
+# İkinci örnek firma: çekirdek ajanın başka bir şirkete kod değişikliği olmadan kurulduğunu gösterir.
+# "Numune Ödeme" hayali bir ödeme şirketidir; cihaz modeli, kodlar, kurallar ve süreler uydurmadır.
+#
+# Örnek Ödeme'den (demo_a) farkları: yazarkasa POS cihazı (YN20), karekodla ödeme ve buna özgü
+# kodlar (Q1, Q2), farklı destek saatleri, farklı iade ve bekletme kuralları.
+
+name: Numune Ödeme
+support_phone: "0850 111 11 11"
+support_hours: "Her gün 08:00-22:00"
+
+# Firmanın terminal yönetim sisteminin adresi (burada: sahte API).
+# Sahte API bu firmanın veri kalıplarıyla üretilmiş olmalı:
+#     uv run mock-tms seed --today 2026-12-03 --scenarios firms/demo_b/scenarios.yaml
+tms_base_url: "http://127.0.0.1:8100"
+
+# Yalnızca demo: mobil istemcide oturum açma ekranı yerine listelenen örnek işyerleri.
+demo_merchants: [M0011, M0013, M0014, M0017, M0018]

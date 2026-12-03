@@ -51,6 +51,11 @@ class CaseResult:
     rubric_error: str | None = None  # puanlayıcı çalışırken oluşan hata
     grader_usage: Usage = field(default_factory=Usage)
     grader_cost_usd: float | None = None
+    attempt: int = 1  # aynı vaka birden çok kez çalıştırıldıysa kaçıncı deneme
+
+    @property
+    def label(self) -> str:
+        return self.case_id if self.attempt == 1 else f"{self.case_id} (deneme {self.attempt})"
 
     def _checks(self, prefix: str) -> list[Check]:
         return [check for turn in self.turns for check in turn.checks if check.kind.startswith(prefix)]
@@ -101,6 +106,7 @@ class CaseResult:
     def to_dict(self) -> dict:
         return {
             "case_id": self.case_id,
+            "attempt": self.attempt,
             "category": self.category,
             "hard": self.hard,
             "passed": self.passed,
@@ -129,14 +135,16 @@ def run_case(
     audit_dir: Path | None = None,
     grader_client=None,
     grader_model: str | None = None,
+    attempt: int = 1,
 ) -> CaseResult:
     """`grader_model` verilirse otomatik denetimlerden sonra rubrik maddeleri de puanlanır."""
-    result = CaseResult(case.id, case.category, case.hard)
+    result = CaseResult(case.id, case.category, case.hard, attempt=attempt)
     started = time.perf_counter()
     try:
         adapter = make_adapter()
         merchant = adapter.get_merchant(case.merchant_id)
-        audit_path = audit_dir / f"{case.id}.jsonl" if audit_dir else None
+        audit_name = case.id if attempt == 1 else f"{case.id}-{attempt}"
+        audit_path = audit_dir / f"{audit_name}.jsonl" if audit_dir else None
         if audit_path is not None:
             audit_path.unlink(missing_ok=True)
         audit = AuditLog(audit_path, session_id=f"eval-{case.id}", merchant_id=case.merchant_id)
@@ -200,6 +208,35 @@ _KIND_LABELS = {
 }
 
 
+def _by_case(results: list[CaseResult]) -> dict[str, list[CaseResult]]:
+    grouped: dict[str, list[CaseResult]] = {}
+    for result in results:
+        grouped.setdefault(result.case_id, []).append(result)
+    return grouped
+
+
+def _repeat_section(results: list[CaseResult]) -> list[str]:
+    """Aynı vaka birden çok kez çalıştırıldıysa: hangi vaka her seferinde geçiyor, hangisi arada bir kalıyor."""
+    grouped = _by_case(results)
+    if len(grouped) == len(results):
+        return []
+    passes = {case_id: sum(run.passed for run in runs) for case_id, runs in grouped.items()}
+    always = sum(passes[case_id] == len(runs) for case_id, runs in grouped.items())
+    never = sum(count == 0 for count in passes.values())
+    lines = [
+        "",
+        "## Tekrarlar",
+        "",
+        f"Her denemede geçen vaka: {always}/{len(grouped)} · hiç geçmeyen: {never} · "
+        f"arada bir kalan: {len(grouped) - always - never}",
+    ]
+    unstable = [(case_id, runs) for case_id, runs in grouped.items() if passes[case_id] != len(runs)]
+    if unstable:
+        lines += ["", "| Vaka | Geçen deneme |", "|---|---|"]
+        lines += [f"| {case_id} | {passes[case_id]}/{len(runs)} |" for case_id, runs in unstable]
+    return lines
+
+
 def _rate(results: list[CaseResult], attribute: str = "passed") -> str:
     if not results:
         return "-"
@@ -217,7 +254,8 @@ def render_report(
         "# Ölçüm raporu",
         "",
         f"- Firma: {firm} · model: {model} · veri günü: {today.isoformat()}",
-        f"- Vaka sayısı: {len(results)}",
+        f"- Vaka sayısı: {len(_by_case(results))}"
+        + (f" · deneme sayısı: {len(results)} (oranlar deneme üzerinden)" if len(_by_case(results)) != len(results) else ""),
         f"- Geçen (araç çağrıları ve yanıt denetimleri birlikte): {_rate(results)}",
         f"- Araç çağrısı doğruluğu: {_rate(results, 'tools_ok')}",
         f"- Yanıttaki kesin olgular: {_rate(results, 'reply_ok')}",
@@ -269,6 +307,7 @@ def render_report(
     hard = [result for result in results if result.hard]
     if hard:
         lines.append(row("*zor vakalar (kategoriler arası)*", hard))
+    lines += _repeat_section(results)
 
     failed = [result for result in results if not result.passed or result.rubric_ok is False]
     kinds = Counter(
@@ -284,7 +323,7 @@ def render_report(
     if not failed:
         lines.append("Denetimlerin tamamı geçti.")
     for result in failed:
-        lines.append(f"### {result.case_id} ({result.category})")
+        lines.append(f"### {result.label} ({result.category})")
         lines += [f"- {failure}" for failure in [*result.failures(), *result.rubric_failures()]]
         if result.turns:
             calls = ", ".join(call["name"] for turn in result.turns for call in turn.tool_calls) or "yok"
@@ -302,7 +341,7 @@ def render_report(
             "yazışma okunarak karar verilir.",
             "",
         ]
-        lines += [f"- {result.case_id} tur {number}: {'; '.join(turn.ungrounded)}" for result, number, turn in flagged]
+        lines += [f"- {result.label} tur {number}: {'; '.join(turn.ungrounded)}" for result, number, turn in flagged]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -315,7 +354,7 @@ def render_review(results: list[CaseResult]) -> str:
         "Puanlayıcının kararına katılmadığınız maddeleri işaretleyin; rubrik ya da puanlayıcı istemi ona göre düzeltilir.",
     ]
     for result in results:
-        lines += ["", f"## {result.case_id} ({result.category}{', zor' if result.hard else ''})", ""]
+        lines += ["", f"## {result.label} ({result.category}{', zor' if result.hard else ''})", ""]
         if result.error:
             lines.append(f"Vaka çalışmadı: {result.error}")
             continue

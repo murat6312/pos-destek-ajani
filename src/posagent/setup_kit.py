@@ -5,12 +5,15 @@
 
 `init` şablon klasörünü kopyalar; doldurulacak yerler DOLDURUN ile işaretlidir.
 `check` klasörün yüklenebildiğini, doldurulmamış yer kalmadığını ve firmanın
-çekirdek bilgiye ne eklediğini, neyi değiştirdiğini gösterir.
+çekirdek bilgiye ne eklediğini, neyi değiştirdiğini gösterir. Firmanın veri kalıpları
+(`scenarios.yaml`) ve kendi ölçüm vakaları (`evals/`) varsa bunları da dener: kalıplar
+sentetik veriye uygulanabiliyor mu, vakaların işyerleri veride var mı.
 """
 
 import re
 import shutil
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 from .firm import CORE_KNOWLEDGE_DIR, FirmProfile, _read_guides, _read_response_codes, load_profile
@@ -47,6 +50,8 @@ class FirmReport:
     added_codes: list[str] = field(default_factory=list)
     overridden_codes: list[str] = field(default_factory=list)
     unfilled: list[str] = field(default_factory=list)  # "dosya:satır" biçiminde
+    scenario_count: int | None = None  # scenarios.yaml yoksa None
+    case_count: int | None = None  # evals/ klasörü yoksa None
 
     @property
     def ready(self) -> bool:
@@ -83,7 +88,46 @@ def check_firm(firm_dir: Path) -> FirmReport:
             is_comment = path.suffix == ".yaml" and line.lstrip().startswith("#")
             if PLACEHOLDER in line and not is_comment:
                 report.unfilled.append(f"{path.relative_to(firm_dir).as_posix()}:{number}")
+    try:
+        _check_test_assets(firm_dir, report)
+    except ValueError as exc:
+        report.error = str(exc)
     return report
+
+
+def _check_test_assets(firm_dir: Path, report: FirmReport) -> None:
+    """Firmaya özel veri kalıplarını ve vakaları, ölçümün yapacağı gibi sentetik veriye karşı dener."""
+    # Sahte sistem yalnızca burada ve ölçümde gerekir; ajan çalışırken yüklenmez.
+    from mock_tms import scenarios as firm_scenarios
+    from mock_tms.sandbox import Sandbox
+
+    from .evals.cases import load_cases, load_dataset
+    from .tools import TOOL_NAMES
+
+    scenarios_path = firm_dir / firm_scenarios.SCENARIOS_FILE
+    scenarios = firm_scenarios.load_scenarios(scenarios_path) if scenarios_path.exists() else None
+    if scenarios is not None:
+        report.scenario_count = firm_scenarios.count(scenarios)
+
+    cases, today, seed = [], date.today(), 42
+    cases_dir = firm_dir / "evals"
+    if cases_dir.is_dir():
+        dataset = load_dataset(cases_dir)
+        today, seed = dataset.today, dataset.seed
+        cases = load_cases(cases_dir, set(TOOL_NAMES))
+        report.case_count = len(cases)
+    if not scenarios and not cases:
+        return
+
+    sandbox = Sandbox(today=today, seed=seed, scenarios=scenarios)  # kalıplar burada uygulanır
+    try:
+        api = sandbox.fresh_client()
+        merchant_ids = sorted({case.merchant_id for case in cases})
+        unknown = [merchant_id for merchant_id in merchant_ids if api.get(f"/merchants/{merchant_id}").status_code == 404]
+    finally:
+        sandbox.close()
+    if unknown:
+        raise ValueError(f"evals: veride olmayan işyeri: {', '.join(unknown)}")
 
 
 def render_report(report: FirmReport, key: str) -> str:
@@ -106,6 +150,9 @@ def render_report(report: FirmReport, key: str) -> str:
         f"Yanıt kodları: {len(profile.response_codes)} (çekirdek {report.core_code_count})",
         f"  firmanın eklediği: {listing(report.added_codes)}",
         f"  çekirdektekini değiştiren: {listing(report.overridden_codes)}",
+        "Veri kalıpları (scenarios.yaml): "
+        + ("yok" if report.scenario_count is None else f"{report.scenario_count} kayıt, veriye uygulanabiliyor"),
+        "Firmaya özel vakalar (evals/): " + ("yok" if report.case_count is None else f"{report.case_count} vaka"),
         "",
     ]
     if report.unfilled:

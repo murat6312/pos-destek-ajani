@@ -1,0 +1,38 @@
+# Numune Ödeme'ye özel veri kalıpları (uydurma). Temel sentetik verinin üzerine uygulanır.
+# Çekirdek ölçüm vakalarının kullandığı işyerlerine (M0001-M0010, M0012, M0015, M0016, M0019)
+# dokunulmaz; çekirdek set bu firmada da aynı veriyi görür.
+
+terminals:
+  # M0017 Makas Kuaför: yazarkasa POS, Z raporu alınmadığı için satışa kapalı.
+  # Cihazın bugün hiç işlemi yok; son işlemi dün akşamdı.
+  - id: PS000033
+    set:
+      model: YN20
+      fault_code: Z_RAPORU_BEKLIYOR
+      fault_detail: "Son Z raporunun üzerinden 24 saatten fazla geçti. Z raporu alınana kadar cihaz satışa kapalı."
+
+  # M0013 Güneş Kafe: yazarkasa POS, mali hafıza dolmak üzere. Cihaz satış yapmayı sürdürüyor.
+  - id: PS000025
+    set:
+      model: YN20
+      fault_code: MALI_HAFIZA_DOLUYOR
+      fault_detail: "Mali hafızanın yüzde 96'sı dolu. Hafıza yalnızca yetkili servis tarafından değiştirilir."
+
+transactions:
+  # M0014 Hayat Eczanesi: bu sabah karekodla ödeme süresi doldu. Karekod işleminde kart okutulmaz.
+  - terminal_id: PS000027
+    days_ago: 0
+    time: "10:15:00"
+    amount_tl: 480.00
+    status: DECLINED
+    response_code: "Q1"
+    card_last4: "0000"
+    entry_mode: QR
+
+settlements:
+  # M0018 Defter Kırtasiye: bugün yatması gereken ödeme belge eksiği nedeniyle bekletiliyor.
+  - merchant_id: M0018
+    transaction_days_ago: 3
+    set:
+      status: HELD
+      note: "Güncel vergi levhası yüklenmediği için ödeme bekletiliyor."
