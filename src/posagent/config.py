@@ -14,6 +14,7 @@ class Settings:
     model: str
     tms_base_url: str | None  # verilirse firma profilindeki adresi ezer
     grader_model: str | None = None  # ölçümde rubrik maddelerini puanlayan model
+    api_token: str | None = None  # verilirse HTTP servisi her istekte bu değeri ister
 
 
 def load_settings() -> Settings:
@@ -24,4 +25,5 @@ def load_settings() -> Settings:
         model=os.environ.get("POSAGENT_MODEL") or DEFAULT_MODEL,
         tms_base_url=os.environ.get("TMS_BASE_URL") or None,
         grader_model=os.environ.get("POSAGENT_GRADER_MODEL") or None,
+        api_token=os.environ.get("POSAGENT_API_TOKEN") or None,
     )

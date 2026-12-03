@@ -69,3 +69,6 @@ class HttpTmsAdapter:
             "reason": reason,
         }
         return self._request("POST", "/refund-requests", json=body)
+
+    def get_refund_request(self, request_id: str) -> dict:
+        return self._request("GET", f"/refund-requests/{request_id}")

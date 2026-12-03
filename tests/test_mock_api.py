@@ -184,3 +184,58 @@ def test_refund_request_rejects_other_merchants_and_unapproved_transactions(writ
         json={"merchant_id": "M0001", "transaction_id": "TX99999999", "amount_kurus": 1000, "reason": "Deneme"},
     )
     assert missing.status_code == 404
+
+
+# ------------------------------------------------------------ yetkilinin tarafı
+
+
+def test_approved_refund_request_becomes_a_refund_transaction(write_client):
+    sale = morning_sale(write_client)
+    payload = {"merchant_id": "M0001", "transaction_id": sale["id"], "amount_kurus": 40000, "reason": "Ürün iadesi"}
+    request_id = write_client.post("/refund-requests", json=payload).json()["id"]
+
+    pending = write_client.get(f"/refund-requests/{request_id}").json()
+    assert pending["status"] == "PENDING_APPROVAL" and pending["decided_at"] is None and pending["amount_kurus"] == 40000
+    assert [r["id"] for r in write_client.get("/refund-requests").json()] == [request_id]
+
+    decided = write_client.post(f"/refund-requests/{request_id}/decision", json={"decision": "APPROVED"}).json()
+    assert decided["status"] == "APPROVED" and decided["decided_at"]
+
+    # Satış kaydı artık gerçekleşmiş iadeyi gösterir; bekleyen talep kalmaz.
+    after = write_client.get(f"/transactions/{sale['id']}").json()
+    (refund,) = after["refunds"]
+    assert refund["amount_kurus"] == 40000 and refund["business_date"] == TODAY and after["pending_refund_kurus"] == 0
+    recorded = write_client.get(f"/transactions/{refund['id']}").json()
+    assert (recorded["type"], recorded["status"], recorded["original_transaction_id"]) == ("REFUND", "APPROVED", sale["id"])
+    assert recorded["card_last4"] == sale["card_last4"] and recorded["merchant_id"] == "M0001"
+
+    again = write_client.post(f"/refund-requests/{request_id}/decision", json={"decision": "REJECTED"})
+    assert again.status_code == 409
+
+
+def test_rejected_refund_request_moves_no_money_and_frees_the_amount(write_client):
+    sale = morning_sale(write_client)
+    payload = {"merchant_id": "M0001", "transaction_id": sale["id"], "amount_kurus": 125000, "reason": "Müşteri vazgeçti"}
+    request_id = write_client.post("/refund-requests", json=payload).json()["id"]
+
+    decided = write_client.post(f"/refund-requests/{request_id}/decision", json={"decision": "REJECTED"}).json()
+    assert decided["status"] == "REJECTED"
+    after = write_client.get(f"/transactions/{sale['id']}").json()
+    assert after["refunds"] == [] and after["pending_refund_kurus"] == 0
+    assert write_client.post("/refund-requests", json=payload).status_code == 201  # yeniden talep açılabilir
+
+
+def test_refund_request_lookup_and_decision_reject_bad_input(write_client):
+    assert write_client.get("/refund-requests/RR000042").status_code == 404
+    assert write_client.get("/refund-requests/abc").status_code == 404
+    assert write_client.post("/refund-requests/RR000042/decision", json={"decision": "APPROVED"}).status_code == 404
+    sale = morning_sale(write_client)
+    payload = {"merchant_id": "M0001", "transaction_id": sale["id"], "amount_kurus": 1000, "reason": "Deneme"}
+    request_id = write_client.post("/refund-requests", json=payload).json()["id"]
+    assert write_client.post(f"/refund-requests/{request_id}/decision", json={"decision": "MAYBE"}).status_code == 422
+
+
+def test_backoffice_page_is_served(client):
+    page = client.get("/backoffice")
+    assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+    assert "İade talepleri" in page.text and "/refund-requests" in page.text

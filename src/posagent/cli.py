@@ -3,6 +3,7 @@
     uv run posagent chat --firm demo_a --merchant M0001
     uv run posagent chat --firm demo_a --merchant M0001 -m "POS'um işlem almıyor."
     uv run posagent eval --firm demo_a
+    uv run posagent serve --firm demo_a
     uv run posagent firm init yeni_firma --name "Yeni Firma"
     uv run posagent firm check yeni_firma
 
@@ -202,6 +203,9 @@ def evaluate(args, *, client=None) -> int:
             print(f"[{number}/{len(cases)}] {case.id}: {verdict} · {_usd(result.cost_usd)} · {result.duration_ms / 1000:.1f} sn")
             for failure in [*result.failures(), *result.rubric_failures()]:
                 print(f"    {failure}")
+            for turn_number, turn in enumerate(result.turns, 1):
+                if turn.ungrounded:
+                    print(f"    tur {turn_number} kaynağı bulunamayan değer: {'; '.join(turn.ungrounded)}")
     except KeyboardInterrupt:
         print("\nYarıda kesildi; o ana kadarki sonuçlar yazılıyor.", file=sys.stderr)
     finally:
@@ -226,6 +230,41 @@ def evaluate(args, *, client=None) -> int:
     print(f"\n{passed}/{len(results)} vaka otomatik denetimlerden geçti. Rapor: {out_dir / 'report.md'}")
     if grader_model:
         print(f"Rubrik kararlarını elle denetlemek için: {out_dir / 'review.md'}")
+    return 0
+
+
+def serve(args, *, client=None, adapter=None) -> int:
+    """Ajanı HTTP servisi olarak çalıştırır (mobil istemci için)."""
+    settings = load_settings()
+    try:
+        profile = load_profile(Path(args.firms_dir) / args.firm)
+    except ValueError as exc:
+        print(f"Firma profili okunamadı: {exc}", file=sys.stderr)
+        return 1
+    client = client or _model_client(settings)
+    if client is None:
+        return 1
+    if args.host not in ("127.0.0.1", "localhost") and not settings.api_token:
+        print(
+            "Uyarı: servis ağa açılıyor ama POSAGENT_API_TOKEN tanımlı değil; adresi bilen herkes mesaj "
+            "gönderip model anahtarınızı harcayabilir.",
+            file=sys.stderr,
+        )
+    import uvicorn
+
+    from .server import create_app
+
+    app = create_app(
+        client=client,
+        model=settings.model,
+        profile=profile,
+        adapter=adapter or HttpTmsAdapter(settings.tms_base_url or profile.tms_base_url),
+        audit_dir=Path(args.audit_dir),
+        today=args.today,
+        api_token=settings.api_token,
+    )
+    print(f"{profile.name} destek asistanı servisi · model {settings.model} · http://{args.host}:{args.port}")
+    uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
 
@@ -262,6 +301,17 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     chat_parser.add_argument("--firms-dir", default="firms")
     chat_parser.add_argument("--audit-dir", default="data/audit")
 
+    serve_parser = commands.add_parser("serve", help="Ajanı HTTP servisi olarak çalıştırır (mobil istemci için)")
+    serve_parser.add_argument("--firm", required=True, help="Firma klasörünün adı (örn. demo_a)")
+    serve_parser.add_argument("--host", default="127.0.0.1", help="Ağdaki başka cihazlar için 0.0.0.0")
+    serve_parser.add_argument("--port", type=int, default=8200)
+    serve_parser.add_argument(
+        "--today", type=date.fromisoformat, default=None,
+        help="Ajanın 'bugünü' (YYYY-AA-GG). Veri başka bir günle üretildiyse aynı değeri verin.",
+    )
+    serve_parser.add_argument("--firms-dir", default="firms")
+    serve_parser.add_argument("--audit-dir", default="data/audit")
+
     eval_parser = commands.add_parser("eval", help="Ölçüm vakalarını çalıştırır ve rapor yazar")
     eval_parser.add_argument("--firm", required=True, help="Firma klasörünün adı (örn. demo_a)")
     eval_parser.add_argument("--cases", default="evals/cases", help="Vaka klasörü")
@@ -291,4 +341,6 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
         return evaluate(args, client=client)
     if args.command == "firm":
         return firm(args)
+    if args.command == "serve":
+        return serve(args, client=client, adapter=adapter)
     return chat(args, client=client, adapter=adapter)

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from .db import connect
@@ -25,6 +26,10 @@ class TicketIn(BaseModel):
     category: str = Field(min_length=2, max_length=50)
     summary: str = Field(min_length=5, max_length=2000)
     priority: Literal["LOW", "NORMAL", "HIGH"] = "NORMAL"
+
+
+class DecisionIn(BaseModel):
+    decision: Literal["APPROVED", "REJECTED"]
 
 
 class RefundRequestIn(BaseModel):
@@ -212,5 +217,63 @@ def create_app(db_path: str | Path) -> FastAPI:
             "created_at": created_at,
             **body.model_dump(),
         }
+
+    # ------------------------------------------------------ yetkilinin tarafı
+
+    def refund_request_view(row: sqlite3.Row) -> dict:
+        request = dict(row)
+        return {"id": f"RR{request.pop('seq'):06d}", **request}
+
+    def require_refund_request(db: sqlite3.Connection, request_id: str) -> sqlite3.Row:
+        number = request_id.removeprefix("RR")
+        row = None
+        if request_id.startswith("RR") and number.isdigit():
+            row = db.execute("SELECT * FROM refund_requests WHERE seq = ?", (int(number),)).fetchone()
+        if row is None:
+            raise HTTPException(404, "İade talebi bulunamadı")
+        return row
+
+    @app.get("/refund-requests")
+    def list_refund_requests(db: Db):
+        """Onay bekleyenler önce, sonra en yeni karar verilenler."""
+        rows = db.execute("SELECT * FROM refund_requests ORDER BY status != 'PENDING_APPROVAL', seq DESC")
+        return [refund_request_view(row) for row in rows]
+
+    @app.get("/refund-requests/{request_id}")
+    def get_refund_request(request_id: str, db: Db):
+        return refund_request_view(require_refund_request(db, request_id))
+
+    @app.post("/refund-requests/{request_id}/decision")
+    def decide_refund_request(request_id: str, body: DecisionIn, db: Db):
+        """Yetkili çalışanın kararı. Ajanın adaptöründe bu ucun karşılığı yoktur: ajan iadeyi onaylayamaz."""
+        request = require_refund_request(db, request_id)
+        if request["status"] != "PENDING_APPROVAL":
+            raise HTTPException(409, "Talep daha önce sonuçlandırıldı")
+        if body.decision == "APPROVED":
+            sale = db.execute("SELECT * FROM transactions WHERE id = ?", (request["transaction_id"],)).fetchone()
+            # Veri sabit bir "bugün" ile üretilmiş olabilir; iade o günün işlemi olarak kaydedilir.
+            data_day = db.execute("SELECT value FROM meta WHERE key = 'today'").fetchone()[0]
+            number = db.execute("SELECT COUNT(*) FROM transactions").fetchone()[0] + 1
+            db.execute(
+                "INSERT INTO transactions (id, merchant_id, terminal_id, ts, business_date, type, amount_kurus, "
+                "installments, card_last4, card_scheme, entry_mode, response_code, status, auth_code, "
+                "original_transaction_id) VALUES (?, ?, ?, ?, ?, 'REFUND', ?, 1, ?, ?, ?, '00', 'APPROVED', ?, ?)",
+                (
+                    f"TX{number:08d}", sale["merchant_id"], sale["terminal_id"], f"{data_day}T{datetime.now():%H:%M:%S}",
+                    data_day, request["amount_kurus"], sale["card_last4"], sale["card_scheme"], sale["entry_mode"],
+                    sale["auth_code"], sale["id"],
+                ),
+            )  # fmt: skip
+        db.execute(
+            "UPDATE refund_requests SET status = ?, decided_at = ? WHERE seq = ?",
+            (body.decision, datetime.now().isoformat(timespec="seconds"), request["seq"]),
+        )
+        db.commit()
+        return refund_request_view(require_refund_request(db, request_id))
+
+    @app.get("/backoffice", response_class=HTMLResponse)
+    def backoffice():
+        """Yetkilinin onay ekranı (demo): bekleyen iade talepleri ve onayla / reddet düğmeleri."""
+        return Path(__file__).with_name("backoffice.html").read_text(encoding="utf-8")
 
     return app

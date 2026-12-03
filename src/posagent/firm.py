@@ -34,6 +34,8 @@ class FirmProfile:
     tms_base_url: str
     response_codes: dict[str, dict]
     guides: dict[str, Guide]
+    # Yalnızca demo: oturum açma ekranı yerine istemcide listelenen örnek işyerleri.
+    demo_merchants: tuple[str, ...] = ()
 
 
 def _read_response_codes(path: Path) -> dict[str, dict]:
@@ -88,4 +90,5 @@ def load_profile(firm_dir: Path) -> FirmProfile:
         tms_base_url=data["tms_base_url"],
         response_codes=load_response_codes(firm_dir),
         guides=load_guides(firm_dir),
+        demo_merchants=tuple(data.get("demo_merchants") or ()),
     )

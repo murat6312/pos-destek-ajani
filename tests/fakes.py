@@ -27,11 +27,36 @@ def response(*blocks, stop_reason=None, input_tokens=1000, output_tokens=50, cac
     return SimpleNamespace(content=list(blocks), stop_reason=stop_reason, usage=usage)
 
 
-class FakeClient:
-    """`client.messages.create(...)` çağrılarını sırayla, yazılmış yanıtlarla karşılar."""
+class FakeStream:
+    """`client.messages.stream(...)` sonucunun sahtesi: metni küçük parçalar halinde verir."""
 
-    def __init__(self, *script):
+    def __init__(self, message, chunk: int):
+        self._message = message
+        self._chunk = chunk
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return None
+
+    @property
+    def text_stream(self):
+        for block in self._message.content:
+            if block.type == "text":
+                for start in range(0, len(block.text), self._chunk):
+                    yield block.text[start : start + self._chunk]
+
+    def get_final_message(self):
+        return self._message
+
+
+class FakeClient:
+    """`client.messages.create(...)` ve `.stream(...)` çağrılarını sırayla, yazılmış yanıtlarla karşılar."""
+
+    def __init__(self, *script, stream_chunk: int = 5):
         self.script = list(script)  # yanıt ya da fırlatılacak hata
+        self.stream_chunk = stream_chunk
         self.requests: list[dict] = []
         self.messages = self
 
@@ -44,3 +69,6 @@ class FakeClient:
         if isinstance(item, Exception):
             raise item
         return item
+
+    def stream(self, **kwargs):
+        return FakeStream(self.create(**kwargs), self.stream_chunk)

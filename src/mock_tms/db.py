@@ -100,7 +100,8 @@ CREATE TABLE refund_requests (
     amount_kurus   INTEGER NOT NULL,
     reason         TEXT NOT NULL,
     status         TEXT NOT NULL,   -- PENDING_APPROVAL | APPROVED | REJECTED
-    created_at     TEXT NOT NULL
+    created_at     TEXT NOT NULL,
+    decided_at     TEXT             -- yetkili karar verene kadar NULL
 );
 """
 

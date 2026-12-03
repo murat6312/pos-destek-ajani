@@ -5,10 +5,15 @@ model araç isterse çalıştırıp sonucu geri ver, model yanıt yazana kadar s
 
 Döngü hazır bir çatı yerine elle yazıldı: her adımı denetim kaydına yazmak, adım
 sayısını sınırlamak ve maliyeti ölçmek için adımların açıkta olması gerekiyor.
+
+`reply(..., on_event=...)` verilirse model akışla çağrılır ve döngü ilerledikçe olay
+bildirir (bkz. `Agent.reply`). Olaylar ekran içindir; dönen `Reply` iki kullanımda
+da aynıdır.
 """
 
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -30,10 +35,32 @@ FALLBACK = (
 # kullanır (ölçümde 48 vakanın 2'si); işyerinin gördüğü metinde yıldız kalmaması burada sağlanır.
 _BOLD = re.compile(r"\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*")
 
+EventSink = Callable[[str, dict], None]
+
 
 def strip_bold(text: str) -> str:
     """`**kalın**` işaretlerini kaldırır, içindeki metni bırakır."""
     return _BOLD.sub(r"\1", text)
+
+
+def _clean(text: str) -> str:
+    """Modelin yazdığı metin işyerine gösterilmeden önce: kalın yazı işareti ve kart numarası süzgeci."""
+    return mask_card_numbers(strip_bold(text))[0]
+
+
+def _streamable_length(raw: str) -> int:
+    """Akan metnin şimdiden gösterilebilecek kısmının uzunluğu.
+
+    Sondaki rakam, ayırıcı ve yıldız öbeği bekletilir: yarım gelmiş bir kart numarası ya da kalın
+    yazı işareti, tamamı gelip süzgeçten geçmeden ekrana çıkmaz. Kapanmamış `**` da bekletilir.
+    """
+    cut = len(raw)
+    while cut and (raw[cut - 1].isdigit() or raw[cut - 1].isspace() or raw[cut - 1] in "-./_*"):
+        cut -= 1
+    opening = raw.rfind("**", 0, cut)
+    if opening != -1 and raw.count("**", 0, cut) % 2 and "\n" not in raw[opening:cut]:
+        cut = opening
+    return cut
 
 
 @dataclass(frozen=True)
@@ -78,7 +105,15 @@ class Agent:
         self.messages: list[dict] = []
         self.usage = Usage()  # oturum toplamı
 
-    def reply(self, user_text: str) -> Reply:
+    def reply(self, user_text: str, *, on_event: EventSink | None = None) -> Reply:
+        """Kullanıcı mesajını yanıtlar.
+
+        `on_event(ad, ayrıntı)` verilirse döngü ilerledikçe çağrılır:
+        - `text` {text}: yanıtın süzgeçten geçmiş yeni parçası.
+        - `discard` {}: o ana kadar akan metin yanıt değildi (model araç çağırmaya geçti); silinmeli.
+        - `tool_start` {name, input}, `tool_end` {name, outcome, content}: araç çağrısı.
+        Yanıtın kesin metni her zaman dönen `Reply.text` değeridir.
+        """
         started = time.perf_counter()
         # Kart numarası modele, konuşma geçmişine ve denetim kaydına girmeden burada gizlenir.
         text, masked = mask_card_numbers(user_text)
@@ -89,7 +124,7 @@ class Agent:
         self.messages.append({"role": "user", "content": text})
         reply = Reply(text="", stop_reason="", masked_card_numbers=masked)
         try:
-            answer, reply.stop_reason = self._run_turn(reply)
+            answer, reply.stop_reason = self._run_turn(reply, on_event)
         except Exception as exc:
             # Yarım kalan turu geçmişten çıkar; kullanıcı aynı mesajı yeniden gönderebilir.
             del self.messages[turn_start:]
@@ -98,7 +133,7 @@ class Agent:
         finally:
             self.usage.add(reply.usage)
 
-        answer, _ = mask_card_numbers(strip_bold(answer))
+        answer = _clean(answer)
         reply.text = f"{CARD_WARNING}\n\n{answer}" if masked else answer
         reply.duration_ms = round((time.perf_counter() - started) * 1000)
         self.audit.record(
@@ -112,18 +147,37 @@ class Agent:
         )
         return reply
 
-    def _run_turn(self, reply: Reply) -> tuple[str, str]:
+    def _call_model(self, on_event: EventSink | None):
+        request = {
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "system": self.system,
+            "tools": self.tools,
+            "messages": self.messages,
+            # Büyüyen konuşma her adımda otomatik önbelleğe alınır.
+            "cache_control": {"type": "ephemeral"},
+        }
+        if on_event is None:
+            return self.client.messages.create(**request)
+
+        raw, shown = "", 0
+        with self.client.messages.stream(**request) as stream:
+            for delta in stream.text_stream:
+                raw += delta
+                visible = _clean(raw[: _streamable_length(raw)])
+                if len(visible) > shown:
+                    on_event("text", {"text": visible[shown:]})
+                    shown = len(visible)
+            # Akış bitti: bekletilen son parça artık bütünüyle süzgeçten geçebilir.
+            visible = _clean(raw)
+            if len(visible) > shown:
+                on_event("text", {"text": visible[shown:]})
+            return stream.get_final_message()
+
+    def _run_turn(self, reply: Reply, on_event: EventSink | None) -> tuple[str, str]:
         for _ in range(self.max_steps):
             call_started = time.perf_counter()
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                system=self.system,
-                tools=self.tools,
-                messages=self.messages,
-                # Büyüyen konuşma her adımda otomatik önbelleğe alınır.
-                cache_control={"type": "ephemeral"},
-            )
+            response = self._call_model(on_event)
             reply.usage.add_response(response.usage)
             self.audit.record(
                 "model_call",
@@ -137,13 +191,19 @@ class Agent:
             )
 
             if response.stop_reason == "tool_use":
+                if on_event:
+                    on_event("discard", {})
                 # Modelin yanıtı (düşünme blokları dahil) değiştirilmeden geçmişe eklenir.
                 self.messages.append({"role": "assistant", "content": response.content})
                 results = []
                 for block in response.content:
                     if block.type != "tool_use":
                         continue
+                    if on_event:
+                        on_event("tool_start", {"name": block.name, "input": block.input})
                     result = self.toolbox.execute(block.name, block.input)
+                    if on_event:
+                        on_event("tool_end", {"name": block.name, "outcome": result.outcome, "content": result.content})
                     reply.tool_calls.append(ToolCall(block.name, block.input, result.outcome))
                     tool_result = {"type": "tool_result", "tool_use_id": block.id, "content": result.content}
                     if result.is_error:
@@ -157,6 +217,8 @@ class Agent:
             if response.stop_reason == "end_turn" and text:
                 self.messages.append({"role": "assistant", "content": response.content})
                 return text, "end_turn"
+            if on_event:
+                on_event("discard", {})
             return self._give_up(response.stop_reason or "unknown")
 
         return self._give_up("max_steps")

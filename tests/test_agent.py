@@ -200,6 +200,54 @@ def test_rejected_refund_cannot_be_retried_with_another_amount_in_the_same_turn(
     assert [call.outcome for call in second.tool_calls] == ["ok"]
 
 
+# ---------------------------------------------------------------------- akış
+
+
+def collect(agent: Agent, message: str):
+    seen = []
+    reply = agent.reply(message, on_event=lambda name, detail: seen.append((name, detail)))
+    return reply, seen
+
+
+def test_streaming_reports_text_and_tool_calls_as_they_happen(seeded_db_path):
+    client = FakeClient(
+        response(text("Koda bakıyorum."), tool_use("lookup_response_code", code="05")),
+        response(text("05 kodu, kartın bankasınca onaylanmadığını gösterir. Başka bir kart deneyin.")),
+    )
+    reply, seen = collect(make_agent(seeded_db_path, client), "05 hatası ne demek?")
+
+    names = [name for name, _ in seen]
+    discard = names.index("discard")
+    # Araç çağrısından önce akan metin yanıt değildir: silinir, sonra araç çalışır, sonra yanıt akar.
+    assert set(names[:discard]) == {"text"} and names[discard : discard + 3] == ["discard", "tool_start", "tool_end"]
+    assert set(names[discard + 3 :]) == {"text"} and len(names[discard + 3 :]) > 3
+    assert seen[discard + 1][1] == {"name": "lookup_response_code", "input": {"code": "05"}}
+    assert seen[discard + 2][1]["outcome"] == "ok" and '"found": true' in seen[discard + 2][1]["content"]
+    assert "".join(detail["text"] for _, detail in seen[discard + 3 :]) == reply.text
+    assert reply.text.startswith("05 kodu") and [call.name for call in reply.tool_calls] == ["lookup_response_code"]
+    assert events(make_agent(seeded_db_path, FakeClient())) == []  # olaylar denetim kaydının yerine geçmez
+
+
+@pytest.mark.parametrize("chunk", [1, 3, 7, 200])
+def test_streamed_text_never_shows_a_card_number_or_bold_markers(seeded_db_path, chunk):
+    answer = f"Kart {TEST_CARD} ile yapılan **1.250,00 TL** tutarındaki işlem onaylanmış.\n\n1. Fişi saklayın."
+    reply, seen = collect(make_agent(seeded_db_path, FakeClient(response(text(answer)), stream_chunk=chunk)), "Bakar mısınız?")
+
+    shown = ""
+    for name, detail in seen:
+        assert name == "text"
+        shown += detail["text"]
+        # Hiçbir ara anda ekranda kart hanesi ya da yıldız yoktur.
+        assert "4111" not in shown and "1111" not in shown and "*" not in shown
+    assert shown == reply.text == f"Kart {PLACEHOLDER} ile yapılan 1.250,00 TL tutarındaki işlem onaylanmış.\n\n1. Fişi saklayın."
+
+
+def test_streaming_discards_text_when_the_model_gives_up(seeded_db_path):
+    client = FakeClient(response(text("Yarım kalan bir cüm"), stop_reason="max_tokens"))
+    reply, seen = collect(make_agent(seeded_db_path, client), "Merhaba")
+    assert seen[-1] == ("discard", {}) and reply.stop_reason == "max_tokens" and "0850 000 00 00" in reply.text
+
+
 # -------------------------------------------------------------- hata durumları
 
 

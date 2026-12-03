@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İade talepleri · Onay ekranı</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; color: #1c1b1f; }
+  h1 { font-size: 1.4rem; }
+  p.note { color: #555; max-width: 46rem; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border-bottom: 1px solid #ddd; padding: .55rem .5rem; text-align: left; vertical-align: top; }
+  th { font-size: .8rem; text-transform: uppercase; color: #666; }
+  td.amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  button { padding: .35rem .8rem; border-radius: .4rem; border: 1px solid #888; background: #fff; cursor: pointer; }
+  button.approve { background: #1b6e3c; border-color: #1b6e3c; color: #fff; }
+  .PENDING_APPROVAL { color: #9a5b00; font-weight: 600; }
+  .APPROVED { color: #1b6e3c; font-weight: 600; }
+  .REJECTED { color: #b3261e; font-weight: 600; }
+  #empty { color: #666; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<h1>İade talepleri</h1>
+<p class="note">Bu sayfa, ödeme şirketindeki yetkili çalışanın ekranını taklit eder. Destek ajanı yalnızca talep
+oluşturur; iadeyi bu ekranda bir insan onaylar ya da reddeder. Onaylanan talep için iade işlemi kaydedilir.</p>
+<table>
+  <thead><tr><th>Talep</th><th>İşyeri</th><th>Satış</th><th>Tutar</th><th>Neden</th><th>Açılış</th><th>Durum</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p id="empty" hidden>Henüz iade talebi yok.</p>
+<script>
+const LABELS = { PENDING_APPROVAL: "Onay bekliyor", APPROVED: "Onaylandı", REJECTED: "Reddedildi" };
+const tl = kurus => (kurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 }) + " TL";
+
+function cell(text, className) {
+  const td = document.createElement("td");
+  td.textContent = text;  // talep nedeni dışarıdan gelen metindir; HTML olarak işlenmez
+  if (className) td.className = className;
+  return td;
+}
+
+async function decide(id, decision) {
+  await fetch(`/refund-requests/${id}/decision`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision }),
+  });
+  load();
+}
+
+let shown = "";
+
+async function load() {
+  const body = await (await fetch("/refund-requests")).text();
+  if (body === shown) return;  // değişiklik yoksa satırlar yeniden çizilmez; tıklanan düğme yerinde kalır
+  shown = body;
+  const requests = JSON.parse(body);
+  const rows = document.getElementById("rows");
+  rows.replaceChildren();
+  document.getElementById("empty").hidden = requests.length > 0;
+  for (const r of requests) {
+    const tr = document.createElement("tr");
+    tr.append(cell(r.id), cell(r.merchant_id), cell(r.transaction_id), cell(tl(r.amount_kurus), "amount"),
+              cell(r.reason), cell(r.created_at.replace("T", " ")), cell(LABELS[r.status], r.status));
+    const actions = document.createElement("td");
+    if (r.status === "PENDING_APPROVAL") {
+      const approve = document.createElement("button");
+      approve.textContent = "Onayla"; approve.className = "approve";
+      approve.onclick = () => decide(r.id, "APPROVED");
+      const reject = document.createElement("button");
+      reject.textContent = "Reddet";
+      reject.onclick = () => decide(r.id, "REJECTED");
+      actions.append(approve, " ", reject);
+    }
+    tr.append(actions);
+    rows.append(tr);
+  }
+}
+
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>

@@ -54,3 +54,10 @@ class TmsAdapter(Protocol):
     def create_refund_request(
         self, merchant_id: str, *, transaction_id: str, amount_kurus: int, reason: str
     ) -> dict: ...
+
+    def get_refund_request(self, request_id: str) -> dict:
+        """İade talebinin güncel durumu (`status`: PENDING_APPROVAL | APPROVED | REJECTED, `decided_at`).
+
+        Ajanın aracı değildir; istemci ekranındaki "onay bekliyor" durumunu güncellemek içindir.
+        """
+        ...

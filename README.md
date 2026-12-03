@@ -146,6 +146,46 @@ uv run posagent chat --firm demo_a --merchant M0001 --today 2026-12-03 -m "Dünk
 Her yanıtın altında model çağrısı sayısı, kullanılan araçlar, token sayıları, maliyet ve süre
 yazılır. Oturumun denetim kaydı `data/audit/` altına düşer.
 
+## HTTP servisi ve insan onayı
+
+Mobil istemci ajanla bu servis üzerinden konuşur. Sahte API çalışırken üçüncü bir pencerede:
+
+```
+uv run posagent serve --firm demo_a --today 2026-12-03
+```
+
+| Uç | Ne yapar |
+|---|---|
+| `GET /health` | Servis ayakta mı, hangi firma ve model. |
+| `GET /api/merchants` | Giriş ekranında seçilebilecek örnek işyerleri (profildeki `demo_merchants`). |
+| `POST /api/sessions` | `{merchant_id}` ile oturum açar; oturum numarası, işyeri adı ve destek hattı bilgisi döner. |
+| `POST /api/sessions/{id}/messages` | `{text}` gönderilir; yanıt olay akışı (SSE) olarak döner. |
+| `GET /api/sessions/{id}/approvals` | Bu oturumda açılan iade taleplerinin güncel durumu. |
+
+Yanıt akışındaki olaylar:
+
+| Olay | İçerik | İstemci ne yapar |
+|---|---|---|
+| `notice` | `text` | Kart numarası gizlendi uyarısını gösterir. |
+| `tool` | `name`, `label` | "İşlemleriniz inceleniyor" gibi ilerleme satırı gösterir. |
+| `delta` | `text` | Yanıt metnine ekler. |
+| `reset` | | O ana kadar akan metni siler (model araca geçti; metin yanıt değildi). |
+| `approval` | `request_id`, `transaction_id`, `amount_tl`, `status` | "İnsan onayı bekleniyor" kartını açar. |
+| `ticket` | `ticket_id`, `priority` | Destek kaydı kartını açar. |
+| `final` | `text`, `stop_reason`, `tools`, `cost_usd`, `duration_ms` | Kesin metni yazar; akan metin bununla değiştirilir. |
+| `error` | `message` | Sabit hata metnini gösterir; oturum kullanılabilir kalır. |
+
+Akan metin de süzgeçten geçer: yarım gelmiş bir rakam öbeği ya da kalın yazı işareti, tamamı gelip
+kart numarası süzgecinden geçmeden ekrana gönderilmez (`agent.py`, `_streamable_length`).
+
+İade akışının insan tarafı sahte sistemdedir. Ajan yalnızca talep açar; ödeme şirketindeki yetkili
+`http://127.0.0.1:8100/backoffice` sayfasında talebi onaylar ya da reddeder. Onaylanan talep için
+iade işlemi kaydedilir, istemci durumu `approvals` ucundan öğrenir.
+
+Servis yerel ağ dışına açılacaksa `.env` içine `POSAGENT_API_TOKEN` yazın; `/api/` altındaki her
+istek `Authorization: Bearer <değer>` başlığı ister. Oturumlar bellekte tutulur (en çok 200 oturum,
+oturum başına 40 mesaj, mesaj başına 2.000 karakter); servis yeniden başlayınca oturumlar silinir.
+
 ## Deneme senaryoları
 
 Sentetik veriye bilerek yerleştirilmiş durumlar (`--today 2026-12-03`, tohum 42):

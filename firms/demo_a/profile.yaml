@@ -7,3 +7,7 @@ support_hours: "Hafta içi 09:00-18:00"
 
 # Firmanın terminal yönetim sisteminin adresi (burada: sahte API).
 tms_base_url: "http://127.0.0.1:8100"
+
+# Yalnızca demo: mobil istemcide oturum açma ekranı yerine listelenen örnek işyerleri.
+# Gerçek bir kurulumda bu satır olmaz; işyeri kimliği oturum açma katmanından gelir.
+demo_merchants: [M0001, M0002, M0003, M0004, M0005, M0006, M0007, M0008, M0010]

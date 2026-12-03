@@ -102,3 +102,13 @@ def test_invalid_profiles_and_guides_are_rejected(tmp_path):
         load_profile(tmp_path / "olmayan_firma")
     with pytest.raises(ValueError, match="Başlık"):
         load_profile(write_firm(tmp_path / "b", guides={"bozuk": "başlıksız metin"}))
+
+
+def test_demo_merchants_are_optional(tmp_path):
+    assert load_profile(DEMO_FIRM).demo_merchants[:2] == ("M0001", "M0002")
+    firm_dir = tmp_path / "sade"
+    firm_dir.mkdir()
+    (firm_dir / "profile.yaml").write_text(
+        'name: Sade\nsupport_phone: "0850"\nsupport_hours: "7/24"\ntms_base_url: "http://x"\n', encoding="utf-8"
+    )
+    assert load_profile(firm_dir).demo_merchants == ()

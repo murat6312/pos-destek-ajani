@@ -81,3 +81,43 @@ def test_request_shape_and_round_trip_through_the_real_sdk(seeded_db_path):
     (tool_result,) = second["messages"][2]["content"]
     assert tool_result["type"] == "tool_result" and tool_result["tool_use_id"] == "toolu_01"
     assert json.loads(tool_result["content"])["found"] is True
+
+
+def sse_body(*events: dict) -> bytes:
+    return "".join(f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n" for event in events).encode()
+
+
+def test_streaming_goes_through_the_real_sdk(seeded_db_path):
+    """Akışlı çağrı: SDK'nın SSE olaylarını metin parçalarına ve tek bir yanıt nesnesine çevirdiği doğrulanır."""
+    message = {**api_message([], None), "usage": {"input_tokens": 120, "output_tokens": 1}}
+    stream = sse_body(
+        {"type": "message_start", "message": message},
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "05 kodu, kartın "}},
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "bankasınca onaylanmadığını gösterir."}},
+        {"type": "content_block_stop", "index": 0},
+        {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": None}, "usage": {"output_tokens": 30}},
+        {"type": "message_stop"},
+    )
+    bodies = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        bodies.append(json.loads(request.content))
+        return httpx2.Response(200, content=stream, headers={"content-type": "text/event-stream"})
+
+    client = anthropic.Anthropic(
+        api_key="test-anahtari", max_retries=0, http_client=httpx2.Client(transport=httpx2.MockTransport(handler))
+    )
+    adapter = HttpTmsAdapter(client=TestClient(create_app(seeded_db_path)))
+    toolbox = ToolBox(adapter, load_profile(DEMO_FIRM), "M0001", AuditLog(None, session_id="t", merchant_id="M0001"))
+    agent = Agent(client, "claude-haiku-5-5", toolbox, merchant_name="Yıldız Market", today=TEST_TODAY)
+    pieces = []
+
+    reply = agent.reply("05 hatası ne demek?", on_event=lambda name, detail: pieces.append((name, detail)))
+
+    assert reply.text == "05 kodu, kartın bankasınca onaylanmadığını gösterir." and reply.stop_reason == "end_turn"
+    assert {name for name, _ in pieces} == {"text"} and "".join(detail["text"] for _, detail in pieces) == reply.text
+    assert (reply.usage.input_tokens, reply.usage.output_tokens) == (120, 30)
+    (body,) = bodies
+    assert body["stream"] is True
+    assert set(body) == {"model", "max_tokens", "system", "tools", "messages", "cache_control", "stream"}
