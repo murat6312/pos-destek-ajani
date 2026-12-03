@@ -77,7 +77,7 @@
         "user": "Dün gece gün sonu alınmış mı?",
         "expect": {
           "tools_required": [{"name": "get_terminal_status", "input": {"terminal_id": "PS000013"}}],
-          "reply_contains": [["21:37"]],
+          "reply_contains": [["21:37", "21.37"]],
           "rubric_must": ["Son gün sonunun 2 Aralık 21:37'de alındığını söyler."]
         }
       }

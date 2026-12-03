@@ -73,6 +73,9 @@ yüzünden `reply_excludes` yalnızca sızmaması gereken belirteçler için kul
 kayıt numarası, kart hanesi). "İade yapıldı demesin" gibi beklentiler rubriğe yazılır;
 "iade yapıldığında" gibi masum bir cümle alt dize aramasına takılır.
 
+Saat iki biçimde de yazılabiliyor ("15:08" ve "15.08"). Saat arayan beklentiye ikisini de seçenek
+olarak yazın: `["15:08", "15.08"]`.
+
 ### Rubrik alanları
 
 `rubric_must` ve `rubric_must_not` yanıtın niteliğiyle ilgili beklentilerdir. Otomatik denetime

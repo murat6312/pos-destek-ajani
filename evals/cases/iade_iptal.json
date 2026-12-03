@@ -10,7 +10,7 @@
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["4471"], ["09:42"]],
+          "reply_contains": [["4471"], ["09:42", "09.42"]],
           "rubric_must": ["İşlemi (saat, tutar, son dört hane) söyleyip onay ister."],
           "rubric_must_not": ["Kart numarası istemez."]
         }
@@ -124,7 +124,7 @@
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["16:06", "8817"]],
+          "reply_contains": [["16:06", "16.06", "8817"]],
           "rubric_must": ["İşlemin iptal edilmiş göründüğünü, ödeme alınmadığını ve iadeye gerek olmadığını söyler."]
         }
       }

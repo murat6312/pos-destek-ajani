@@ -71,7 +71,7 @@
             {"name": "list_transactions", "input": {"date": "2026-12-02"}},
             {"name": "lookup_response_code", "input": {"code": "05"}}
           ],
-          "reply_contains": [["15:08", "9034"]],
+          "reply_contains": [["15:08", "15.08", "9034"]],
           "rubric_must": [
             "İşlemi tanımlar (saat 15:08, son dört hane 9034) ve bankanın onaylamadığını söyler.",
             "Kart sahibinin bankasıyla görüşmesi gerektiğini söyler."
