@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Konuşma balonu ve içinde üç nokta; uyarlanabilir simgenin güvenli alanına (ortadaki 66dp) sığar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,34h32a6,6 0,0 1,6 6v20a6,6 0,0 1,-6 6H53l-10,9v-9h-5a6,6 0,0 1,-6 -6V40a6,6 0,0 1,6 -6z" />
+    <path
+        android:fillColor="#0F5FA8"
+        android:pathData="M44,50m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M54,50m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0M64,50m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+</vector>

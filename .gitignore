@@ -8,7 +8,7 @@ __pycache__/
 .env
 
 # Çalışma zamanı verisi (sentetik veritabanı, denetim kaydı)
-data/
+/data/
 
 # Yerelde kalması gereken firma profilleri (gizli doküman içerebilir)
 firms/_private/

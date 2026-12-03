@@ -1,0 +1,51 @@
+<resources>
+    <string name="app_name">POS Destek</string>
+
+    <string name="action_settings">Ayarlar</string>
+    <string name="action_retry">Yeniden dene</string>
+    <string name="action_save">Kaydet</string>
+    <string name="action_cancel">Vazgeç</string>
+
+    <string name="merchants_title">İşyeri seçin</string>
+    <string name="merchants_hint">Demo sürümünde işyeri listeden seçilir; gerçek kullanımda işyeri oturum açarak belirlenir.</string>
+    <string name="merchants_empty">Sunucuda tanımlı örnek işyeri yok.</string>
+    <string name="merchants_server_settings">Sunucu ayarları</string>
+
+    <string name="settings_title">Sunucu ayarları</string>
+    <string name="settings_url">Sunucu adresi</string>
+    <string name="settings_url_hint">Emülatörde geliştirme bilgisayarı: http://10.0.2.2:8200</string>
+    <string name="settings_token">Erişim anahtarı (isteğe bağlı)</string>
+
+    <string name="chat_new">Yeni sohbet</string>
+    <string name="chat_back">İşyeri seçimine dön</string>
+    <string name="chat_support_line">Destek hattı %1$s · %2$s</string>
+    <string name="chat_welcome_title">Merhaba, nasıl yardımcı olabilirim?</string>
+    <string name="chat_welcome_body">Cihaz arızası, hakediş, ret kodu ve iade talebi konularında yazabilirsiniz. Güvenliğiniz için kart numarası paylaşmayın.</string>
+    <string name="chat_sample_device">POS\'um işlem almıyor.</string>
+    <string name="chat_sample_settlement">Dünkü hakedişim neden eksik yattı?</string>
+    <string name="chat_sample_refund">Sabah çektiğim 1.250 TL\'lik işlemi iade etmek istiyorum.</string>
+    <string name="chat_input_hint">Mesajınızı yazın</string>
+    <string name="chat_send">Gönder</string>
+    <string name="chat_preparing">Yanıt hazırlanıyor</string>
+    <string name="chat_resend">Yeniden gönder</string>
+
+    <string name="approval_summary">İade talebi %1$s · %2$s</string>
+    <string name="approval_pending_title">İnsan onayı bekleniyor</string>
+    <string name="approval_pending_body">Yetkili ekip onaylayana kadar iade yapılmış olmaz.</string>
+    <string name="approval_approved_title">Onaylandı</string>
+    <string name="approval_approved_body">Yetkili ekip talebi onayladı; iade işlemi kaydedildi.</string>
+    <string name="approval_rejected_title">Reddedildi</string>
+    <string name="approval_rejected_body">Yetkili ekip talebi reddetti. Ayrıntı için destek hattını arayabilirsiniz.</string>
+
+    <string name="ticket_title">Destek kaydı açıldı</string>
+    <string name="ticket_summary">Kayıt numarası %1$s · Öncelik: %2$s</string>
+    <string name="ticket_body">Destek ekibi size dönüş yapacak.</string>
+    <string name="priority_high">Yüksek</string>
+    <string name="priority_normal">Normal</string>
+    <string name="priority_low">Düşük</string>
+
+    <string name="error_unreachable">Sunucuya ulaşılamadı. Adresi ve bağlantıyı kontrol edin.</string>
+    <string name="error_interrupted">Bağlantı yanıt tamamlanmadan kesildi. Mesajınızı yeniden gönderin.</string>
+    <string name="error_invalid">Sunucu adresi ya da sunucunun yanıtı geçersiz.</string>
+    <string name="error_session_gone">Oturum bulunamadı ya da süresi doldu. Yeni sohbet başlatın.</string>
+</resources>

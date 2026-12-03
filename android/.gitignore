@@ -1,0 +1,12 @@
+# Gradle ve derleme çıktıları
+.gradle/
+build/
+.kotlin/
+
+# Makineye özgü ayarlar (SDK yolu)
+local.properties
+
+# Android Studio
+.idea/
+*.iml
+captures/

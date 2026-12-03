@@ -1,0 +1,3 @@
+# Kökteki kural bütün metin dosyalarını LF yapar; Windows toplu iş dosyası CRLF ister.
+*.bat text eol=crlf
+*.jar binary
