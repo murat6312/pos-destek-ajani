@@ -173,6 +173,7 @@ def test_zor_08_commission_is_higher_because_of_installment_sales(call, transact
     _, body = call("M0006", "list_settlements", {"start_date": "2026-12-03", "end_date": "2026-12-03"})
     (settlement,) = body["settlements"]
     assert (settlement["gross_tl"], settlement["commission_tl"]) == (55092.0, 1953.94)
+    assert (settlement["single_payment_commission_tl"], settlement["installment_commission_tl"]) == (883.1, 1070.84)
     installment = [row for row in approved_sales(transactions("M0006", "2026-12-02")) if row["installments"] > 1]
     assert len(installment) == 5 and round(sum(row["amount_tl"] for row in installment), 2) == 25557.0
     totals = call("M0006", "list_transactions", {"date": "2026-12-02"})[1]["totals"]

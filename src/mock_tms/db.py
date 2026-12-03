@@ -68,7 +68,11 @@ CREATE TABLE settlements (
     payout_date      TEXT NOT NULL,   -- ödemenin hesaba geçtiği / geçeceği gün
     sale_count       INTEGER NOT NULL,
     gross_kurus      INTEGER NOT NULL,
+    single_payment_gross_kurus      INTEGER NOT NULL,   -- brütün tek çekim payı
+    installment_gross_kurus         INTEGER NOT NULL,   -- brütün taksitli payı
     commission_kurus INTEGER NOT NULL,
+    single_payment_commission_kurus INTEGER NOT NULL,   -- tek çekim payından kesilen komisyon
+    installment_commission_kurus    INTEGER NOT NULL,   -- taksitli paydan kesilen komisyon
     refund_kurus     INTEGER NOT NULL,
     chargeback_kurus INTEGER NOT NULL,
     fee_kurus        INTEGER NOT NULL,

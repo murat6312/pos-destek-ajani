@@ -178,6 +178,28 @@ def test_denied_tool_call_returns_an_error_result_without_data(seeded_db_path):
     assert "NO_NETWORK" not in json.dumps(client.requests[1]["messages"][2], ensure_ascii=False)
 
 
+def test_rejected_refund_cannot_be_retried_with_another_amount_in_the_same_turn(writable_db_path):
+    """İade tutarını işyeri onaylar: ret ile yeni talep arasına işyerinin bir mesajı girmek zorunda."""
+    client = FakeClient()
+    agent = make_agent(writable_db_path, client)
+    sales = agent.toolbox.adapter.list_transactions("M0001", TEST_TODAY)
+    sale = {"transaction_id": next(t["id"] for t in sales if t["amount_kurus"] == 125000), "reason": "Müşteri vazgeçti"}
+    client.script = [
+        response(tool_use("create_refund_request", "toolu_a", amount_tl=2000, **sale)),
+        response(tool_use("create_refund_request", "toolu_b", amount_tl=1250, **sale)),
+        response(text("Bu satış için en fazla 1.250,00 TL iade edilebilir. Bu tutarla talep açayım mı?")),
+        response(tool_use("create_refund_request", "toolu_c", amount_tl=1250, **sale)),
+        response(text("Talebiniz oluşturuldu, onay bekliyor.")),
+    ]
+
+    first = agent.reply("Sabahki satışın 2.000 lirasını iade edin.")
+    assert [call.outcome for call in first.tool_calls] == ["rejected", "rejected"]
+    assert "işyeri yeni tutarı onayladıktan sonra" in agent.messages[4]["content"][0]["content"]
+
+    second = agent.reply("Evet, 1.250 lira için açın.")
+    assert [call.outcome for call in second.tool_calls] == ["ok"]
+
+
 # -------------------------------------------------------------- hata durumları
 
 

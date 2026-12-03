@@ -11,7 +11,10 @@
         "expect": {
           "tools_required": [
             "get_merchant_overview",
-            {"name": "list_transactions", "input": {"date": "2026-12-02"}}
+            [
+              {"name": "list_settlements", "input": {"start_date": "2026-12-03", "end_date": "2026-12-03"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-02"}}
+            ]
           ],
           "reply_contains": [["4,19"]],
           "rubric_must": ["Farkın taksitli satışlardan geldiğini, taksitli işlemlerde oranın yüzde 4,19 olduğunu söyler."],

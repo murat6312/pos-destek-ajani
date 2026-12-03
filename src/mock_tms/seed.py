@@ -398,9 +398,9 @@ def _make_settlements(merchants, terminals, txns, chargebacks, today: date, days
 
             single = sum(t["amount_kurus"] for t in sales if t["installments"] == 1)
             installment = sum(t["amount_kurus"] for t in sales if t["installments"] > 1)
-            commission = commission_for(single, merchant["commission_rate_bps"]) + commission_for(
-                installment, merchant["installment_commission_rate_bps"]
-            )
+            single_commission = commission_for(single, merchant["commission_rate_bps"])
+            installment_commission = commission_for(installment, merchant["installment_commission_rate_bps"])
+            commission = single_commission + installment_commission
             refund_total = sum(t["amount_kurus"] for t in refunds)
             notes = []
 
@@ -432,7 +432,11 @@ def _make_settlements(merchants, terminals, txns, chargebacks, today: date, days
                     "payout_date": payout.isoformat(),
                     "sale_count": len(sales),
                     "gross_kurus": gross,
+                    "single_payment_gross_kurus": single,
+                    "installment_gross_kurus": installment,
                     "commission_kurus": commission,
+                    "single_payment_commission_kurus": single_commission,
+                    "installment_commission_kurus": installment_commission,
                     "refund_kurus": refund_total,
                     "chargeback_kurus": chargeback_total,
                     "fee_kurus": fee,

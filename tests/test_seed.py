@@ -88,6 +88,9 @@ def test_settlement_amounts_are_consistent_with_transactions(db):
         installment = sum(t["amount_kurus"] for t in sales if t["installments"] > 1)
 
         assert s["gross_kurus"] == single + installment
+        assert (s["single_payment_gross_kurus"], s["installment_gross_kurus"]) == (single, installment)
+        assert s["single_payment_commission_kurus"] == commission_for(single, m["commission_rate_bps"])
+        assert s["commission_kurus"] == s["single_payment_commission_kurus"] + s["installment_commission_kurus"]
         assert s["sale_count"] == len(sales)
         assert s["refund_kurus"] == refunds
         assert s["commission_kurus"] == commission_for(single, m["commission_rate_bps"]) + commission_for(

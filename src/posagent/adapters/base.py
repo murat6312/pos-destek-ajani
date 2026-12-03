@@ -13,6 +13,10 @@ Veri sözleşmesi (adaptörün döndürdüğü sözlükler):
   iadelerin listesidir (her biri `id`, `business_date`, `ts`, `amount_kurus`; iade
   yoksa boş liste), `pending_refund_kurus` onay bekleyen iade taleplerinin
   toplamıdır. Firmanın API'si bunları ayrı bir uçtan veriyorsa adaptör birleştirir.
+- Hakediş kayıtları brüt satışı ve komisyonu tek çekim ve taksitli olarak da taşır:
+  `single_payment_gross_kurus`, `installment_gross_kurus`,
+  `single_payment_commission_kurus`, `installment_commission_kurus`. Oran hesabı
+  (tutar x yüzde) modele bırakılmaz; paylar firmanın sisteminden hazır gelir.
 
 Adaptör yetki denetimi yapmaz; kendisine söylenen kaydı getirir.
 """

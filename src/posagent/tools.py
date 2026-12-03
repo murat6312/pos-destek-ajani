@@ -43,6 +43,10 @@ REFUND_CREATED = (
     "İade talebi oluşturuldu ve onay bekliyor. İade henüz yapılmadı; yetkili ekip "
     "onayladıktan sonra tutar işlemin yapıldığı karta gönderilir."
 )
+REFUND_NEEDS_CONSENT = (
+    "Bu mesajda bir iade talebi reddedildi; aynı mesajın yanıtında yeni bir talep açılamaz. Reddin "
+    "nedenini ve iade edilebilir tutarı işyerine söyle; talebi, işyeri yeni tutarı onayladıktan sonra aç."
+)
 UNKNOWN_CODE = (
     "Bu kod bilgi tabanında yok. Anlamını tahmin etme; işyerine kodun tanımlı olmadığını "
     "söyle ve gerekiyorsa destek kaydı aç."
@@ -171,6 +175,8 @@ class ToolBox:
         self.profile = profile
         self.merchant_id = merchant_id
         self.audit = audit
+        # İşyerinin son mesajından beri reddedilen bir iade talebi var mı (bkz. begin_turn).
+        self._refund_rejected = False
         self._handlers = {
             "get_merchant_overview": self._get_merchant_overview,
             "get_terminal_status": self._get_terminal_status,
@@ -184,6 +190,10 @@ class ToolBox:
         }
 
     # ------------------------------------------------------------- çalıştırma
+
+    def begin_turn(self) -> None:
+        """İşyerinden yeni mesaj geldi: bir mesajın yanıtı boyunca geçerli olan kısıtlar sıfırlanır."""
+        self._refund_rejected = False
 
     def execute(self, name: str, tool_input: dict) -> ToolResult:
         started = time.perf_counter()
@@ -342,6 +352,11 @@ class ToolBox:
         transaction_id = _text(tool_input, "transaction_id").upper()
         amount_kurus = _amount_kurus(tool_input, "amount_tl")
         reason = _text(tool_input, "reason", min_length=3)
+        # "Tutarı işyerine teyit ettir" kuralı istemde yazılı, ama model tam iade reddedilince sormadan
+        # kalan tutarla talep açabiliyor (ölçümde yedi denemenin birinde). Ret ile yeni talep arasına
+        # işyerinin bir mesajı girmek zorunda.
+        if self._refund_rejected:
+            raise _Rejected("rejected", REFUND_NEEDS_CONSENT)
         self._own_transaction(transaction_id)
         try:
             created = self.adapter.create_refund_request(
@@ -350,6 +365,7 @@ class ToolBox:
         except TmsError as exc:
             if exc.status != 409:
                 raise
+            self._refund_rejected = True
             if isinstance(exc.detail, dict):
                 # Reddin nedeni de döner; yoksa model nedeni başka araçlarda arıyor ve bulamıyor.
                 message = (
@@ -431,11 +447,14 @@ class ToolBox:
                 "list_settlements",
                 "İşyerinin hakediş (ödeme) kayıtlarını ödeme gününe göre listeler. Her kayıt bir işlem gününü "
                 "kapsar: brüt satış, komisyon, iade, kart sahibi itirazı (chargeback), cihaz bedeli, net tutar, "
+                "brütün ve komisyonun tek çekim ve taksitli payları (single_payment_gross_tl, "
+                "installment_gross_tl, single_payment_commission_tl, installment_commission_tl), "
                 "durum (PAID=ödendi, PENDING=ödeme günü henüz gelmedi, HELD=bekletiliyor) ve varsa açıklama notu. "
                 "'Hakedişim eksik yattı' ya da 'yatmadı' sorularında kullan. Tek gün için başlangıç ve bitişe "
                 "aynı tarihi ver; aralık en fazla 31 gündür. totals_by_status alanı listelenen kayıtların "
                 "kalem kalem toplamını duruma göre ayrı verir; birden çok ödemenin toplamını söyleyeceksen bu "
-                "alandan oku, kendin toplama. Hesaba yatan tutar yalnızca PAID toplamıdır.",
+                "alandan oku, kendin toplama. Hesaba yatan tutar yalnızca PAID toplamıdır. Komisyonun tek çekim "
+                "ve taksitli payını söyleyeceksen kayıttaki alanlardan oku; tutarı oranla kendin çarpma.",
                 {
                     "start_date": {**day, "description": "Ödeme günü aralığının başlangıcı (YYYY-AA-GG)"},
                     "end_date": {**day, "description": "Ödeme günü aralığının bitişi (YYYY-AA-GG)"},
@@ -482,7 +501,7 @@ class ToolBox:
                 "onayına düşer. Çağırmadan önce list_transactions ile işlemi bul ve işyerine işlemi (saat, tutar, "
                 "kartın son 4 hanesi) ve iade tutarını teyit ettir. Satışın bir kısmı daha önce iade edildiyse ya "
                 "da onay bekleyen talebi varsa talep en fazla satış kaydındaki refundable_tl kadar olabilir; bunu "
-                "işyerine söyle.",
+                "işyerine söyle. Talep reddedilirse aynı yanıtta yeni tutarla talep açılamaz; önce işyerine sor.",
                 {
                     "transaction_id": {"type": "string", "description": "İade edilecek satışın işlem numarası"},
                     "amount_tl": {"type": "number", "description": "İade tutarı, TL (örn. 1250.00)"},

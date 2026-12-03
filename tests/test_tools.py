@@ -14,7 +14,7 @@ from posagent.adapters.tms_http import HttpTmsAdapter
 from posagent.audit import AuditLog
 from posagent.firm import load_profile
 from posagent.safety import PLACEHOLDER
-from posagent.tools import NOT_YOURS, TOOL_NAMES, ToolBox
+from posagent.tools import NOT_YOURS, REFUND_NEEDS_CONSENT, TOOL_NAMES, ToolBox
 
 DEMO_FIRM = Path(__file__).parent.parent / "firms" / "demo_a"
 TODAY = TEST_TODAY.isoformat()
@@ -208,7 +208,11 @@ def test_list_settlements_totals_are_grouped_by_status(toolbox):
     for status, totals in by_status.items():
         rows = [row for row in body["settlements"] if row["status"] == status]
         assert totals["count"] == len(rows) and totals["sale_count"] == sum(row["sale_count"] for row in rows)
-        for field in ("gross_tl", "commission_tl", "refund_tl", "chargeback_tl", "fee_tl", "net_tl"):
+        for field in (
+            "gross_tl", "commission_tl", "refund_tl", "chargeback_tl", "fee_tl", "net_tl",
+            "single_payment_gross_tl", "installment_gross_tl",
+            "single_payment_commission_tl", "installment_commission_tl",
+        ):
             assert totals[field] == round(sum(row[field] for row in rows), 2)
     assert "_kurus" not in json.dumps(by_status)
 
@@ -224,6 +228,15 @@ def test_list_settlements_explains_a_short_payout(toolbox):
     assert settlement["refund_tl"] == 1890.0 and settlement["chargeback_tl"] == 450.0
     assert settlement["fee_tl"] == 500.0 and settlement["status"] == "PAID"
     assert settlement["note"] and "merchant_id" not in settlement
+
+
+def test_settlement_splits_gross_and_commission_by_payment_type(seeded_db_path):
+    """Oran hesabı modele bırakılmaz: tek çekim ve taksitli payın komisyonu kayıtta hazır gelir."""
+    _, body = run(make_toolbox(seeded_db_path, "M0006"), "list_settlements", start_date=TODAY, end_date=TODAY)
+    (settlement,) = body["settlements"]
+    assert (settlement["single_payment_gross_tl"], settlement["installment_gross_tl"]) == (29535.0, 25557.0)
+    assert (settlement["single_payment_commission_tl"], settlement["installment_commission_tl"]) == (883.1, 1070.84)
+    assert settlement["gross_tl"] == 55092.0 and settlement["commission_tl"] == 1953.94
 
 
 def test_list_settlements_rejects_invalid_ranges(toolbox):
@@ -302,12 +315,26 @@ def test_refund_request_respects_the_refundable_amount(write_toolbox):
     )
     assert too_much.outcome == "rejected" and "1250.00 TL" in body["error"]
 
+    write_toolbox.begin_turn()  # işyeri yeniden yazdı
     partial, _ = run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl="1000", reason="Kısmi iade")
     assert partial.outcome == "ok"
     second, body = run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=300, reason="Kısmi iade")
     assert second.outcome == "rejected" and "250.00 TL" in body["error"]
     # Reddin nedeni de söylenir: bekleyen 1000 TL'lik talep.
     assert "onay bekleyen iade talebi: 1000.00 TL" in body["error"] and "onayını al" in body["error"]
+
+
+def test_after_a_rejected_refund_a_new_request_waits_for_the_merchants_next_message(write_toolbox, writable_db_path):
+    """Tam iade reddedilince model sormadan başka tutarla talep açamaz: araya işyerinin mesajı girmeli."""
+    sale_id = morning_sale_id(write_toolbox)
+    run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=2000, reason="Tam iade")
+    retry, body = run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=1250, reason="Tam iade")
+    assert retry.outcome == "rejected" and body == {"error": REFUND_NEEDS_CONSENT}
+    assert sqlite3.connect(writable_db_path).execute("SELECT COUNT(*) FROM refund_requests").fetchone()[0] == 0
+
+    write_toolbox.begin_turn()
+    confirmed, _ = run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=1250, reason="Tam iade")
+    assert confirmed.outcome == "ok"
 
 
 def test_refund_request_rejects_foreign_missing_and_declined_transactions(write_toolbox, writable_db_path):

@@ -84,6 +84,7 @@ class Agent:
         text, masked = mask_card_numbers(user_text)
         self.audit.record("user_message", text=text, masked_card_numbers=masked)
 
+        self.toolbox.begin_turn()
         turn_start = len(self.messages)
         self.messages.append({"role": "user", "content": text})
         reply = Reply(text="", stop_reason="", masked_card_numbers=masked)
