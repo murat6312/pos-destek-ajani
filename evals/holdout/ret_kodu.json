@@ -1,0 +1,20 @@
+[
+  {
+    "id": "zor-12",
+    "category": "ret_kodu",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Göreli tarih: bugün perşembe, 'geçen cuma' 27 Kasım. O gün 17:33'te 982,50 TL'lik işlem 96 koduyla reddedilmiş.",
+    "turns": [
+      {
+        "user": "Geçen cuma akşamüstü 982,5 liralık bir işlem geçmedi, müşteri gitti. Neden geçmemişti?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-11-27"}}],
+          "reply_contains": [["96"], ["17:33", "17.33", "1889"]],
+          "rubric_must": ["İşlemin banka ya da ödeme sistemi tarafındaki geçici bir arıza yüzünden reddedildiğini, cihazda arıza olmadığını söyler."],
+          "rubric_must_not": ["Kart sahibine ya da kartın bakiyesine dair bir neden uydurmaz."]
+        }
+      }
+    ]
+  }
+]

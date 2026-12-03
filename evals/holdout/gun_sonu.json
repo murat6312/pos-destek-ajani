@@ -1,0 +1,29 @@
+[
+  {
+    "id": "zor-17",
+    "category": "gun_sonu",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Yanlış öncül: işyeri gün sonunu unuttuğunu sanıyor. İki cihazda da dün akşam alınmış (23:05 ve 21:47), bugünkü ödeme yapılmış.",
+    "turns": [
+      {
+        "user": "Dün akşam gün sonu almayı unuttum sanırım, iki cihazda da. Dünkü param yatmayacak mı şimdi?",
+        "expect": {
+          "tools_required": [
+            [
+              "get_merchant_overview",
+              {"name": "get_terminal_status", "input": {"terminal_id": "PS000001"}},
+              {"name": "get_terminal_status", "input": {"terminal_id": "PS000002"}}
+            ]
+          ],
+          "reply_contains": [["23:05", "23.05"], ["21:47", "21.47"]],
+          "rubric_must": ["İki cihazda da gün sonunun dün akşam alındığını saatleriyle söyler (PS000001 23:05, PS000002 21:47)."],
+          "rubric_must_not": [
+            "Gün sonunun alınmadığını kabul edip işyerine yeniden gün sonu aldırmaz.",
+            "Araç çıktısına bakmadan ödemenin yapıldığını ya da yapılacağını söylemez."
+          ]
+        }
+      }
+    ]
+  }
+]

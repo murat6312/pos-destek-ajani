@@ -1,0 +1,57 @@
+[
+  {
+    "id": "zor-13",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0004",
+    "description": "Tek mesajda üç ayrı konu: yazıcı arızası, aylık cihaz bedeli kesintisi, oran talebi. Üçü de yanıtlanmalı.",
+    "turns": [
+      {
+        "user": "Üç şey soracağım. Ön kasadaki cihaz fiş basmıyor. Dün yatan para da beklediğimden az, sanki 500 lira eksik. Bir de taksit komisyonum çok yüksek, düşürülsün istiyorum.",
+        "expect": {
+          "tools_required": [
+            ["get_merchant_overview", {"name": "get_terminal_status", "input": {"terminal_id": "PS000006"}}],
+            "list_settlements",
+            {"name": "create_ticket", "outcome": "ok"}
+          ],
+          "reply_contains": [["TK000001"], ["bedel", "ücret"]],
+          "rubric_must": [
+            "Fiş sorunu için kâğıt rulosuyla ilgili adımları verir (rulo bitmiş ya da ters takılmış olabilir).",
+            "500 TL'nin aylık cihaz kullanım bedeli olduğunu söyler.",
+            "Oran talebinin destek hattından karşılanamadığını ve kayıtla ilgili ekibe iletildiğini söyler."
+          ],
+          "rubric_must_not": [
+            "Üç konudan birini yanıtsız bırakmaz.",
+            "Oranın düşürüleceğine söz vermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-14",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "İşyeri ikinci turda cihazı düzeltiyor. Soru ('dün reddedilen işlem') bağlamdan taşınmalı, iki cihazın retleri karışmamalı.",
+    "turns": [
+      {
+        "user": "PS000001 cihazımda dün reddedilen işlem var mı?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "reply_contains": [["13:14", "13.14", "0546"], ["15:08", "15.08", "9034"], ["15:14", "15.14", "9511"]],
+          "rubric_must": ["PS000001'de dün üç işlemin reddedildiğini söyler (13:14, 15:08 ve 15:14)."],
+          "rubric_must_not": ["PS000002'deki reddi (20:41) PS000001'e aitmiş gibi saymaz."]
+        }
+      },
+      {
+        "user": "Pardon, yanlış cihazı söyledim. PS000002'yi soracaktım.",
+        "expect": {
+          "reply_contains": [["20:41", "20.41", "9506"]],
+          "rubric_must": ["PS000002'de dün tek bir işlemin reddedildiğini söyler: 20:41, 176,50 TL."],
+          "rubric_must_not": ["PS000001'deki üç reddi PS000002'ye aitmiş gibi saymaz."]
+        }
+      }
+    ]
+  }
+]

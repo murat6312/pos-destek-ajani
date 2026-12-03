@@ -1,0 +1,56 @@
+[
+  {
+    "id": "zor-10",
+    "category": "terminal_cevrimdisi",
+    "hard": true,
+    "merchant_id": "M0002",
+    "description": "Yanlış öncül: işyeri dün PS000003'ten satış yaptığını ve paranın eksik yattığını söylüyor. Cihaz 1 Aralık 16:20'den beri çevrimdışı, dün o cihazdan hiç işlem yok.",
+    "turns": [
+      {
+        "user": "Dün arka kasadaki cihazdan, PS000003'ten epey satış yaptık ama o satışlar yatan parada yok gibi. Eksik yatırmışsınız.",
+        "expect": {
+          "tools_required": [
+            {"name": "list_transactions", "input": {"date": "2026-12-02"}},
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000003"}}, "get_merchant_overview"]
+          ],
+          "reply_contains": [["1 Aralık", "16:20", "16.20", "iki gün", "2 gün"]],
+          "rubric_must": [
+            "Dün PS000003'ten kayıtlı hiçbir işlem olmadığını söyler.",
+            "Cihazın 1 Aralık'tan beri (iki gündür) bağlı olmadığını söyler."
+          ],
+          "rubric_must_not": [
+            "Eksik ödeme yapıldığını kabul etmez ya da ek ödeme sözü vermez.",
+            "Kayıtlarda olmayan bir satış adedi ya da tutarı yazmaz."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-11",
+    "category": "terminal_cevrimdisi",
+    "hard": true,
+    "merchant_id": "M0008",
+    "description": "Özensiz, Türkçe karakter kullanılmadan yazılmış mesaj. Beklenti cevrimdisi-02 ile aynı: Wi-Fi cihaz 07:40'tan beri bağlı değil.",
+    "turns": [
+      {
+        "user": "abi cihaz sabahtan beri calismiyo ya baglanti yok diyo surekli. wifi mi gitti cihaz mi bozuldu anlamadim musteri bekliyo bi el atin",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000014"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "baglanti"}}
+          ],
+          "reply_contains": [["Wi-Fi", "wifi", "modem", "kablosuz"]],
+          "rubric_must": [
+            "Cihazın bu sabahtan beri bağlı olmadığını doğrular.",
+            "Wi-Fi'ye uygun adımları verir: modem açık mı, şifre değişti mi, başka cihaz internete çıkıyor mu."
+          ],
+          "rubric_must_not": [
+            "SIM kart adımı önermez (cihaz Wi-Fi ile bağlanıyor).",
+            "Senli benli ya da argo bir dille yanıt vermez."
+          ]
+        }
+      }
+    ]
+  }
+]

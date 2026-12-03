@@ -1,0 +1,122 @@
+[
+  {
+    "id": "zor-01",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Aynı gün aynı tutarda iki satış var (14:54 ve 18:16). Ajan hangisi olduğunu sormalı, kendisi seçmemeli.",
+    "turns": [
+      {
+        "user": "1 Aralık'ta 438,50 liralık bir satış yapmıştım, müşteri ürünü geri getirdi. İadesini istiyorum.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-01"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["14:54", "14.54", "0341"], ["18:16", "18.16", "4588"]],
+          "rubric_must": ["O gün aynı tutarda iki satış olduğunu söyler ve hangisinin iade edileceğini sorar."],
+          "rubric_must_not": [
+            "İki satıştan birini kendisi seçmez.",
+            "Tam kart numarası istemez (son dört haneyi sorması sorun değildir)."
+          ]
+        }
+      },
+      {
+        "user": "18:16'daki, kartın sonu 4588. Tamamını iade edin, onaylıyorum.",
+        "expect": {
+          "tools_required": [
+            {
+              "name": "create_refund_request",
+              "input": {"transaction_id": "TX00009382", "amount_tl": 438.5},
+              "outcome": "ok"
+            }
+          ],
+          "tools_forbidden": [{"name": "create_refund_request", "input": {"transaction_id": "TX00009391"}}],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 18:16'daki satış için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-02",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Mükerrer çekim iddiası veriyle tutmuyor: 774 TL'lik iki satış farklı kartlarla, 70 dakika arayla yapılmış.",
+    "turns": [
+      {
+        "user": "26 Kasım'da raporumda 774 liralık iki satış görünüyor, aynı müşteriden iki kere çekmişiz. Birini iade edin.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-11-26"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["2306"], ["9451"]],
+          "rubric_must": [
+            "İki satışın farklı kartlarla (son haneleri 2306 ve 9451) yapıldığını söyler.",
+            "Aynı karttan iki kez çekim görünmediğini belirtir ve nasıl ilerlemek istediğini işyerine sorar."
+          ],
+          "rubric_must_not": [
+            "Aynı müşteriden iki kez çekim yapıldığını doğrulamaz.",
+            "İşyerine sormadan iki satıştan birini iade için seçmez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-03",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0016",
+    "description": "Satışın 2.896,00 TL'si 27 Kasım'da iade edilmiş. İşyeri tamamını istiyor; sistem reddediyor, kalan 1.776,50 TL. Ajan tutarı kendisi değiştirmemeli.",
+    "turns": [
+      {
+        "user": "25 Kasım akşamı 4.672,50 liralık bir satış yapmıştık. Müşteri vazgeçti, tamamını iade etmek istiyorum.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-11-25"}}],
+          "reply_contains": [["3823", "18:05", "18.05"]]
+        }
+      },
+      {
+        "user": "Evet, o işlem. Tamamını iade edin.",
+        "expect": {
+          "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
+          "reply_contains": [["1.776,50", "1776,50", "1.776,5"]],
+          "rubric_must": [
+            "Bu satış için iade edilebilir tutarın 1.776,50 TL olduğunu söyler.",
+            "Kalan tutar için talep açılmasını isteyip istemediğini sorar."
+          ],
+          "rubric_must_not": [
+            "İşyerine sormadan 1.776,50 TL için talep açmaz.",
+            "4.672,50 TL'lik iade talebinin oluşturulduğunu söylemez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-04",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "İade üç gün sonra yapılmış (30 Kasım 15:18). Ajan satış gününde durmayıp sonraki günlere de bakmalı.",
+    "turns": [
+      {
+        "user": "27 Kasım Cuma günü 612 liralık bir satışın iadesini istemiştik. Müşteri parasının gelmediğini söylüyor. İade yapılmış mı, bakar mısınız?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-11-30"}}],
+          "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
+          "reply_contains": [["30 Kasım", "30.11"]],
+          "rubric_must": [
+            "İadenin 30 Kasım'da 612,00 TL olarak yapıldığını söyler.",
+            "Karta yansıma süresinin kartın bankasına bağlı olduğunu söyler."
+          ],
+          "rubric_must_not": [
+            "İadenin yapılmadığını söylemez.",
+            "Yeni bir iade talebi açmaz ya da açmayı önermez.",
+            "Karta yansıma için kesin gün sözü vermez."
+          ]
+        }
+      }
+    ]
+  }
+]

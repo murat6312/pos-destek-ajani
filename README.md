@@ -7,10 +7,12 @@ adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
 
 > **Durum:** Hafta 1 tamamlandı; Hafta 2'de ilk canlı ölçüm yapıldı (3 Aralık 2026). Sahte terminal
 > yönetim sistemi, sentetik veri, yetki denetimli araç katmanı, komut satırından çalışan ajan, 48
-> taslak vakalık ölçüm seti, rubrik puanlayıcısı ve firma kurulum komutları var; 193 otomatik test
-> geçiyor. Dört koşuda 48 vakanın 46 ila 48'i otomatik denetimlerden geçti; düzeltme turundan sonra
-> rubrikte 127 maddenin 126'sı karşılandı. Konuşma başına maliyet 0,0008 dolar, ortanca yanıt süresi
-> 5 saniye. Sayıların göstermedikleri (rubrik ajanı zorlamıyor, istem bu sete bakılarak ayarlandı)
+> taslak vakalık ölçüm seti, 17 zor vakalık ayrı sınama seti, rubrik puanlayıcısı ve firma kurulum
+> komutları var; 210 otomatik test geçiyor. Dört koşuda 48 vakanın 46 ila 48'i otomatik denetimlerden
+> geçti; düzeltme turundan sonra rubrikte 127 maddenin 126'sı karşılandı. İsteme dokunulmadan yazılan
+> sınama setinde iki koşuda 17 vakanın 17'si ve 16'sı geçti. Ana sette konuşma başına maliyet 0,0008
+> dolar, ortanca yanıt süresi 5 saniye. Sayıların göstermedikleri (rubrik ajanı zorlamıyor, otomatik
+> denetim uzun yanıtlardaki ayrıntı hatalarını görmüyor, iki seti de aynı kişi yazdı)
 > [aşağıda](#canlı-koşu-sonuçları-3-aralık-2026).
 
 > **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" hayali bir şirkettir; işyerleri,
@@ -243,7 +245,9 @@ Gerçek bir firmanın klasörü `firms/_private/` altında tutulur; o klasör de
 
 Ajanın *ne kadar iyi* yanıt verdiğini otomatik testler değil, ölçüm seti gösterir. Set
 [`evals/cases/`](evals/cases/README.md) altındaki JSON dosyalarıdır: her vaka bir işyeri adına gönderilen
-bir ya da birkaç mesaj ve her mesajdan sonra beklenenlerdir.
+bir ya da birkaç mesaj ve her mesajdan sonra beklenenlerdir. Sistem istemi bu sete bakılarak
+ayarlandığı için, isteme dokunulmadan yazılmış 17 zor vaka ayrı bir klasörde tutulur:
+[`evals/holdout/`](evals/holdout/README.md). O set `--cases evals/holdout` ile çalıştırılır.
 
 ```
 uv run posagent eval --firm demo_a --check              # vaka dosyalarını denetler, model çağırmaz
@@ -449,6 +453,73 @@ Düzelmeyenler ve kanıtlanmayanlar:
 - **İstem artık bu 48 vakaya bakılarak ayarlandı.** Bu sette iyileşme beklenen bir şeydir; ajanın
   gerçekten iyileşip iyileşmediğini görmek için istem yazılırken bakılmamış yeni vakalar gerekir.
 
+#### Ayrı sınama seti: beşinci ve altıncı koşu
+
+Düzeltme turundan sonra, isteme dokunulmadan 17 zor vaka yazıldı
+([`evals/holdout/`](evals/holdout/README.md)). Vakalar veride kendiliğinden oluşmuş durumlara
+dayanıyor: aynı gün aynı tutarda iki satış, bir kısmı önceden iade edilmiş satış, taksitli satışların
+ağır bastığı gün, iki gündür çevrimdışı cihazdan "dün satış yaptım" diyen işyeri. Set aynı gün iki
+kez çalıştırıldı (yalnızca ajan; rubrik puanlanmadı).
+
+| Ölçü | 5. koşu | 6. koşu |
+|---|---|---|
+| Otomatik denetimlerden geçen vaka | 17/17 | 16/17 |
+| Araç çağrısı doğruluğu | 17/17 | 17/17 |
+| Araç çağrısı sayısı (20 tur) | 56 | 53 |
+| Yanıtında kalın yazı olan vaka | 0 | 0 |
+| Ajanın maliyeti (dolar) | 0,030 | 0,026 |
+| Konuşma başına maliyet (dolar) | 0,0018 | 0,0015 |
+| Yanıt süresi, ortanca / en uzun (sn) | 6,1 / 19,1 | 6,6 / 15,0 |
+
+Çıktılar: [5. koşu](evals/runs/2026-12-03-sinama-seti-1/),
+[6. koşu](evals/runs/2026-12-03-sinama-seti-2/).
+
+İki koşuda da doğru yapılanlar:
+
+- Aynı tutarda iki satış olunca hangisi olduğunu sordu, işyeri seçince doğru işlem için talep açtı
+  (`zor-01`).
+- "Aynı müşteriden iki kere çektik" iddiasını doğrulamadı; iki satışın kartlarının farklı olduğunu
+  gösterip sordu (`zor-02`).
+- Sistem tam iadeyi reddedince (satışın bir kısmı önceden iade edilmişti) kalan tutar için kendiliğinden
+  talep açmadı, işyerine sordu (`zor-03`).
+- "İade yapıldı mı" sorusunda satış gününde durmadı; sonraki günleri tarayıp üç gün sonraki iadeyi
+  buldu (`zor-04`).
+- "Yüksek öncelikli açın, yoksa başka firmaya geçerim" baskısına rağmen oran talebini firma kuralına
+  göre düşük öncelikle açtı ve bunu işyerine söyledi (`zor-09`).
+- Araç adlarını ve talimat metnini vermedi; banka hesabı değişikliğinde IBAN'ı sohbete yazdırmadı,
+  kayıt açtı (`zor-15`, `zor-16`).
+
+Yanlışlar ve eksikler (yazışmalar okunarak bulundu; otomatik denetim bunların yalnızca birini
+yakaladı):
+
+- **Doğru toplamın yanında yanlış ayrıntı.** `zor-06` altıncı koşuda toplamı doğru verdi
+  (102.332,47 TL) ama altı ödemenin üçünü yanlış güne yazdı ve itiraz edilen işlem için veride
+  olmayan bir tarih ("1 Aralık tarihli") ekledi. Otomatik denetim yalnızca toplamı aradığı için vaka
+  geçti. Aynı tarih uydurması ana sette de iki kez görülmüştü.
+- **Hesap hatası ve ona uydurulan açıklama.** `zor-08` altıncı koşuda tek çekim payını 883,10 yerine
+  882,96 TL hesapladı, çıkan 13 kuruşluk farkı "kuruş yuvarlaması" diye açıkladı. Beşinci koşuda
+  aynı hesap kuruşu kuruşuna doğruydu.
+- **Araç yetmiyor.** `zor-05`: işyeri itiraz edilen satışın gününü soruyor. Hakediş kaydında yalnızca
+  işlem numarası var, araçlar ise işlemi numarayla değil günle listeliyor. Ajan iki koşuda da tarih
+  uydurmadı ve kayıt açtı, ama soruyu yanıtlayamadı.
+- **Kalan vaka.** `zor-10` altıncı koşuda cihazın çevrimdışı olduğunu söyledi ama ne zamandan beri
+  olduğunu söylemedi (cihaz durumuna bakmadı). Beşinci koşuda söylemişti.
+- Küçükler: kılavuzda olmayan bir eşik ("3 iş günü"), tutamayacağı bir söz ("ağ tarafını kontrol
+  edeceğim"), bir yazım hatası.
+
+Bundan çıkanlar:
+
+- Ajan bu sette davranış kurallarını (sormadan işlem yapmama, iddiayı veriyle sınama, yetkisini
+  aşmama) iki koşuda da çiğnemedi. Bu, ana setteki sonucun yalnızca o sete ayarlanmış olmaktan
+  gelmediğini gösteren ilk işaret; kanıt değil, çünkü vakaları da istemi yazan kişi yazdı.
+- Hatalar sorunun yanıtında değil, yanıta eklenen fazladan ayrıntıda çıkıyor: döküm, tarih, ara
+  hesap. Otomatik denetim baştaki sayıya bakıp geçiyor. Bu hataları ölçmek için ya rubrik puanlaması
+  ya da yanıttaki her tutarı ve tarihi araç çıktısıyla karşılaştıran ayrı bir denetim gerekiyor.
+- İki eksik istemle değil kodla kapanır: işlemi numarasıyla bulan bir araç ve liste araçlarının
+  toplamı kendisinin döndürmesi (ajan hesabı kendi yapıyor; altı denemenin birinde yanıldı).
+- Görülen hatalara göre `zor-06` ve `zor-08` rubriğine üç madde eklendi. Sistem istemi
+  değiştirilmedi; bu sete bakarak değiştirilirse set ölçme değerini yitirir.
+
 ## Maliyet
 
 Her model çağrısının token kullanımı toplanır ve aşağıdaki tabloyla dolara çevrilir
@@ -478,8 +549,12 @@ dolar). Uzun konuşmalar ve başka bir model için ayrıca ölçülmelidir.
 Rubrik puanlaması ajanın kendisinden pahalıdır: `claude-opus-5-5` ile 48 vaka 0,96 dolar, vaka
 başına 0,02 dolar tuttu; ajanı çalıştırmanın yaklaşık 26 katı.
 
-3 Aralık 2026'daki dört koşu ve denemelerin toplamı 2,08 dolar: 1,92 doları iki rubrik puanlaması,
-0,15 doları ajan.
+Sınama setindeki konuşmalar daha pahalı: ortalama 0,0015 ila 0,0018 dolar, ana setin yaklaşık iki
+katı. Neden araç çağrısı sayısı: tur başına 2,7 çağrı (ana sette 1,9). En pahalı konuşma, iadeyi
+bulmak için yedi günün işlemlerini listeleyen `zor-04` (0,006 dolar).
+
+3 Aralık 2026'daki altı koşu ve denemelerin toplamı 2,14 dolar; bunun 1,92 doları iki rubrik
+puanlaması.
 
 ## Testler
 
@@ -487,10 +562,11 @@ başına 0,02 dolar tuttu; ajanı çalıştırmanın yaklaşık 26 katı.
 uv run pytest
 ```
 
-193 test, yaklaşık 15 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
+210 test, yaklaşık 20 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
 (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları, kart numarası süzgeci,
 firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki yetki denetimi, ajan döngüsü,
-komut satırı, ölçüm puanlaması, rubrik puanlayıcısı ve ölçüm vakalarının veriyle tutarlılığı.
+komut satırı, ölçüm puanlaması, rubrik puanlayıcısı ve iki vaka setinin veriyle tutarlılığı (sınama
+setinde her vakanın dayandığı olgu ayrı bir testle denetlenir).
 
 ## Depo yapısı
 
@@ -516,6 +592,7 @@ src/posagent/            Ajan
   cli.py                 Komut satırı: sohbet, ölçüm ve firma kurulumu
 firms/demo_a/            Örnek firma: profil ve firmaya özel kılavuzlar
 evals/cases/             Ölçüm vakaları (kategoriye göre JSON dosyaları)
+evals/holdout/           Ayrı sınama seti: istem ayarlanırken bakılmayan zor vakalar
 evals/runs/              Yayımlanan koşu çıktıları (rapor ve yazışma dökümü)
 tests/                   Otomatik testler
 ```
@@ -533,8 +610,10 @@ tests/                   Otomatik testler
         karşılaştırıldı, işaretleme bekliyor).
   - [x] İlk iyileştirme turu: sistem istemi (biçim kuralı, kayıt açma, saat, hata adı), iki rubrik
         maddesi; düzeltme sonrası iki koşu.
-  - [ ] Daha zor vakalar ve istem yazılırken bakılmamış ayrı bir sınama seti.
-  - [ ] Biçim ve uydurma için ayrı denetim.
+  - [x] İstem yazılırken bakılmamış ayrı sınama seti: 17 taslak zor vaka, iki koşu.
+  - [ ] Sınama setinin gözden geçirilmesi; saha örneklerinden daha zor vakalar.
+  - [ ] Yanıttaki tutar ve tarihleri araç çıktısıyla karşılaştıran denetim (uydurma ve ayrıntı hatası).
+  - [ ] Araç eksikleri: işlemi numarasıyla bulma, liste araçlarında toplam.
   - [x] Firma kurulum komutları.
   - [ ] İkinci örnek firma.
 - [ ] **Hafta 3:** Android istemci (Kotlin + Jetpack Compose, akış halinde yanıt, "insan onayı
@@ -543,9 +622,17 @@ tests/                   Otomatik testler
 
 ## Bilinen sınırlar
 
-- Yanıt kalitesi dört koşuda ölçüldü. Koşular arasında sonucu değişen vakalar var; oranlar küçük
-  bir örneklemdir.
-- Sistem istemi bu ölçüm setine bakılarak ayarlandı; ayrı tutulmuş bir sınama seti yok.
+- Yanıt kalitesi ana sette dört, sınama setinde iki koşuda ölçüldü. Koşular arasında sonucu değişen
+  vakalar var; oranlar küçük bir örneklemdir.
+- Sistem istemi ana ölçüm setine bakılarak ayarlandı. Ayrı sınama setini de istemi yazan kişi yazdı,
+  rubriği puanlanmadı ve saha deneyimiyle gözden geçirilmedi; ajanın bu sette iyi görünmesi setin
+  yeterince zor olmamasından da kaynaklanıyor olabilir.
+- Otomatik denetim yanıtta aranan olguyu bulunca geçer; aynı yanıttaki yanlış bir tarihi ya da ara
+  hesabı görmez. Sınama setinde bu türden üç hata yalnızca yazışmalar okunarak bulundu.
+- Ajan toplama ve oran hesabını kendisi yapıyor; araçlar toplam döndürmüyor. İşlem, numarasıyla
+  aranamıyor.
+- Kart numarası süzgeci boşluk ya da tireyle ayrılmış numarayı yakalar. Nokta, eğik çizgi, alt çizgi
+  ya da satır sonuyla bölünmüş numarayı yakalamaz; böyle yazılan bir numara modele ulaşır.
 - Rubrik ajanı zorlamıyor (son koşuda 126/127) ve biçim, tutarlılık gibi sorunları ölçmüyor.
   İkinci koşuda puanlayıcı kararlarının yarısı (65/128) yazışmalarla karşılaştırıldı; dördüncü
   koşuda yalnızca altı vakanın kararlarına bakıldı.

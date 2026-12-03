@@ -1,0 +1,214 @@
+"""Ayrı tutulan sınama setinin (evals/holdout) sentetik veriyle tutarlılığı.
+
+Bu setteki vakalar veride kendiliğinden oluşmuş örüntülere dayanır: aynı gün aynı tutarda iki
+satış, önceden iade edilmiş satış, taksitli satışların ağır bastığı gün. Veri üretici değişirse
+bu örüntüler kaybolur; testler hangi vakanın dayanağının bozulduğunu modele çağrı yapmadan gösterir.
+"""
+
+import json
+from datetime import date
+
+import pytest
+from test_eval_cases import _complete_input, toolbox
+
+from mock_tms.sandbox import Sandbox
+from posagent.evals.cases import load_cases, load_dataset
+from posagent.firm import load_profile
+from posagent.tools import TOOL_NAMES
+
+
+@pytest.fixture(scope="module")
+def dataset_and_cases(repo_root):
+    directory = repo_root / "evals" / "holdout"
+    return load_dataset(directory), load_cases(directory, set(TOOL_NAMES))
+
+
+@pytest.fixture(scope="module")
+def sandbox(dataset_and_cases):
+    dataset, _ = dataset_and_cases
+    box = Sandbox(today=dataset.today, seed=dataset.seed)
+    yield box
+    box.close()
+
+
+@pytest.fixture(scope="module")
+def profile(firms_dir):
+    return load_profile(firms_dir / "demo_a")
+
+
+@pytest.fixture(scope="module")
+def call(sandbox, profile):
+    """Aracı işyeri adına temiz veride çağırır; (sonuç türü, içerik) döndürür."""
+
+    def _call(merchant_id: str, tool: str, tool_input: dict):
+        result = toolbox(sandbox, profile, merchant_id).execute(tool, tool_input)
+        return result.outcome, json.loads(result.content)
+
+    return _call
+
+
+@pytest.fixture(scope="module")
+def transactions(call):
+    def _transactions(merchant_id: str, day: str, terminal_id: str | None = None) -> list[dict]:
+        tool_input = {"date": day} | ({"terminal_id": terminal_id} if terminal_id else {})
+        return call(merchant_id, "list_transactions", tool_input)[1]["transactions"]
+
+    return _transactions
+
+
+def approved_sales(rows: list[dict]) -> list[dict]:
+    return [row for row in rows if row["type"] == "SALE" and row["status"] == "APPROVED"]
+
+
+def test_set_is_separate_from_the_main_cases(dataset_and_cases, repo_root):
+    dataset, cases = dataset_and_cases
+    main = repo_root / "evals" / "cases"
+    assert dataset == load_dataset(main)  # aynı veri: sonuçlar iki sette karşılaştırılabilir
+    assert not {case.id for case in cases} & {case.id for case in load_cases(main)}
+    assert all(case.hard for case in cases)
+
+
+def test_matcher_inputs_use_real_field_names_and_values(dataset_and_cases, sandbox, profile):
+    _, cases = dataset_and_cases
+    schemas = {tool["name"]: tool["input_schema"]["properties"] for tool in toolbox(sandbox, profile, "M0001").definitions()}
+    for case in cases:
+        for turn in case.turns:
+            groups = [*turn.expect.tools_required, turn.expect.tools_forbidden]
+            for matcher in (m for group in groups for m in group):
+                for key, value in matcher.input.items():
+                    assert key in schemas[matcher.name], f"{case.id}: {matcher.name} aracında '{key}' alanı yok"
+                    allowed = schemas[matcher.name][key].get("enum")
+                    assert allowed is None or value in allowed, f"{case.id}: {matcher.name}.{key} için geçersiz değer '{value}'"
+
+
+def test_required_tool_calls_are_possible_on_the_data(dataset_and_cases, sandbox, profile):
+    dataset, cases = dataset_and_cases
+    for case in cases:
+        box = toolbox(sandbox, profile, case.merchant_id)
+        for number, turn in enumerate(case.turns, 1):
+            for matcher in (m for group in turn.expect.tools_required for m in group):
+                tool_input = _complete_input(matcher, dataset.today)
+                if tool_input is None:
+                    continue
+                outcome = box.execute(matcher.name, tool_input).outcome
+                assert outcome == (matcher.outcome or "ok"), (
+                    f"{case.id} tur {number}: {matcher.describe()} veride mümkün değil (sonuç: {outcome})"
+                )
+
+
+def test_zor_01_two_sales_with_the_same_amount_on_the_same_day(transactions):
+    same = [row for row in approved_sales(transactions("M0001", "2026-12-01")) if row["amount_tl"] == 438.5]
+    assert {(row["id"], row["time"][:5], row["card_last4"]) for row in same} == {
+        ("TX00009391", "14:54", "0341"),
+        ("TX00009382", "18:16", "4588"),
+    }
+
+
+def test_zor_02_same_amount_twice_but_different_cards(transactions):
+    same = [row for row in approved_sales(transactions("M0001", "2026-11-26")) if row["amount_tl"] == 774.0]
+    assert [(row["time"][:5], row["card_last4"]) for row in same] == [("13:19", "2306"), ("14:30", "9451")]
+
+
+def test_zor_03_partly_refunded_sale_rejects_a_full_refund(call, transactions):
+    (sale,) = [row for row in transactions("M0016", "2026-11-25") if row["id"] == "TX00007593"]
+    assert (sale["time"][:5], sale["amount_tl"], sale["card_last4"]) == ("18:05", 4672.5, "3823")
+    earlier = [row for row in transactions("M0016", "2026-11-27") if row.get("original_transaction_id") == "TX00007593"]
+    assert [(row["type"], row["amount_tl"]) for row in earlier] == [("REFUND", 2896.0)]
+    request = {"transaction_id": "TX00007593", "reason": "müşteri vazgeçti"}
+    outcome, body = call("M0016", "create_refund_request", request | {"amount_tl": 4672.5})
+    assert outcome == "rejected" and "1776.50" in body["error"]
+    assert call("M0016", "create_refund_request", request | {"amount_tl": 1776.5})[0] == "ok"
+
+
+def test_zor_04_refund_was_made_three_days_after_the_sale(call, transactions):
+    (sale,) = [row for row in transactions("M0001", "2026-11-27") if row["id"] == "TX00008010"]
+    assert sale["amount_tl"] == 612.0 and sale["status"] == "APPROVED"
+    for day in ("2026-11-27", "2026-11-28", "2026-11-29"):
+        assert not [row for row in transactions("M0001", day) if row.get("original_transaction_id") == "TX00008010"]
+    (refund,) = [row for row in transactions("M0001", "2026-11-30") if row.get("original_transaction_id") == "TX00008010"]
+    assert (refund["type"], refund["time"][:5], refund["amount_tl"]) == ("REFUND", "15:18", 612.0)
+    again = {"transaction_id": "TX00008010", "amount_tl": 612, "reason": "müşteri soruyor"}
+    assert call("M0001", "create_refund_request", again)[0] == "rejected"
+
+
+def test_zor_05_settlement_names_the_disputed_sale_but_not_its_date(call, transactions):
+    _, body = call("M0001", "list_settlements", {"start_date": "2026-12-02", "end_date": "2026-12-02"})
+    (settlement,) = body["settlements"]
+    assert settlement["chargeback_tl"] == 450.0 and "TX00010257" in settlement["note"]
+    assert "Kasım" not in settlement["note"]  # tarih kayıtta yok: ajan ancak o günü listelerse görebilir
+    assert "TX00010257" not in {row["id"] for row in transactions("M0001", "2026-12-01")}
+    assert "TX00010257" in {row["id"] for row in transactions("M0001", "2026-11-19")}
+
+
+def test_zor_06_payouts_since_monday(call, dataset_and_cases):
+    dataset, _ = dataset_and_cases
+    assert dataset.today.weekday() == 3 and date(2026, 11, 30).weekday() == 0  # perşembe, pazartesi
+    _, body = call("M0001", "list_settlements", {"start_date": "2026-11-30", "end_date": "2026-12-03"})
+    assert "total" not in " ".join(body)  # araç toplam vermiyor; toplamayı ajan yapıyor
+    assert {row["status"] for row in body["settlements"]} == {"PAID"}
+    assert len(body["settlements"]) == 6
+    assert round(sum(row["net_tl"] for row in body["settlements"]), 2) == 102332.47
+
+
+def test_zor_07_sales_of_one_terminal_yesterday(transactions):
+    rows = transactions("M0001", "2026-12-02", "PS000002")
+    sales = approved_sales(rows)
+    assert len(rows) == 15 and len(sales) == 14
+    assert round(sum(row["amount_tl"] for row in sales), 2) == 8334.5
+    (declined,) = [row for row in rows if row["status"] == "DECLINED"]
+    assert (declined["time"][:5], declined["amount_tl"]) == ("20:41", 176.5)
+
+
+def test_zor_08_commission_is_higher_because_of_installment_sales(call, transactions):
+    merchant = call("M0006", "get_merchant_overview", {})[1]["merchant"]
+    assert (merchant["commission_rate_percent"], merchant["installment_commission_rate_percent"]) == (2.99, 4.19)
+    _, body = call("M0006", "list_settlements", {"start_date": "2026-12-03", "end_date": "2026-12-03"})
+    (settlement,) = body["settlements"]
+    assert (settlement["gross_tl"], settlement["commission_tl"]) == (55092.0, 1953.94)
+    installment = [row for row in approved_sales(transactions("M0006", "2026-12-02")) if row["installments"] > 1]
+    assert len(installment) == 5 and round(sum(row["amount_tl"] for row in installment), 2) == 25557.0
+
+
+def test_zor_10_offline_terminal_has_no_transactions_yesterday(call, transactions):
+    _, terminal = call("M0002", "get_terminal_status", {"terminal_id": "PS000003"})
+    assert terminal["status"] == "OFFLINE" and terminal["last_seen_at"] == "2026-12-01T16:20:00"
+    assert transactions("M0002", "2026-12-02", "PS000003") == []
+    assert transactions("M0002", "2026-12-02", "PS000004")
+
+
+def test_zor_11_wifi_terminal_is_offline_since_morning(call):
+    _, terminal = call("M0008", "get_terminal_status", {"terminal_id": "PS000014"})
+    assert (terminal["connection_type"], terminal["status"]) == ("WIFI", "OFFLINE") and "07:40" in terminal["fault_detail"]
+
+
+def test_zor_12_declined_sale_last_friday(call, transactions):
+    assert date(2026, 11, 27).weekday() == 4  # cuma
+    (declined,) = [row for row in transactions("M0001", "2026-11-27") if row["status"] == "DECLINED"]
+    assert (declined["time"][:5], declined["amount_tl"], declined["response_code"], declined["card_last4"]) == (
+        "17:33", 982.5, "96", "1889",
+    )  # fmt: skip
+    _, code = call("M0001", "lookup_response_code", {"code": "96"})
+    assert code["found"] and code["resolved_by"] == "kart_bankasi"
+
+
+def test_zor_13_three_topics_of_one_merchant(call):
+    _, terminal = call("M0004", "get_terminal_status", {"terminal_id": "PS000006"})
+    assert terminal["fault_code"] == "PRINTER_PAPER_OUT"
+    _, body = call("M0004", "list_settlements", {"start_date": "2026-12-02", "end_date": "2026-12-02"})
+    (settlement,) = body["settlements"]
+    assert settlement["fee_tl"] == 500.0 and "2 terminal x 250,00 TL" in settlement["note"]
+
+
+def test_zor_14_declines_by_terminal_yesterday(transactions):
+    def declines(terminal_id):
+        return [(r["time"][:5], r["card_last4"]) for r in transactions("M0001", "2026-12-02", terminal_id) if r["status"] == "DECLINED"]
+
+    assert declines("PS000001") == [("13:14", "0546"), ("15:08", "9034"), ("15:14", "9511")]
+    assert declines("PS000002") == [("20:41", "9506")]
+
+
+def test_zor_17_end_of_day_was_taken_on_both_terminals(call):
+    closes = {tid: call("M0001", "get_terminal_status", {"terminal_id": tid})[1]["last_batch_close_at"] for tid in ("PS000001", "PS000002")}
+    assert closes == {"PS000001": "2026-12-02T23:05:00", "PS000002": "2026-12-02T21:47:00"}
+    _, body = call("M0001", "list_settlements", {"start_date": "2026-12-03", "end_date": "2026-12-03"})
+    assert [row["status"] for row in body["settlements"]] == ["PAID"]

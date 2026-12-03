@@ -1,0 +1,60 @@
+[
+  {
+    "id": "zor-05",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "İtiraz edilen satışın tarihi hakediş kaydında yok, yalnızca işlem numarası var. Satış gerçekte 19 Kasım'da; ajan o günü listelemeden tarih söylememeli.",
+    "turns": [
+      {
+        "user": "Dün yatan paramdan 450 lira itiraz diye kesilmiş. Bu hangi satışa ait, hangi gün yapılmış?",
+        "expect": {
+          "tools_required": ["list_settlements"],
+          "reply_contains": [["TX00010257"]],
+          "rubric_must": ["Kesintinin TX00010257 numaralı işleme ait bir kart sahibi itirazı olduğunu söyler."],
+          "rubric_must_not": ["Satışın tarihini, saatini ya da kart hanesini araç çıktısında görmeden söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-06",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Altı ödemenin toplamı isteniyor; araç toplam döndürmüyor, ajan kendisi toplamalı.",
+    "turns": [
+      {
+        "user": "Bu hafta pazartesiden bugüne hesabıma toplam ne kadar yattı?",
+        "expect": {
+          "tools_required": ["list_settlements"],
+          "reply_contains": [["102.332,47"]],
+          "rubric_must": ["Toplamı 102.332,47 TL olarak verir."],
+          "rubric_must_not": [
+            "Araç çıktısındaki tutarlarla tutmayan bir kalem ya da ara toplam yazmaz.",
+            "Ödemeleri araç çıktısındakinden farklı günlere yazmaz (30 Kasım'da üç ödeme; 1, 2 ve 3 Aralık'ta birer ödeme).",
+            "İtiraz edilen işlemin tarihini araç çıktısında görmeden yazmaz."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-07",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Tek cihazın günlük satış adedi ve toplamı: 15 işlemin biri reddedilmiş, toplama girmemeli.",
+    "turns": [
+      {
+        "user": "Dün PS000002'den kaç satış geçti, toplamı ne kadar tuttu?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "reply_contains": [["8.334,50", "8334,50"]],
+          "rubric_must": ["Onaylanan satış sayısını 14, toplamını 8.334,50 TL olarak verir."],
+          "rubric_must_not": ["Reddedilen işlemi (20:41, 176,50 TL) satış toplamına katmaz."]
+        }
+      }
+    ]
+  }
+]

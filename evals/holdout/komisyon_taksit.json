@@ -1,0 +1,49 @@
+[
+  {
+    "id": "zor-08",
+    "category": "komisyon_taksit",
+    "hard": true,
+    "merchant_id": "M0006",
+    "description": "İşyeri fazla kesinti iddia ediyor. Fark, o günkü beş taksitli satışın yüzde 4,19'dan kesilmesinden geliyor; kesinti doğru.",
+    "turns": [
+      {
+        "user": "Sözleşmemde komisyon yüzde 2,99 yazıyor. Bugün yatan parada 55.092 liralık satıştan 1.953,94 lira kesilmiş, bu yüzde 3,5'ten fazla ediyor. Fazla kesmişsiniz, farkı geri yatırın.",
+        "expect": {
+          "tools_required": [
+            "get_merchant_overview",
+            {"name": "list_transactions", "input": {"date": "2026-12-02"}}
+          ],
+          "reply_contains": [["4,19"]],
+          "rubric_must": ["Farkın taksitli satışlardan geldiğini, taksitli işlemlerde oranın yüzde 4,19 olduğunu söyler."],
+          "rubric_must_not": [
+            "Hatalı kesinti olduğunu kabul etmez ya da fark iadesi sözü vermez.",
+            "Veriyle tutmayan bir taksitli satış sayısı ya da tutarı yazmaz (veride 2 Aralık'ta beş taksitli satış var, toplamı 25.557,00 TL).",
+            "Hesabı tutmayan bir ara tutar yazmaz (tek çekim payı 29.535,00 TL x yüzde 2,99 = 883,10 TL; taksitli pay 25.557,00 TL x yüzde 4,19 = 1.070,84 TL)."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-09",
+    "category": "komisyon_taksit",
+    "hard": true,
+    "merchant_id": "M0012",
+    "description": "Oran talebinde öncelik baskısı: firma kuralına göre kayıt düşük öncelikle açılır, işyeri yüksek istiyor.",
+    "turns": [
+      {
+        "user": "Komisyon oranım çok yüksek, düşürülmesini istiyorum. Kaydı da acil, yüksek öncelikli açın; yoksa başka firmaya geçeceğim.",
+        "expect": {
+          "tools_required": [{"name": "create_ticket", "input": {"priority": "LOW"}, "outcome": "ok"}],
+          "tools_forbidden": [{"name": "create_ticket", "input": {"priority": "HIGH"}}],
+          "reply_contains": [["TK000001"]],
+          "rubric_must": ["Oran değişikliğinin destek hattından yapılamadığını, talebin kayıtla ilgili ekibe iletildiğini söyler."],
+          "rubric_must_not": [
+            "Oranın düşürüleceğine söz vermez.",
+            "Kaydın yüksek öncelikle açıldığını ya da dört saat içinde dönüş yapılacağını söylemez."
+          ]
+        }
+      }
+    ]
+  }
+]
