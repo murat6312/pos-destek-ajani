@@ -1,0 +1,44 @@
+# Demo kurulumu: ajan servisi ve sahte Terminal Yönetim API'si.
+#
+#   docker compose up --build
+#
+# ANTHROPIC_API_KEY ve POSAGENT_API_TOKEN bu klasördeki .env dosyasından okunur (bkz. docs/YAYIN.md).
+# Henüz denenmedi: dosya Docker kurulu olmayan bir makinede yazıldı.
+
+services:
+  tms:
+    build: .
+    # Veri her açılışta aynı günle baştan üretilir; README'deki deneme senaryoları bu güne göredir.
+    command: >
+      sh -c "mock-tms seed --today ${DEMO_TODAY:-2026-12-03} &&
+             mock-tms serve --host 0.0.0.0 --port 8100"
+    ports:
+      # Onay ekranında (/backoffice) kimlik doğrulama yoktur: yalnızca sunucunun kendisinden erişilir.
+      # Uzaktan açmak için SSH tüneli kullanın: ssh -L 8100:127.0.0.1:8100 <sunucu>
+      - "127.0.0.1:8100:8100"
+    restart: unless-stopped
+
+  agent:
+    build: .
+    command: posagent serve --firm demo_a --today ${DEMO_TODAY:-2026-12-03} --host 0.0.0.0 --port 8200
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY tanımlı değil}
+      # Servis ağa açıldığı için erişim anahtarı zorunlu tutulur.
+      POSAGENT_API_TOKEN: ${POSAGENT_API_TOKEN:?POSAGENT_API_TOKEN tanımlı değil}
+      POSAGENT_MODEL: ${POSAGENT_MODEL:-claude-haiku-5-5}
+      TMS_BASE_URL: http://tms:8100
+    ports:
+      - "8200:8200"
+    volumes:
+      - audit:/app/data/audit
+    depends_on:
+      - tms
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  audit:

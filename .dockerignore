@@ -1,0 +1,17 @@
+# Gizli anahtar imaja girmez; çalışırken ortam değişkeni olarak verilir.
+.env
+.env.*
+!.env.example
+
+.git
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+data
+tests
+evals
+docs
+android
+firms/_private
+MARKET-RESEARCH.md
