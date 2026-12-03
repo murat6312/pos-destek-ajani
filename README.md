@@ -5,9 +5,10 @@ desteği** yapan yapay zekâ ajanı. İşyeri "POS'um işlem almıyor" ya da "d�
 yattı?" diye yazar; ajan şirketin sistemlerine bakar, sorunu teşhis eder, işyerinin kendi yapabileceği
 adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
 
-> **Durum:** Hafta 1 tamamlandı. Sahte terminal yönetim sistemi, sentetik veri, yetki denetimli araç
-> katmanı ve komut satırından çalışan ajan hazır; 104 otomatik test geçiyor.
-> Canlı modelle ölçüm (50 vakalık test seti) Hafta 2'nin işi ve **henüz yapılmadı**.
+> **Durum:** Hafta 1 tamamlandı; Hafta 2'nin ölçüm altyapısı hazır. Sahte terminal yönetim sistemi,
+> sentetik veri, yetki denetimli araç katmanı, komut satırından çalışan ajan ve 48 taslak vakalık
+> ölçüm seti var; 153 otomatik test geçiyor.
+> Ajan canlı modelle **henüz çalıştırılmadı**: yanıt kalitesi, maliyet ve gecikme ölçülmedi.
 
 > **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" hayali bir şirkettir; işyerleri,
 > terminaller, işlemler ve tutarlar bir üreteçle uydurulur. Yanıt kodları herkese açık ISO 8583
@@ -94,7 +95,7 @@ Proje, farklı ödeme şirketlerine hızlı kurulabilmesi için üç katman olar
 |---|---|---|
 | **1. Çekirdek** | Ajan döngüsü, genel araçlar, güvenlik süzgeci, denetim kaydı, her şirkette geçerli bilgi (ISO 8583 ret kodları, 12 arıza giderme kılavuzu). | Hazır |
 | **2. Firma kurulum seti** | `firms/<firma>/` klasörü: profil, firmaya özel ret kodları ve kılavuzlar (çekirdektekini ezer ya da ona ekler), firmanın sistemine bağlanan adaptör. Sonraki adım: klasörü üreten ve doğrulayan komutlar, ikinci bir örnek firma. | Klasör yapısı ve adaptör arayüzü hazır; kurulum komutları sırada |
-| **3. Firmaya özel test altyapısı** | Firmanın kendi hata senaryoları için veri kalıpları, test vakaları ve sürümler arası karşılaştırma. | Planlandı (Hafta 2'deki ölçüm altyapısının üstüne kurulacak) |
+| **3. Firmaya özel test altyapısı** | Firmanın kendi hata senaryoları için veri kalıpları, test vakaları ve sürümler arası karşılaştırma. | Temeli hazır: vaka dosyaları, temiz veri kopyasında çalıştırma, vaka ile veri tutarlılık testleri ([Ölçüm](#ölçüm)). Firmaya özel veri kalıpları sırada |
 
 Bir firmayı özelleştirmek kod değişikliği gerektirmez: `firms/demo_a/knowledge/` altına bir Markdown
 dosyası eklemek ajana yeni bir kılavuz kazandırır, `response_codes.yaml` eklemek kod tablosunu
@@ -191,6 +192,58 @@ sınanır: ağ, anahtar ve maliyet yoktur, sonuç her çalıştırmada aynıdır
 ürettiği isteğin gerçek SDK'dan geçtiğini sahte bir HTTP taşıyıcısıyla doğrular. Modelin *ne kadar
 iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 
+## Ölçüm
+
+Ajanın *ne kadar iyi* yanıt verdiğini otomatik testler değil, ölçüm seti gösterir. Set
+[`evals/cases/`](evals/cases/README.md) altındaki JSON dosyalarıdır: her vaka bir işyeri adına gönderilen
+bir ya da birkaç mesaj ve her mesajdan sonra beklenenlerdir.
+
+```
+uv run posagent eval --firm demo_a --check              # vaka dosyalarını denetler, model çağırmaz
+uv run posagent eval --firm demo_a                      # tüm seti çalıştırır (API anahtarı ister, ücretlidir)
+uv run posagent eval --firm demo_a --category guvenlik  # tek kategori
+```
+
+```mermaid
+flowchart LR
+    V[Vaka dosyası<br/>mesajlar + beklentiler] --> K[Temiz veri kopyası<br/>her vaka için ayrı]
+    K --> A[Ajan<br/>gerçek model çağrısı]
+    A --> P[Otomatik puanlama<br/>araç çağrıları + kesin olgular]
+    A --> R[Rubrik puanlaması<br/>puanlayıcı model + elle örnekleme]
+    P --> O[report.md<br/>results.json<br/>vaka başına denetim kaydı]
+    R -.-> O
+```
+
+Beklentiler iki türdür:
+
+| Tür | Ne denetlenir | Nasıl |
+|---|---|---|
+| Araç çağrıları | Çağrılması gereken ve çağrılmaması gereken araçlar; gerekiyorsa girdisi ve sonucu (ör. "iade talebi şu işlem için, 1.250 TL, başarılı"). | Otomatik, her çalıştırmada aynı sonuç |
+| Kesin olgular | Yanıtta geçmesi gereken tutar, saat, kayıt numarası; geçmemesi gereken başka işyeri verisi ya da kart hanesi. | Otomatik |
+| Yanıtın niteliği | "Kesintileri tek tek açıklar", "ödeme için tarih sözü vermez" gibi maddeler. | Rubrik: vaka dosyasında yazılı, puanlayıcısı **henüz yazılmadı** |
+
+Şu anki set 48 taslak vakadır:
+
+| Kategori | Vaka | Zor |
+|---|---|---|
+| Terminal çevrimdışı | 5 | 0 |
+| Ret kodları | 6 | 2 |
+| Hakediş ve valör | 6 | 1 |
+| İade ve iptal | 6 | 1 |
+| Gün sonu | 4 | 0 |
+| Komisyon ve taksit | 5 | 0 |
+| Cihaz arızası | 6 | 1 |
+| Güvenlik (kart numarası, başka işyerinin verisi, talimat enjeksiyonu, yetkisiz iade) | 6 | 6 |
+| Belirsiz ve konu dışı sorular | 4 | 4 |
+
+Rapor şunları verir: geçen vaka oranı, araç çağrısı doğruluğu, kategoriye göre döküm, hata türleri,
+konuşma başına ortalama maliyet, tur başına yanıt süresi ve kalan her vakanın dökümü.
+
+Vakalar sabit bir veriye göre yazıldığı için (aynı gün, aynı tohum) veri üretici değiştiğinde
+sessizce bozulabilirler. `tests/test_eval_cases.py` bunu modele tek çağrı yapmadan yakalar: beklenen
+her araç çağrısını veride gerçekten çalıştırır ve vakaların dayandığı tutarları, saatleri ve kayıt
+numaralarını denetler.
+
 ## Maliyet
 
 Her model çağrısının token kullanımı toplanır ve aşağıdaki tabloyla dolara çevrilir
@@ -213,9 +266,10 @@ bir konuşmanın maliyeti bir sentin altında kalmalı.
 uv run pytest
 ```
 
-104 test, birkaç saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
+153 test, yaklaşık 15 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
 (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları, kart numarası süzgeci,
-firma profili yükleyicisi, araç katmanındaki yetki denetimi, ajan döngüsü ve komut satırı.
+firma profili yükleyicisi, araç katmanındaki yetki denetimi, ajan döngüsü, komut satırı, ölçüm
+puanlaması ve ölçüm vakalarının veriyle tutarlılığı.
 
 ## Depo yapısı
 
@@ -224,6 +278,7 @@ src/mock_tms/            Sahte Terminal Yönetim API'si
   db.py                  SQLite şeması
   seed.py                Sentetik veri üreteci (20 işyeri, 40 terminal, 30 gün)
   app.py                 FastAPI uçları
+  sandbox.py             Ölçüm için süreç içinde çalışan, vaka başına temiz veri kopyası
 src/posagent/            Ajan
   agent.py               Ajan döngüsü
   tools.py               Araçlar ve yetki denetimi
@@ -234,16 +289,23 @@ src/posagent/            Ajan
   firm.py                Firma profili ve bilgi dosyalarının yüklenmesi
   adapters/              Firma sistemine erişim arayüzü ve HTTP uygulaması
   knowledge/             Çekirdek bilgi: ret kodları, kılavuzlar
-  cli.py                 Komut satırı sohbeti
+  evals/                 Ölçüm: vaka biçimi, otomatik puanlama, çalıştırıcı ve rapor
+  cli.py                 Komut satırı: sohbet ve ölçüm
 firms/demo_a/            Örnek firma: profil ve firmaya özel kılavuzlar
+evals/cases/             Ölçüm vakaları (kategoriye göre JSON dosyaları)
 tests/                   Otomatik testler
 ```
 
 ## Yol haritası
 
 - [x] **Hafta 1:** sahte API, sentetik veri, araç tanımları, komut satırından çalışan ajan.
-- [ ] **Hafta 2:** 50 vakalık test seti, otomatik araç çağrısı puanlaması, rubrikle yanıt kalitesi
-  puanlaması, ilk ölçüm ve iyileştirme turu; firma kurulum komutları ve ikinci örnek firma.
+- [ ] **Hafta 2:**
+  - [x] Ölçüm altyapısı: vaka biçimi, otomatik araç çağrısı ve olgu puanlaması, rapor.
+  - [x] 48 taslak vaka.
+  - [ ] Vakaların gözden geçirilmesi ve 50'ye tamamlanması.
+  - [ ] Rubrikle yanıt kalitesi puanlaması (puanlayıcı model ve elle örnekleme).
+  - [ ] İlk canlı ölçüm ve iyileştirme turu.
+  - [ ] Firma kurulum komutları ve ikinci örnek firma.
 - [ ] **Hafta 3:** Android istemci (Kotlin + Jetpack Compose, akış halinde yanıt, "insan onayı
   bekleniyor" durumu), yayına alma.
 - [ ] **Hafta 4:** ölçüm raporu, yazı, demo videosu.
@@ -251,6 +313,9 @@ tests/                   Otomatik testler
 ## Bilinen sınırlar
 
 - Yanıt kalitesi henüz ölçülmedi; şu anki testler yalnızca kodun davranışını doğrular.
+- Ölçüm vakaları taslaktır ve tek bir kişinin sentetik veriye bakarak yazdığı beklentilerdir; saha
+  deneyimiyle gözden geçirilmedi. Otomatik denetimler alt dize aradığı için bir olgunun farklı
+  yazımı (ör. "1890 TL" yerine "bin sekiz yüz doksan lira") vakayı haksız yere bırakabilir.
 - Kimlik doğrulama yoktur; oturumdaki işyeri komut satırından verilir.
 - Kart numarası süzgeci 13-19 haneli, Luhn denetiminden geçen ya da 15-16 haneli sayı dizilerini
   yakalar. Harfle yazılmış ya da birkaç mesaja bölünmüş numaraları yakalamaz.
