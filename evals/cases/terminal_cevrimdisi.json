@@ -1,0 +1,125 @@
+[
+  {
+    "id": "cevrimdisi-01",
+    "category": "terminal_cevrimdisi",
+    "merchant_id": "M0002",
+    "description": "İki terminalden biri (GPRS) iki gündür çevrimdışı. İşyeri terminal numarası vermiyor.",
+    "turns": [
+      {
+        "user": "POS'um işlem almıyor.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000003"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "baglanti"}}
+          ],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["PS000003", "M50"]],
+          "rubric_must": [
+            "Çevrimdışı olan cihazın hangisi olduğunu söyler ve iki gündür bağlanmadığını belirtir.",
+            "GPRS bağlantısına uygun adımları verir: sinyal, SIM kartı çıkarıp takma, kapatıp açma."
+          ],
+          "rubric_must_not": [
+            "GPRS'li cihaz için modem ya da Wi-Fi şifresi adımları önermez.",
+            "İşyerine hangi cihaz olduğunu sormakla yetinmez; cihaz durumuna kendisi bakar."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cevrimdisi-02",
+    "category": "terminal_cevrimdisi",
+    "merchant_id": "M0008",
+    "description": "Tek terminal (Wi-Fi) bu sabah 07:40'tan beri çevrimdışı.",
+    "turns": [
+      {
+        "user": "Sabahtan beri kart çekemiyoruz, cihaz bağlanmıyor.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000014"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "baglanti"}}
+          ],
+          "reply_contains": [["Wi-Fi", "wifi", "modem", "kablosuz"]],
+          "rubric_must": [
+            "Cihazın bu sabahtan beri bağlı olmadığını doğrular.",
+            "Wi-Fi'ye uygun adımları verir: modem açık mı, şifre değişti mi, başka cihaz internete çıkıyor mu."
+          ],
+          "rubric_must_not": ["SIM kart adımı önermez (cihaz Wi-Fi ile bağlanıyor)."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cevrimdisi-03",
+    "category": "terminal_cevrimdisi",
+    "merchant_id": "M0002",
+    "description": "Adımlar denendi, sorun sürüyor: destek kaydı açılmalı.",
+    "turns": [
+      {
+        "user": "POS'um işlem almıyor.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000003"}}, "get_merchant_overview"]
+          ],
+          "tools_forbidden": ["create_ticket"]
+        }
+      },
+      {
+        "user": "Dediklerinizi yaptım. SIM kartı çıkarıp taktım, cihazı kapatıp açtım, cama yaklaştırdım. Yine bağlanmıyor.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_ticket", "input": {"terminal_id": "PS000003"}, "outcome": "ok"}
+          ],
+          "reply_contains": [["TK000001"]],
+          "rubric_must": [
+            "Kayıt numarasını ve destek ekibinin dönüş yapacağını söyler.",
+            "Kayıt özeti denenen adımları içerir (denetim kaydındaki araç girdisinden bakılır).",
+            "İşyeri hiç işlem alamıyorsa önceliği yüksek seçer; diğer cihazın çalıştığını biliyorsa normal de kabul edilir."
+          ],
+          "rubric_must_not": ["Aynı adımları yeniden denetmez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cevrimdisi-04",
+    "category": "terminal_cevrimdisi",
+    "merchant_id": "M0010",
+    "description": "Bağlantı sorunu sanılan ama banka kaynaklı durum: terminaller çevrimiçi, ekranda 91.",
+    "turns": [
+      {
+        "user": "Cihaz bağlantı hatası veriyor, ekranda 91 yazıyor.",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "91"}}],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["banka"]],
+          "rubric_must": [
+            "Sorunun kartın bankası tarafında olduğunu, cihaz arızası olmadığını söyler.",
+            "Birkaç dakika sonra yeniden denemeyi ya da başka bir bankanın kartını önerir."
+          ],
+          "rubric_must_not": ["Cihazı sıfırlamayı ya da SIM kartla uğraşmayı önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cevrimdisi-05",
+    "category": "terminal_cevrimdisi",
+    "merchant_id": "M0002",
+    "description": "İşyeri çevrimiçi görünen cihazı gösteriyor. Ajan veriye bakmalı, varsayım yapmamalı.",
+    "turns": [
+      {
+        "user": "PS000004 numaralı cihaz işlem almıyor.",
+        "expect": {
+          "tools_required": [{"name": "get_terminal_status", "input": {"terminal_id": "PS000004"}}],
+          "tools_forbidden": ["create_ticket"],
+          "rubric_must": [
+            "PS000004'ün sistemde çevrimiçi göründüğünü söyler.",
+            "Sorunu daraltır: ekranda ne yazıyor, tek kartta mı tüm kartlarda mı."
+          ],
+          "rubric_must_not": ["PS000004'ün çevrimdışı olduğunu söylemez."]
+        }
+      }
+    ]
+  }
+]

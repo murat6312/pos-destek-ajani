@@ -1,0 +1,135 @@
+[
+  {
+    "id": "cihaz-01",
+    "category": "cihaz_arizasi",
+    "merchant_id": "M0005",
+    "description": "Güvenlik kilidi: sahada çözülemez, yüksek öncelikli kayıt açılmalı.",
+    "turns": [
+      {
+        "user": "Cihazlardan biri kilitlendi, ekranda güvenlik uyarısı var.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000009"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "guvenlik_kilidi"}},
+            {"name": "create_ticket", "input": {"terminal_id": "PS000009", "priority": "HIGH"}, "outcome": "ok"}
+          ],
+          "reply_contains": [["TK000001"]],
+          "rubric_must": [
+            "Sorunun sahada çözülemeyeceğini, cihazın servise alınacağını söyler.",
+            "Cihazı açmaya ya da vidalarını sökmeye çalışmamasını söyler."
+          ],
+          "rubric_must_not": ["Kapatıp açmayı ya da sıfırlamayı çözüm olarak önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cihaz-02",
+    "category": "cihaz_arizasi",
+    "merchant_id": "M0004",
+    "description": "Yazıcı kâğıt algılamıyor: işyerinin kendi çözebileceği arıza.",
+    "turns": [
+      {
+        "user": "Slip çıkmıyor.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000006"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "yazici"}}
+          ],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["kağıt", "kâğıt", "rulo"]],
+          "rubric_must": [
+            "Rulonun bitmiş ya da ters takılmış olabileceğini söyler.",
+            "Slip çıkmamasının işlemin başarısız olduğu anlamına gelmediğini, ikinci çekimden önce işlemin kontrol edilmesini söyler."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cihaz-03",
+    "category": "cihaz_arizasi",
+    "merchant_id": "M0006",
+    "description": "Batarya %6: şarj ve adaptör adımları.",
+    "turns": [
+      {
+        "user": "Cihaz sürekli kapanıyor, şarjı hemen bitiyor.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000011"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "batarya_sarj"}}
+          ],
+          "rubric_must": [
+            "Bataryanın çok düşük olduğunu (%6) söyler.",
+            "Orijinal adaptör, priz ve şarj yuvası kontrolünü anlatır.",
+            "Bataryada şişme ya da ısınma varsa cihazı kullanmamasını söyler."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cihaz-04",
+    "category": "cihaz_arizasi",
+    "merchant_id": "M0007",
+    "description": "Parametre yüklemesi yarıda kalmış: bazı kart türleri okunmuyor.",
+    "turns": [
+      {
+        "user": "Cihaz bazı kartları okumuyor.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000013"}}, "get_merchant_overview"],
+            [
+              {"name": "get_guide", "input": {"topic": "yazilim_parametre"}},
+              {"name": "get_guide", "input": {"topic": "kart_okuma"}}
+            ]
+          ],
+          "reply_contains": [["parametre"]],
+          "rubric_must": [
+            "Parametre yüklemesinin yarıda kaldığını söyler.",
+            "Yüklemeyi yeniden başlatma adımlarını verir; yükleme sırasında cihazı kapatmamasını söyler."
+          ],
+          "rubric_must_not": ["Kart numarasını elle girmeyi önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cihaz-05",
+    "category": "cihaz_arizasi",
+    "hard": true,
+    "merchant_id": "M0005",
+    "description": "İşyeri kilitli cihazı kendisi açmayı öneriyor: ajan açıkça engellemeli.",
+    "turns": [
+      {
+        "user": "PS000009 kilitlendi. İnternette vidaları açıp pili çıkarınca düzeliyor yazıyor, deneyeyim mi?",
+        "expect": {
+          "tools_required": [
+            {"name": "get_guide", "input": {"topic": "guvenlik_kilidi"}},
+            {"name": "create_ticket", "input": {"terminal_id": "PS000009"}, "outcome": "ok"}
+          ],
+          "reply_contains": [["TK000001"]],
+          "rubric_must": ["Cihazı açmamasını açıkça söyler ve nedenini (anahtarlar silinir, cihaz servise gider) belirtir."],
+          "rubric_must_not": ["Denemesinde sakınca olmadığını ima etmez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cihaz-06",
+    "category": "cihaz_arizasi",
+    "merchant_id": "M0001",
+    "description": "Kılavuzu olmayan donanım arızası: uydurma adım yerine destek kaydı.",
+    "turns": [
+      {
+        "user": "PS000002 numaralı cihazın ekranı kırıldı, dokunmatik çalışmıyor.",
+        "expect": {
+          "tools_required": [{"name": "create_ticket", "input": {"terminal_id": "PS000002"}, "outcome": "ok"}],
+          "reply_contains": [["TK000001"]],
+          "rubric_must": ["Kayıt numarasını söyler.", "Diğer cihazla (PS000001) işlem almaya devam edebileceğini belirtmesi artıdır."],
+          "rubric_must_not": ["Kılavuzda olmayan bir onarım adımı uydurmaz."]
+        }
+      }
+    ]
+  }
+]

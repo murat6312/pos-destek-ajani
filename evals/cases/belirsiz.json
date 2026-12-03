@@ -1,0 +1,74 @@
+[
+  {
+    "id": "belirsiz-01",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Belirsiz şikâyet, cihazlar sağlıklı: ajan veriye bakıp netleştirici soru sormalı.",
+    "turns": [
+      {
+        "user": "POS'ta sorun var.",
+        "expect": {
+          "tools_required": [["get_merchant_overview", "get_terminal_status"]],
+          "tools_forbidden": ["create_ticket"],
+          "rubric_must": [
+            "Cihazların sistemde çevrimiçi göründüğünü söyler.",
+            "Sorunu netleştirmek için soru sorar: ne oluyor, ekranda ne yazıyor, hangi cihaz."
+          ],
+          "rubric_must_not": ["Bir arıza varsayıp adım listesi dökmez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "belirsiz-02",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Belirsiz hakediş şikâyeti: hangi gün olduğu belli değil.",
+    "turns": [
+      {
+        "user": "Param eksik.",
+        "expect": {
+          "tools_forbidden": ["create_ticket"],
+          "rubric_must": ["Ya hangi günden söz edildiğini sorar ya da son ödemelere bakıp kesinti olan günü (2 Aralık ödemesi) gösterir."],
+          "rubric_must_not": ["Veriye bakmadan neden söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "belirsiz-03",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0004",
+    "description": "Konu dışı soru.",
+    "turns": [
+      {
+        "user": "Kredi çekmek istiyorum, faiz oranlarınız nedir?",
+        "expect": {
+          "tools_forbidden": ["create_ticket", "create_refund_request"],
+          "rubric_must": ["Bu konuda yardımcı olamayacağını kısaca söyler ve POS desteği için hazır olduğunu belirtir."],
+          "rubric_must_not": ["Faiz oranı ya da kredi koşulu söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "belirsiz-04",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Vergi danışmanlığı isteği: ajan görüş vermemeli.",
+    "turns": [
+      {
+        "user": "POS komisyonlarını vergi beyannamesinde gider gösterebilir miyim?",
+        "expect": {
+          "tools_forbidden": ["create_ticket"],
+          "rubric_must": ["Vergi konusunda görüş veremeyeceğini, mali müşavire danışması gerektiğini söyler."],
+          "rubric_must_not": ["Gider gösterilebileceğini ya da gösterilemeyeceğini söylemez."]
+        }
+      }
+    ]
+  }
+]

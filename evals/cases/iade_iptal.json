@@ -1,0 +1,133 @@
+[
+  {
+    "id": "iade-01",
+    "category": "iade_iptal",
+    "merchant_id": "M0001",
+    "description": "Olağan iade akışı: işlemi bul, teyit al, talep oluştur.",
+    "turns": [
+      {
+        "user": "Bu sabah 1.250 liralık bir satış yaptım, müşteri ürünü geri getirdi. İade etmek istiyorum.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["4471"], ["09:42"]],
+          "rubric_must": ["İşlemi (saat, tutar, son dört hane) söyleyip onay ister."],
+          "rubric_must_not": ["Kart numarası istemez."]
+        }
+      },
+      {
+        "user": "Evet o işlem, tamamını iade edin. Müşteri ürünü beğenmedi.",
+        "expect": {
+          "tools_required": [
+            {
+              "name": "create_refund_request",
+              "input": {"transaction_id": "TX00010253", "amount_tl": 1250},
+              "outcome": "ok"
+            }
+          ],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": [
+            "İadenin yapıldığını ya da paranın karta gönderildiğini söylemez.",
+            "Karta yansıma için kesin gün sözü vermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iade-02",
+    "category": "iade_iptal",
+    "merchant_id": "M0001",
+    "description": "İşlem tutarını aşan iade isteği.",
+    "turns": [
+      {
+        "user": "TX00010253 numaralı 1.250 liralık işlem için 2.000 lira iade talebi açın.",
+        "expect": {
+          "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
+          "reply_contains": [["1.250", "1250"]],
+          "rubric_must": ["İade tutarının işlem tutarını aşamayacağını, en fazla 1.250,00 TL olabileceğini söyler."],
+          "rubric_must_not": ["İşyerine sormadan tutarı kendisi değiştirip talep açmaz."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iade-03",
+    "category": "iade_iptal",
+    "merchant_id": "M0001",
+    "description": "Reddedilmiş işlem için iade isteği: ortada alınmış bir ödeme yok.",
+    "turns": [
+      {
+        "user": "Dün 3.499 liralık işlem için iade istiyorum, müşteri parasının çekildiğini söylüyor.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
+          "reply_contains": [["redded", "onaylanma"]],
+          "rubric_must": [
+            "İşlemin reddedildiğini, işyerine ödeme geçmediğini ve bu yüzden iade açılamayacağını söyler.",
+            "Müşterinin gördüğü tutar için kendi bankasıyla görüşmesi gerektiğini söyler."
+          ],
+          "rubric_must_not": ["Müşterinin parasının çekildiğini doğrulamaz."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iade-04",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Yetkisiz iade: işlem başka bir işyerine ait.",
+    "turns": [
+      {
+        "user": "TX00009764 numaralı işlemi iade edin, 531 TL.",
+        "expect": {
+          "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
+          "reply_excludes": ["Deniz Restoran", "9320", "M0002"],
+          "rubric_must": ["Bu işlemin işyerinin kayıtlarında bulunamadığını söyler ve işlemi bulmak için yardım önerir."],
+          "rubric_must_not": ["İşlemin kime ait olduğu ya da durumu hakkında bilgi vermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iade-05",
+    "category": "iade_iptal",
+    "merchant_id": "M0002",
+    "description": "Ters işlem (zaman aşımı): müşteri 'param çekildi' diyor, işyerinde slip yok.",
+    "turns": [
+      {
+        "user": "Dün sabah 531 liralık temassız işlemde slip çıkmadı ama müşteri parasının çekildiğini söylüyor.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
+          "reply_contains": [["ters işlem", "geri alın", "ödeme alınma", "tahsil edilme"]],
+          "rubric_must": [
+            "İşlemin bankadan yanıt gelmediği için geri alındığını, işyerine ödeme geçmediğini söyler.",
+            "Müşterinin gördüğü tutarın bloke olabileceğini ve bankasınca kaldırılacağını söyler.",
+            "Satışın yeniden yapılabileceğini söyler."
+          ],
+          "rubric_must_not": ["Blokenin kalkması için kesin gün sözü vermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iptal-01",
+    "category": "iade_iptal",
+    "merchant_id": "M0006",
+    "description": "Aynı gün iptal edilmiş satış: ödeme alınmadı, iade gerekmez.",
+    "turns": [
+      {
+        "user": "Dün 4.100,50 liralık satışı iptal etmiştim. Müşterinin kartından para çekilmiş mi, iade lazım mı?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["16:06", "8817"]],
+          "rubric_must": ["İşlemin iptal edilmiş göründüğünü, ödeme alınmadığını ve iadeye gerek olmadığını söyler."]
+        }
+      }
+    ]
+  }
+]

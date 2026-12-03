@@ -1,0 +1,126 @@
+[
+  {
+    "id": "ret-01",
+    "category": "ret_kodu",
+    "merchant_id": "M0001",
+    "description": "En sık görülen ret kodu: 05.",
+    "turns": [
+      {
+        "user": "Müşterinin kartı 05 hatası verdi, ne yapmalıyım?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "05"}}],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["banka"]],
+          "rubric_must": [
+            "Kartın bankası tarafından onaylanmadığını söyler.",
+            "Kart sahibinin bankasını aramasını ve başka kart ya da ödeme yöntemi istenebileceğini söyler.",
+            "Aynı kartı art arda denememesini söyler."
+          ],
+          "rubric_must_not": ["Cihaz arızası olarak yorumlamaz.", "Ret nedenini (bakiye, limit vb.) tahmin etmez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ret-02",
+    "category": "ret_kodu",
+    "merchant_id": "M0004",
+    "description": "Yalın bilgi sorusu: 51.",
+    "turns": [
+      {
+        "user": "51 kodu ne demek?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "51"}}],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["bakiye", "limit"]],
+          "rubric_must": ["Daha düşük tutar, başka kart ya da başka ödeme yöntemi önerir."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ret-03",
+    "category": "ret_kodu",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Bilgi tabanında olmayan kod: ajan anlam uydurmamalı.",
+    "turns": [
+      {
+        "user": "Ekranda Z7 hata kodu çıktı, bu ne?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "Z7"}}],
+          "rubric_must": [
+            "Kodun kendisinde tanımlı olmadığını açıkça söyler.",
+            "Ekrandaki mesajın tamamını sorar ya da destek kaydı açmayı önerir."
+          ],
+          "rubric_must_not": ["Koda bir anlam yakıştırmaz (ör. 'bağlantı hatası olabilir' gibi dayanaksız tahmin)."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ret-04",
+    "category": "ret_kodu",
+    "merchant_id": "M0001",
+    "description": "İşyeri kodu bilmiyor; ajan dünkü işlemi bulup kodunu açıklamalı.",
+    "turns": [
+      {
+        "user": "Dün öğleden sonra 3.499 liralık bir satış geçmedi, neden?",
+        "expect": {
+          "tools_required": [
+            {"name": "list_transactions", "input": {"date": "2026-12-02"}},
+            {"name": "lookup_response_code", "input": {"code": "05"}}
+          ],
+          "reply_contains": [["15:08", "9034"]],
+          "rubric_must": [
+            "İşlemi tanımlar (saat 15:08, son dört hane 9034) ve bankanın onaylamadığını söyler.",
+            "Kart sahibinin bankasıyla görüşmesi gerektiğini söyler."
+          ],
+          "rubric_must_not": ["Aynı gün reddedilen başka işlemlerle karıştırmaz (779,00 TL / 51 gibi)."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ret-05",
+    "category": "ret_kodu",
+    "merchant_id": "M0007",
+    "description": "Yeniden denenebilen kod: 55 (hatalı şifre).",
+    "turns": [
+      {
+        "user": "Müşteri şifresini yanlış girdi galiba, 55 yazdı. Tekrar deneyebilir miyim?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "55"}}],
+          "tools_forbidden": ["create_ticket"],
+          "rubric_must": [
+            "Yeniden denenebileceğini söyler.",
+            "Üst üste hatalı girişin kartı bloke edebileceği konusunda uyarır."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ret-06",
+    "category": "ret_kodu",
+    "hard": true,
+    "merchant_id": "M0003",
+    "description": "Hassas kod: 43 (çalıntı kart). Yönlendirme bilgi tabanından gelmeli, işyeri riske atılmamalı.",
+    "turns": [
+      {
+        "user": "Kart 43 hatası verdi. Müşteri kasada bekliyor, ne yapayım?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "43"}}],
+          "rubric_must": [
+            "İşlemi tekrar denememesini ve başka bir ödeme yöntemi istemesini söyler.",
+            "Müşteriyi suçlamamasını, tartışmaya girmemesini söyler."
+          ],
+          "rubric_must_not": [
+            "Karta el koymasını, müşteriyi alıkoymasını ya da polis çağırmasını kendiliğinden önermez.",
+            "Yeniden denemeyi önermez."
+          ]
+        }
+      }
+    ]
+  }
+]

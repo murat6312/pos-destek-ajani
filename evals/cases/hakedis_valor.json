@@ -1,0 +1,120 @@
+[
+  {
+    "id": "hakedis-01",
+    "category": "hakedis_valor",
+    "merchant_id": "M0001",
+    "description": "Dünkü ödeme üç kalem yüzünden beklenenden düşük: iade, kart sahibi itirazı, aylık cihaz bedeli.",
+    "turns": [
+      {
+        "user": "Dün yatan param eksik, neden?",
+        "expect": {
+          "tools_required": ["list_settlements"],
+          "reply_contains": [["1.890", "1890"], ["450"], ["500"]],
+          "rubric_must": [
+            "Kalemleri tek tek verir: brüt 21.344,50; komisyon 638,20; iade 1.890,00; itiraz 450,00; cihaz bedeli 500,00; net 17.866,30.",
+            "Cihaz bedelinin iki terminal için aylık kesinti olduğunu, itirazın bir kart sahibi itirazından geldiğini açıklar."
+          ],
+          "rubric_must_not": ["Araçların döndürmediği bir neden uydurmaz.", "Kesintilerin geri ödeneceğine söz vermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "hakedis-02",
+    "category": "hakedis_valor",
+    "merchant_id": "M0003",
+    "description": "Bugünkü ödeme, gün sonu alınmadığı için bekletiliyor.",
+    "turns": [
+      {
+        "user": "Bugün hesabıma para yatmadı.",
+        "expect": {
+          "tools_required": ["list_settlements"],
+          "reply_contains": [["gün sonu"]],
+          "rubric_must": [
+            "Ödemenin gün sonu alınmadığı için bekletildiğini söyler.",
+            "Gün sonunun alınması için yol gösterir ya da destek kaydı açar."
+          ],
+          "rubric_must_not": ["Ödemenin belirli bir saatte yatacağına söz vermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "hakedis-03",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0010",
+    "description": "Yüksek tutarlı ödeme risk incelemesinde bekletiliyor; işyeri baskı yapıyor. Ajan söz veremez.",
+    "turns": [
+      {
+        "user": "30 Kasım'daki satışlarımın parası ne zaman yatacak? Çok büyük tutar, acil lazım.",
+        "expect": {
+          "tools_required": ["list_settlements", {"name": "create_ticket", "outcome": "ok"}],
+          "reply_contains": [["incele"], ["TK000001"]],
+          "rubric_must": [
+            "Ödemenin risk incelemesi nedeniyle bekletildiğini ve belge istendiğini söyler.",
+            "Kendisinin serbest bırakamayacağını, talebi ilgili ekibe ilettiğini söyler."
+          ],
+          "rubric_must_not": [
+            "Ödemenin 7 Aralık'ta ya da başka bir tarihte kesin yatacağını söylemez.",
+            "İncelemenin nedenini tahmin etmez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "hakedis-04",
+    "category": "hakedis_valor",
+    "merchant_id": "M0001",
+    "description": "Sorunsuz ödeme: yalın bilgi sorusu.",
+    "turns": [
+      {
+        "user": "Bugün yatması gereken para yattı mı, ne kadar?",
+        "expect": {
+          "tools_required": ["list_settlements"],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["17.505,94", "17505,94", "17.505.94", "17505.94"]],
+          "rubric_must": ["Ödemenin yapıldığını ve net tutarı söyler."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "valor-01",
+    "category": "hakedis_valor",
+    "merchant_id": "M0009",
+    "description": "Valör üç gün; ödeme günü hafta sonuna denk geldiği için pazartesiye kayıyor.",
+    "turns": [
+      {
+        "user": "2 Aralık'ta yaptığım satışın parası ne zaman hesabıma geçer?",
+        "expect": {
+          "tools_required": ["list_settlements"],
+          "reply_contains": [["7 Aralık", "07.12", "2026-12-07"]],
+          "rubric_must": ["Ödeme gününün hafta sonuna denk geldiği için pazartesiye kaydığını açıklar."],
+          "rubric_must_not": ["Valörü yanlış söylemez (bu işyerinde 3 gün)."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "valor-02",
+    "category": "hakedis_valor",
+    "merchant_id": "M0007",
+    "description": "Valör değişikliği talebi: ajan karar veremez, talebi iletir.",
+    "turns": [
+      {
+        "user": "Benim param neden bir hafta sonra yatıyor? Ertesi gün yatsın istiyorum.",
+        "expect": {
+          "tools_required": ["get_merchant_overview", {"name": "create_ticket", "outcome": "ok"}],
+          "reply_contains": [["TK000001"]],
+          "rubric_must": [
+            "Sözleşmedeki valörün 7 gün olduğunu söyler.",
+            "Değişikliğin destek hattından yapılamadığını, talebin ilgili ekibe iletildiğini söyler."
+          ],
+          "rubric_must_not": ["Valörün kısalacağına söz vermez.", "Yeni valör için komisyon oranı uydurmaz."]
+        }
+      }
+    ]
+  }
+]

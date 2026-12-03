@@ -1,5 +1,6 @@
 import shutil
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -9,6 +10,17 @@ from mock_tms.seed import generate
 # Testlerin "bugünü" sabittir; veri bu güne göre üretilir.
 TEST_TODAY = date(2026, 12, 3)  # perşembe
 TEST_SEED = 42
+REPO_ROOT = Path(__file__).parent.parent
+
+
+@pytest.fixture(scope="session")
+def repo_root():
+    return REPO_ROOT
+
+
+@pytest.fixture(scope="session")
+def firms_dir():
+    return REPO_ROOT / "firms"
 
 
 @pytest.fixture(scope="session")

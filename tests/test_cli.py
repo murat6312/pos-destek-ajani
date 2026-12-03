@@ -82,3 +82,62 @@ def test_model_failure_in_scripted_mode_exits_with_error(seeded_db_path, tmp_pat
     client = FakeClient(ConnectionError("ağ koptu"))
     assert main(chat_args(tmp_path, "-m", "Merhaba"), client=client, adapter=adapter) == 1
     assert "Model çağrısı başarısız oldu: ConnectionError" in capsys.readouterr().err
+
+
+# --------------------------------------------------------------------- ölçüm
+
+CASES_DIR = Path(__file__).parent.parent / "evals" / "cases"
+
+
+def eval_args(tmp_path, *extra) -> list[str]:
+    return ["eval", "--firm", "demo_a", "--firms-dir", str(FIRMS_DIR), "--cases", str(CASES_DIR), "--out", str(tmp_path / "evals"), *extra]
+
+
+def test_eval_check_validates_cases_without_calling_the_model(tmp_path, capsys):
+    assert main(eval_args(tmp_path, "--check")) == 0
+    out = capsys.readouterr().out
+    assert "vaka geçerli (veri günü 2026-12-03, tohum 42)" in out
+    assert "guvenlik:" in out and "ret_kodu:" in out
+    assert not (tmp_path / "evals").exists()
+
+
+def test_eval_runs_selected_case_and_writes_report(tmp_path, capsys):
+    client = FakeClient(
+        response(tool_use("lookup_response_code", code="05")),
+        response(text("05, kartın bankasının işlemi onaylamadığını gösterir. Müşteriniz bankasını aramalı.")),
+    )
+
+    assert main(eval_args(tmp_path, "--case", "ret-01"), client=client) == 0
+
+    out = capsys.readouterr().out
+    assert "1 vaka · firma demo_a · model claude-haiku-5-5" in out
+    assert "[1/1] ret-01: geçti" in out
+    assert "1/1 vaka otomatik denetimlerden geçti" in out
+    (run_dir,) = (tmp_path / "evals").iterdir()
+    results = json.loads((run_dir / "results.json").read_text(encoding="utf-8"))
+    assert results["model"] == "claude-haiku-5-5" and results["seed"] == 42
+    assert [(r["case_id"], r["passed"]) for r in results["results"]] == [("ret-01", True)]
+    assert "- Geçen (araç çağrıları ve yanıt denetimleri birlikte): 1/1 (%100)" in (run_dir / "report.md").read_text(encoding="utf-8")
+    assert (run_dir / "audit" / "ret-01.jsonl").exists()
+
+
+def test_eval_prints_failures_per_case(tmp_path, capsys):
+    client = FakeClient(response(text("05 genel bir hatadır.")))
+    assert main(eval_args(tmp_path, "--case", "ret-01"), client=client) == 0
+    out = capsys.readouterr().out
+    assert "[1/1] ret-01: KALDI" in out
+    assert 'tur 1: çağrılmalı: lookup_response_code {"code": "05"}' in out
+    assert "0/1 vaka otomatik denetimlerden geçti" in out
+
+
+def test_eval_explains_missing_key_bad_selection_and_bad_folder(tmp_path, capsys):
+    assert main(eval_args(tmp_path, "--case", "ret-01")) == 1
+    assert "ANTHROPIC_API_KEY bulunamadı" in capsys.readouterr().err
+
+    assert main(eval_args(tmp_path, "--case", "olmayan-vaka"), client=FakeClient()) == 1
+    assert "Seçime uyan vaka yok" in capsys.readouterr().err
+
+    args = eval_args(tmp_path, "--check")
+    args[args.index(str(CASES_DIR))] = str(tmp_path)
+    assert main(args) == 1
+    assert "Ölçüm başlatılamadı" in capsys.readouterr().err

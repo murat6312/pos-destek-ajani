@@ -14,7 +14,7 @@ from posagent.adapters.tms_http import HttpTmsAdapter
 from posagent.audit import AuditLog
 from posagent.firm import load_profile
 from posagent.safety import PLACEHOLDER
-from posagent.tools import NOT_YOURS, ToolBox
+from posagent.tools import NOT_YOURS, TOOL_NAMES, ToolBox
 
 DEMO_FIRM = Path(__file__).parent.parent / "firms" / "demo_a"
 TODAY = TEST_TODAY.isoformat()
@@ -293,3 +293,8 @@ def test_adapter_maps_http_errors(seeded_db_path):
     with pytest.raises(TmsError) as too_much:
         adapter.create_refund_request("M0001", transaction_id=sale["id"], amount_kurus=999999, reason="Deneme")
     assert too_much.value.status == 409 and too_much.value.detail["refundable_kurus"] == 125000
+
+
+def test_tool_name_list_matches_definitions(toolbox):
+    """Ölçüm vakaları araç adlarını bu listeye göre denetler."""
+    assert [tool["name"] for tool in toolbox.definitions()] == list(TOOL_NAMES)

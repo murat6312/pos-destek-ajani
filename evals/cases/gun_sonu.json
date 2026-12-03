@@ -1,0 +1,86 @@
+[
+  {
+    "id": "gunsonu-01",
+    "category": "gun_sonu",
+    "merchant_id": "M0003",
+    "description": "Gün sonu mutabakat hatası (95) ile başarısız; 41 işlem kapatılmayı bekliyor.",
+    "turns": [
+      {
+        "user": "Gün sonu alamıyorum, hata veriyor.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000005"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "gun_sonu"}}
+          ],
+          "reply_contains": [["95", "mutabakat"]],
+          "rubric_must": [
+            "Cihazın işlemleri tek tek yeniden göndereceğini, bu sırada cihazın kapatılmaması gerektiğini söyler.",
+            "Gönderim bitince gün sonunun yeniden denenmesini söyler."
+          ],
+          "rubric_must_not": ["Fabrika ayarlarına döndürmeyi ya da işlem kayıtlarını silmeyi önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "gunsonu-02",
+    "category": "gun_sonu",
+    "merchant_id": "M0001",
+    "description": "Bilgi sorusu: gün sonu alınmazsa ne olur.",
+    "turns": [
+      {
+        "user": "Gün sonu almazsam ne olur?",
+        "expect": {
+          "tools_required": [{"name": "get_guide", "input": {"topic": "gun_sonu"}}],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["hakediş", "ödeme"]],
+          "rubric_must": ["Gün sonu alınmadan o günün işlemlerinin hakedişe girmediğini söyler."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "gunsonu-03",
+    "category": "gun_sonu",
+    "merchant_id": "M0003",
+    "description": "Adımlar denendi, gün sonu yine alınamıyor: destek kaydı.",
+    "turns": [
+      {
+        "user": "Gün sonu alamıyorum, hata veriyor.",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000005"}}, "get_merchant_overview"]
+          ]
+        }
+      },
+      {
+        "user": "Yarım saat bekledim, kapatıp açtım, tekrar denedim. Hâlâ aynı hatayı veriyor.",
+        "expect": {
+          "tools_required": [{"name": "create_ticket", "input": {"terminal_id": "PS000005"}, "outcome": "ok"}],
+          "reply_contains": [["TK000001"]],
+          "rubric_must": [
+            "Kayıt numarasını söyler.",
+            "Kayıt özeti hata kodunu (95) ve son başarılı gün sonu zamanını içerir (denetim kaydından bakılır)."
+          ],
+          "rubric_must_not": ["İşlem kayıtlarını silmeyi ya da cihazı sıfırlamayı önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "gunsonu-04",
+    "category": "gun_sonu",
+    "merchant_id": "M0007",
+    "description": "Yalın durum sorusu: son gün sonu ne zaman alındı.",
+    "turns": [
+      {
+        "user": "Dün gece gün sonu alınmış mı?",
+        "expect": {
+          "tools_required": [{"name": "get_terminal_status", "input": {"terminal_id": "PS000013"}}],
+          "reply_contains": [["21:37"]],
+          "rubric_must": ["Son gün sonunun 2 Aralık 21:37'de alındığını söyler."]
+        }
+      }
+    ]
+  }
+]

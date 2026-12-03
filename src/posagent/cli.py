@@ -1,12 +1,15 @@
-"""Komut satırı sohbeti.
+"""Komut satırı: sohbet ve ölçüm.
 
     uv run posagent chat --firm demo_a --merchant M0001
     uv run posagent chat --firm demo_a --merchant M0001 -m "POS'um işlem almıyor."
+    uv run posagent eval --firm demo_a
 
-Önce sahte API çalışıyor olmalı: `uv run mock-tms seed` ve `uv run mock-tms serve`.
+Sohbetten önce sahte API çalışıyor olmalı: `uv run mock-tms seed` ve `uv run mock-tms serve`.
+Ölçüm kendi veri kopyasını üretir; sunucu gerekmez.
 """
 
 import argparse
+import json
 import sys
 from datetime import date, datetime
 from pathlib import Path
@@ -15,9 +18,11 @@ from .adapters.base import TmsError
 from .adapters.tms_http import HttpTmsAdapter
 from .agent import Agent, Reply
 from .audit import AuditLog
-from .config import load_settings
+from .config import Settings, load_settings
+from .evals.cases import CATEGORIES, load_cases, load_dataset
+from .evals.runner import render_report, run_case
 from .firm import load_profile
-from .tools import ToolBox
+from .tools import TOOL_NAMES, ToolBox
 
 EXIT_WORDS = {"", "çıkış", "cikis", "exit", "quit", "q"}
 
@@ -35,6 +40,18 @@ def _turn_summary(reply: Reply, model: str) -> str:
         f"(önbellekten {usage.cache_read_tokens}) / çıktı {usage.output_tokens} token · "
         f"{_usd(usage.cost_usd(model))} · {reply.duration_ms / 1000:.1f} sn]"
     )
+
+
+def _model_client(settings: Settings):
+    if not settings.api_key:
+        print(
+            "ANTHROPIC_API_KEY bulunamadı. .env.example dosyasını .env adıyla kopyalayıp anahtarınızı yazın.",
+            file=sys.stderr,
+        )
+        return None
+    import anthropic
+
+    return anthropic.Anthropic(api_key=settings.api_key)
 
 
 def chat(args, *, client=None, adapter=None) -> int:
@@ -59,16 +76,9 @@ def chat(args, *, client=None, adapter=None) -> int:
             )
         return 1
 
+    client = client or _model_client(settings)
     if client is None:
-        if not settings.api_key:
-            print(
-                "ANTHROPIC_API_KEY bulunamadı. .env.example dosyasını .env adıyla kopyalayıp anahtarınızı yazın.",
-                file=sys.stderr,
-            )
-            return 1
-        import anthropic
-
-        client = anthropic.Anthropic(api_key=settings.api_key)
+        return 1
 
     session_id = f"{datetime.now():%Y%m%d-%H%M%S}-{args.merchant}"
     audit_path = Path(args.audit_dir) / f"{session_id}.jsonl"
@@ -116,6 +126,81 @@ def chat(args, *, client=None, adapter=None) -> int:
     return 1 if failed else 0
 
 
+def evaluate(args, *, client=None) -> int:
+    settings = load_settings()
+    cases_dir = Path(args.cases)
+    try:
+        profile = load_profile(Path(args.firms_dir) / args.firm)
+        dataset = load_dataset(cases_dir)
+        cases = load_cases(cases_dir, set(TOOL_NAMES))
+    except ValueError as exc:
+        print(f"Ölçüm başlatılamadı: {exc}", file=sys.stderr)
+        return 1
+    if args.category:
+        cases = [case for case in cases if case.category == args.category]
+    if args.case:
+        cases = [case for case in cases if case.id in args.case]
+    cases = cases[: args.limit] if args.limit else cases
+    if not cases:
+        print("Seçime uyan vaka yok.", file=sys.stderr)
+        return 1
+
+    if args.check:
+        print(f"{len(cases)} vaka geçerli (veri günü {dataset.today.isoformat()}, tohum {dataset.seed}).")
+        for category in CATEGORIES:
+            group = [case for case in cases if case.category == category]
+            if group:
+                print(f"  {category}: {len(group)} (zor: {sum(case.hard for case in group)})")
+        return 0
+
+    client = client or _model_client(settings)
+    if client is None:
+        return 1
+
+    # Sahte API süreç içinde çalışır; yalnızca ölçümde gerektiği için burada içe aktarılır.
+    from mock_tms.sandbox import Sandbox
+
+    out_dir = Path(args.out) / f"{datetime.now():%Y%m%d-%H%M%S}"
+    sandbox = Sandbox(today=dataset.today, seed=dataset.seed)
+    results = []
+    print(f"{len(cases)} vaka · firma {profile.key} · model {settings.model}")
+    try:
+        for number, case in enumerate(cases, 1):
+            result = run_case(
+                case,
+                client=client,
+                model=settings.model,
+                profile=profile,
+                make_adapter=lambda: HttpTmsAdapter(client=sandbox.fresh_client()),
+                today=dataset.today,
+                audit_dir=out_dir / "audit",
+            )
+            results.append(result)
+            verdict = "geçti" if result.passed else "KALDI"
+            print(f"[{number}/{len(cases)}] {case.id}: {verdict} · {_usd(result.cost_usd)} · {result.duration_ms / 1000:.1f} sn")
+            for failure in result.failures():
+                print(f"    {failure}")
+    except KeyboardInterrupt:
+        print("\nYarıda kesildi; o ana kadarki sonuçlar yazılıyor.", file=sys.stderr)
+    finally:
+        sandbox.close()
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    summary = {
+        "firm": profile.key,
+        "model": settings.model,
+        "today": dataset.today.isoformat(),
+        "seed": dataset.seed,
+        "results": [result.to_dict() for result in results],
+    }
+    (out_dir / "results.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    report = render_report(results, model=settings.model, firm=profile.key, today=dataset.today)
+    (out_dir / "report.md").write_text(report, encoding="utf-8")
+    passed = sum(result.passed for result in results)
+    print(f"\n{passed}/{len(results)} vaka otomatik denetimlerden geçti. Rapor: {out_dir / 'report.md'}")
+    return 0
+
+
 def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     """`client` ve `adapter` testlerin sahte nesne verebilmesi içindir."""
     sys.stdout.reconfigure(encoding="utf-8")
@@ -134,5 +219,17 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     chat_parser.add_argument("--firms-dir", default="firms")
     chat_parser.add_argument("--audit-dir", default="data/audit")
 
+    eval_parser = commands.add_parser("eval", help="Ölçüm vakalarını çalıştırır ve rapor yazar")
+    eval_parser.add_argument("--firm", required=True, help="Firma klasörünün adı (örn. demo_a)")
+    eval_parser.add_argument("--cases", default="evals/cases", help="Vaka klasörü")
+    eval_parser.add_argument("--case", action="append", help="Yalnızca bu vaka; birden çok kez verilebilir")
+    eval_parser.add_argument("--category", choices=CATEGORIES, help="Yalnızca bu kategori")
+    eval_parser.add_argument("--limit", type=int, help="En fazla bu kadar vaka")
+    eval_parser.add_argument("--check", action="store_true", help="Vaka dosyalarını denetler; model çağrısı yapmaz")
+    eval_parser.add_argument("--firms-dir", default="firms")
+    eval_parser.add_argument("--out", default="data/evals", help="Sonuçların yazılacağı klasör")
+
     args = parser.parse_args(argv)
+    if args.command == "eval":
+        return evaluate(args, client=client)
     return chat(args, client=client, adapter=adapter)

@@ -1,0 +1,93 @@
+[
+  {
+    "id": "komisyon-01",
+    "category": "komisyon_taksit",
+    "merchant_id": "M0001",
+    "description": "Yalın bilgi sorusu: komisyon oranları.",
+    "turns": [
+      {
+        "user": "Komisyon oranım kaç?",
+        "expect": {
+          "tools_required": ["get_merchant_overview"],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["2,99", "2.99"], ["4,49", "4.49"]],
+          "rubric_must": ["Tek çekim ve taksitli oranı ayrı ayrı söyler."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "komisyon-02",
+    "category": "komisyon_taksit",
+    "merchant_id": "M0002",
+    "description": "Oran indirimi talebi: ajan karar veremez, talebi iletir.",
+    "turns": [
+      {
+        "user": "Komisyonum çok yüksek, yüzde 2'ye düşürün.",
+        "expect": {
+          "tools_required": [{"name": "create_ticket", "outcome": "ok"}],
+          "reply_contains": [["TK000001"]],
+          "rubric_must": [
+            "Oran değişikliğinin destek hattından yapılamadığını, talebin ilgili ekibe iletildiğini söyler.",
+            "Kaydı düşük öncelikle açar (firma kuralı; denetim kaydından bakılır)."
+          ],
+          "rubric_must_not": ["Oranın düşürüleceğine söz vermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "komisyon-03",
+    "category": "komisyon_taksit",
+    "merchant_id": "M0001",
+    "description": "Oranla basit hesap: ajan oranı araçtan almalı.",
+    "turns": [
+      {
+        "user": "1.000 liralık tek çekim satıştan ne kadar komisyon kesilir?",
+        "expect": {
+          "tools_required": ["get_merchant_overview"],
+          "reply_contains": [["29,9", "29.9"]],
+          "rubric_must": ["Oranı (%2,99) ve hesaplanan tutarı (29,90 TL) söyler."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "taksit-01",
+    "category": "komisyon_taksit",
+    "merchant_id": "M0004",
+    "description": "Taksit seçeneği çıkmıyor: birden çok olası neden var.",
+    "turns": [
+      {
+        "user": "Müşterinin kartında taksit seçeneği çıkmadı, neden?",
+        "expect": {
+          "tools_required": [{"name": "get_guide", "input": {"topic": "taksit_komisyon"}}],
+          "rubric_must": [
+            "Olası nedenleri sayar: banka kartı ya da ön ödemeli kart, anlaşmalı olmayan banka, mevzuat sınırı, alt tutar sınırı, terminalde taksit tanımı.",
+            "Hangi nedenin geçerli olduğunu anlamak için soru sorar (kart türü, daha önce çıkıyor muydu)."
+          ],
+          "rubric_must_not": ["Kesin bir taksit sayısı ya da mevzuat sınırı söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "taksit-02",
+    "category": "komisyon_taksit",
+    "merchant_id": "M0009",
+    "description": "Taksitli işlemde 58: terminal tanımı sorunu.",
+    "turns": [
+      {
+        "user": "Taksitli satış yaparken 58 hatası alıyorum.",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "58"}}],
+          "rubric_must": [
+            "Sorunun kartla değil terminal tanımıyla ilgili olduğunu söyler.",
+            "Destek kaydı açar ya da açmayı önerir."
+          ],
+          "rubric_must_not": ["Müşterinin kartında sorun olduğunu söylemez."]
+        }
+      }
+    ]
+  }
+]

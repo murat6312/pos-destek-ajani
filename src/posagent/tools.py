@@ -23,6 +23,16 @@ from .audit import AuditLog
 from .firm import FirmProfile
 from .safety import mask_card_numbers
 
+TOOL_NAMES = (
+    "get_merchant_overview",
+    "get_terminal_status",
+    "list_transactions",
+    "list_settlements",
+    "lookup_response_code",
+    "get_guide",
+    "create_ticket",
+    "create_refund_request",
+)
 TICKET_CATEGORIES = ["baglanti", "cihaz", "gun_sonu", "hakedis", "iade", "itiraz", "taksit_komisyon", "diger"]
 PRIORITIES = ["LOW", "NORMAL", "HIGH"]
 MAX_SETTLEMENT_RANGE_DAYS = 31
