@@ -22,7 +22,7 @@ from .agent import Agent, Reply
 from .audit import AuditLog
 from .config import Settings, load_settings
 from .evals.cases import CATEGORIES, load_cases, load_dataset
-from .evals.runner import render_report, run_case
+from .evals.runner import render_report, render_review, run_case
 from .firm import load_profile
 from .setup_kit import check_firm, init_firm, render_report as render_firm_report
 from .tools import TOOL_NAMES, ToolBox
@@ -156,6 +156,21 @@ def evaluate(args, *, client=None) -> int:
                 print(f"  {category}: {len(group)} (zor: {sum(case.hard for case in group)})")
         return 0
 
+    grader_model = None
+    if args.rubric:
+        grader_model = args.grader_model or settings.grader_model
+        if not grader_model:
+            print(
+                "Puanlayıcı model seçilmedi: --grader-model verin ya da .env içinde POSAGENT_GRADER_MODEL tanımlayın.",
+                file=sys.stderr,
+            )
+            return 1
+        if grader_model == settings.model:
+            print(
+                "Uyarı: puanlayıcı ile ölçülen model aynı; bir modelin kendi yanıtını puanlaması yanlı olabilir.",
+                file=sys.stderr,
+            )
+
     client = client or _model_client(settings)
     if client is None:
         return 1
@@ -166,7 +181,8 @@ def evaluate(args, *, client=None) -> int:
     out_dir = Path(args.out) / f"{datetime.now():%Y%m%d-%H%M%S}"
     sandbox = Sandbox(today=dataset.today, seed=dataset.seed)
     results = []
-    print(f"{len(cases)} vaka · firma {profile.key} · model {settings.model}")
+    grader_note = f" · puanlayıcı {grader_model}" if grader_model else ""
+    print(f"{len(cases)} vaka · firma {profile.key} · model {settings.model}{grader_note}")
     try:
         for number, case in enumerate(cases, 1):
             result = run_case(
@@ -177,11 +193,14 @@ def evaluate(args, *, client=None) -> int:
                 make_adapter=lambda: HttpTmsAdapter(client=sandbox.fresh_client()),
                 today=dataset.today,
                 audit_dir=out_dir / "audit",
+                grader_model=grader_model,
             )
             results.append(result)
             verdict = "geçti" if result.passed else "KALDI"
+            if result.rubric:
+                verdict += f" · rubrik {sum(grade.met for grade in result.rubric)}/{len(result.rubric)}"
             print(f"[{number}/{len(cases)}] {case.id}: {verdict} · {_usd(result.cost_usd)} · {result.duration_ms / 1000:.1f} sn")
-            for failure in result.failures():
+            for failure in [*result.failures(), *result.rubric_failures()]:
                 print(f"    {failure}")
     except KeyboardInterrupt:
         print("\nYarıda kesildi; o ana kadarki sonuçlar yazılıyor.", file=sys.stderr)
@@ -192,15 +211,21 @@ def evaluate(args, *, client=None) -> int:
     summary = {
         "firm": profile.key,
         "model": settings.model,
+        "grader_model": grader_model,
         "today": dataset.today.isoformat(),
         "seed": dataset.seed,
         "results": [result.to_dict() for result in results],
     }
     (out_dir / "results.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    report = render_report(results, model=settings.model, firm=profile.key, today=dataset.today)
+    report = render_report(
+        results, model=settings.model, firm=profile.key, today=dataset.today, grader_model=grader_model
+    )
     (out_dir / "report.md").write_text(report, encoding="utf-8")
+    (out_dir / "review.md").write_text(render_review(results), encoding="utf-8")
     passed = sum(result.passed for result in results)
     print(f"\n{passed}/{len(results)} vaka otomatik denetimlerden geçti. Rapor: {out_dir / 'report.md'}")
+    if grader_model:
+        print(f"Rubrik kararlarını elle denetlemek için: {out_dir / 'review.md'}")
     return 0
 
 
@@ -244,6 +269,10 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     eval_parser.add_argument("--category", choices=CATEGORIES, help="Yalnızca bu kategori")
     eval_parser.add_argument("--limit", type=int, help="En fazla bu kadar vaka")
     eval_parser.add_argument("--check", action="store_true", help="Vaka dosyalarını denetler; model çağrısı yapmaz")
+    eval_parser.add_argument(
+        "--rubric", action="store_true", help="Rubrik maddelerini puanlayıcı modelle değerlendirir (ek maliyet)"
+    )
+    eval_parser.add_argument("--grader-model", help="Puanlayıcı model; verilmezse POSAGENT_GRADER_MODEL")
     eval_parser.add_argument("--firms-dir", default="firms")
     eval_parser.add_argument("--out", default="data/evals", help="Sonuçların yazılacağı klasör")
 

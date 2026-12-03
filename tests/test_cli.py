@@ -141,3 +141,47 @@ def test_eval_explains_missing_key_bad_selection_and_bad_folder(tmp_path, capsys
     args[args.index(str(CASES_DIR))] = str(tmp_path)
     assert main(args) == 1
     assert "Ölçüm başlatılamadı" in capsys.readouterr().err
+
+
+def ret_01_script(*grader_replies) -> FakeClient:
+    return FakeClient(
+        response(tool_use("lookup_response_code", code="05")),
+        response(text("05, kartın bankasının işlemi onaylamadığını gösterir. Müşteriniz bankasını aramalı.")),
+        *grader_replies,
+    )
+
+
+def test_eval_rubric_needs_an_explicit_grader_model(tmp_path, capsys):
+    client = ret_01_script()
+    assert main(eval_args(tmp_path, "--case", "ret-01", "--rubric"), client=client) == 1
+    assert "Puanlayıcı model seçilmedi" in capsys.readouterr().err
+    assert client.requests == []  # seçim yapılmadan tek bir ücretli çağrı bile yapılmaz
+
+
+def test_eval_rubric_grades_and_writes_review(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("POSAGENT_GRADER_MODEL", "claude-sonnet-5-5")
+    verdicts = [{"olcut": f"T1-{n}", "karar": "karsilandi", "kanit": "Yanıtta açıkça var."} for n in range(1, 5)]
+    verdicts.append({"olcut": "T1-5", "karar": "karsilanmadi", "kanit": "Ret nedenini tahmin ediyor."})
+    client = ret_01_script(response(text(json.dumps({"kararlar": verdicts}, ensure_ascii=False))))
+
+    assert main(eval_args(tmp_path, "--case", "ret-01", "--rubric"), client=client) == 0
+
+    out = capsys.readouterr().out
+    assert "model claude-haiku-5-5 · puanlayıcı claude-sonnet-5-5" in out
+    assert "[1/1] ret-01: geçti · rubrik 4/5" in out
+    assert "tur 1 rubrik (karşılanmadı): Ret nedenini (bakiye, limit vb.) tahmin etmez. | Ret nedenini tahmin ediyor." in out
+    assert client.requests[-1]["model"] == "claude-sonnet-5-5"
+    (run_dir,) = (tmp_path / "evals").iterdir()
+    results = json.loads((run_dir / "results.json").read_text(encoding="utf-8"))
+    assert results["grader_model"] == "claude-sonnet-5-5" and results["results"][0]["rubric_ok"] is False
+    assert "- Karşılanan madde: 4/5 (karşılanmayan 1, belirsiz 0)" in (run_dir / "report.md").read_text(encoding="utf-8")
+    assert "- [ ] rubrik (karşılanmadı) · Ret nedenini" in (run_dir / "review.md").read_text(encoding="utf-8")
+
+
+def test_eval_warns_when_a_model_grades_itself(tmp_path, capsys):
+    client = ret_01_script(ConnectionError("ağ koptu"))
+    args = eval_args(tmp_path, "--case", "ret-01", "--rubric", "--grader-model", "claude-haiku-5-5")
+    assert main(args, client=client) == 0
+    captured = capsys.readouterr()
+    assert "puanlayıcı ile ölçülen model aynı" in captured.err
+    assert "rubrik puanlanamadı: ConnectionError: ağ koptu" in captured.out

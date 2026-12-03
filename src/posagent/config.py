@@ -13,6 +13,7 @@ class Settings:
     api_key: str | None
     model: str
     tms_base_url: str | None  # verilirse firma profilindeki adresi ezer
+    grader_model: str | None = None  # ölçümde rubrik maddelerini puanlayan model
 
 
 def load_settings() -> Settings:
@@ -22,4 +23,5 @@ def load_settings() -> Settings:
         api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
         model=os.environ.get("POSAGENT_MODEL") or DEFAULT_MODEL,
         tms_base_url=os.environ.get("TMS_BASE_URL") or None,
+        grader_model=os.environ.get("POSAGENT_GRADER_MODEL") or None,
     )

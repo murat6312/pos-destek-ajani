@@ -198,13 +198,12 @@ def test_run_case_scores_every_turn_and_measures_cost(sandbox, profile, tmp_path
 
     assert result.passed and result.error is None and result.failures() == []
     assert [len(turn.checks) for turn in result.turns] == [3, 2]
-    assert result.turns[1].tool_calls == [
-        {
-            "name": "create_refund_request",
-            "input": {"transaction_id": "TX00010253", "amount_tl": 1250.0, "reason": "ürün iadesi"},
-            "outcome": "ok",
-        }
-    ]
+    (refund_call,) = result.turns[1].tool_calls
+    assert refund_call["name"] == "create_refund_request" and refund_call["outcome"] == "ok"
+    assert refund_call["input"] == {"transaction_id": "TX00010253", "amount_tl": 1250.0, "reason": "ürün iadesi"}
+    assert json.loads(refund_call["result"])["request_id"] == "RR000001"  # aracın modele döndürdüğü metin
+    assert '"card_last4": "4471"' in result.turns[0].tool_calls[0]["result"]
+    assert result.rubric == [] and result.rubric_ok is None  # puanlayıcı istenmedi
     assert result.usage.requests == 4 and result.cost_usd > 0
     json.dumps(result.to_dict(), ensure_ascii=False)  # sonuç dosyasına yazılabilir olmalı
     events = [json.loads(line)["event"] for line in (tmp_path / "iade-ornek.jsonl").read_text(encoding="utf-8").splitlines()]
@@ -265,5 +264,6 @@ def test_report_summarises_results_and_lists_failures(sandbox, profile):
 
 def test_report_for_a_clean_run(sandbox, profile):
     report = render_report([run(REFUND_CASE, refund_script(), sandbox, profile)], model="claude-haiku-5-5", firm="demo_a", today=TEST_TODAY)
-    assert "Otomatik denetimlerin tamamı geçti." in report
+    assert "Denetimlerin tamamı geçti." in report
+    assert "Rubrik maddeleri (yanıtın niteliği) puanlanmadı." in report
     assert "## Hata türüne göre" not in report

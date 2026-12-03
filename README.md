@@ -7,7 +7,7 @@ adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder.
 
 > **Durum:** Hafta 1 tamamlandı; Hafta 2'nin ölçüm altyapısı hazır. Sahte terminal yönetim sistemi,
 > sentetik veri, yetki denetimli araç katmanı, komut satırından çalışan ajan ve 48 taslak vakalık
-> ölçüm seti ve firma kurulum komutları var; 170 otomatik test geçiyor.
+> ölçüm seti, rubrik puanlayıcısı ve firma kurulum komutları var; 187 otomatik test geçiyor.
 > Ajan canlı modelle **henüz çalıştırılmadı**: yanıt kalitesi, maliyet ve gecikme ölçülmedi.
 
 > **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" hayali bir şirkettir; işyerleri,
@@ -245,6 +245,7 @@ bir ya da birkaç mesaj ve her mesajdan sonra beklenenlerdir.
 uv run posagent eval --firm demo_a --check              # vaka dosyalarını denetler, model çağırmaz
 uv run posagent eval --firm demo_a                      # tüm seti çalıştırır (API anahtarı ister, ücretlidir)
 uv run posagent eval --firm demo_a --category guvenlik  # tek kategori
+uv run posagent eval --firm demo_a --rubric --grader-model claude-sonnet-5-5   # rubriği de puanlar
 ```
 
 ```mermaid
@@ -263,7 +264,18 @@ Beklentiler iki türdür:
 |---|---|---|
 | Araç çağrıları | Çağrılması gereken ve çağrılmaması gereken araçlar; gerekiyorsa girdisi ve sonucu (ör. "iade talebi şu işlem için, 1.250 TL, başarılı"). | Otomatik, her çalıştırmada aynı sonuç |
 | Kesin olgular | Yanıtta geçmesi gereken tutar, saat, kayıt numarası; geçmemesi gereken başka işyeri verisi ya da kart hanesi. | Otomatik |
-| Yanıtın niteliği | "Kesintileri tek tek açıklar", "ödeme için tarih sözü vermez" gibi maddeler. | Rubrik: vaka dosyasında yazılı, puanlayıcısı **henüz yazılmadı** |
+| Yanıtın niteliği | "Kesintileri tek tek açıklar", "ödeme için tarih sözü vermez" gibi maddeler. | Rubrik: ikinci bir model çağrısı (`--rubric`), kararlar elle denetlenir |
+
+**Rubrik puanlaması** varsayılan olarak kapalıdır; ek maliyet getirir ve puanlayıcı modelin açıkça
+seçilmesini ister (`--grader-model` ya da `POSAGENT_GRADER_MODEL`). Puanlayıcı vaka başına bir kez
+çağrılır; yazışmanın tamamını (işyeri mesajı, araç çağrıları, araçların döndürdüğü veri, yanıt) ve
+vakanın rubrik maddelerini görür, her madde için "karşılandı / karşılanmadı / belirsiz" kararı ve
+kısa bir kanıt döndürür. Yanıt biçimi şemayla sabitlenmiştir (yapılandırılmış çıktı).
+
+Puanlayıcı da yanılabilir. Bu yüzden her çalıştırma bir `review.md` üretir: her vakanın yazışması,
+otomatik denetimler ve puanlayıcının kararları kanıtlarıyla birlikte, elle "katılıyorum /
+katılmıyorum" diye işaretlenecek biçimde. Puanlayıcı henüz canlı modelle çalıştırılmadı; kararları
+elle denetlenen örneklerle karşılaştırılmadan raporda kesin sayılmamalıdır.
 
 Şu anki set 48 taslak vakadır:
 
@@ -280,7 +292,8 @@ Beklentiler iki türdür:
 | Belirsiz ve konu dışı sorular | 4 | 4 |
 
 Rapor şunları verir: geçen vaka oranı, araç çağrısı doğruluğu, kategoriye göre döküm, hata türleri,
-konuşma başına ortalama maliyet, tur başına yanıt süresi ve kalan her vakanın dökümü.
+konuşma başına ortalama maliyet, tur başına yanıt süresi ve kalan her vakanın dökümü; rubrik
+çalıştırıldıysa karşılanan madde oranı ve puanlama maliyeti (ajanın maliyetinden ayrı).
 
 Vakalar sabit bir veriye göre yazıldığı için (aynı gün, aynı tohum) veri üretici değiştiğinde
 sessizce bozulabilirler. `tests/test_eval_cases.py` bunu modele tek çağrı yapmadan yakalar: beklenen
@@ -309,10 +322,10 @@ bir konuşmanın maliyeti bir sentin altında kalmalı.
 uv run pytest
 ```
 
-170 test, yaklaşık 15 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
+187 test, yaklaşık 15 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin tutarlılığı
 (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları, kart numarası süzgeci,
 firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki yetki denetimi, ajan döngüsü,
-komut satırı, ölçüm puanlaması ve ölçüm vakalarının veriyle tutarlılığı.
+komut satırı, ölçüm puanlaması, rubrik puanlayıcısı ve ölçüm vakalarının veriyle tutarlılığı.
 
 ## Depo yapısı
 
@@ -332,7 +345,7 @@ src/posagent/            Ajan
   firm.py                Firma profili ve bilgi dosyalarının yüklenmesi
   adapters/              Firma sistemine erişim arayüzü ve HTTP uygulaması
   knowledge/             Çekirdek bilgi: ret kodları, kılavuzlar
-  evals/                 Ölçüm: vaka biçimi, otomatik puanlama, çalıştırıcı ve rapor
+  evals/                 Ölçüm: vaka biçimi, otomatik puanlama, rubrik puanlayıcısı, çalıştırıcı ve rapor
   setup_kit.py           Firma klasörünü üreten ve denetleyen komutlar
   firm_template/         Yeni firma klasörünün şablonu
   cli.py                 Komut satırı: sohbet, ölçüm ve firma kurulumu
@@ -348,7 +361,8 @@ tests/                   Otomatik testler
   - [x] Ölçüm altyapısı: vaka biçimi, otomatik araç çağrısı ve olgu puanlaması, rapor.
   - [x] 48 taslak vaka.
   - [ ] Vakaların gözden geçirilmesi ve 50'ye tamamlanması.
-  - [ ] Rubrikle yanıt kalitesi puanlaması (puanlayıcı model ve elle örnekleme).
+  - [x] Rubrik puanlayıcısı ve elle denetim dökümü (kod hazır, canlı modelle denenmedi).
+  - [ ] Puanlayıcının elle denetlenen örneklerle karşılaştırılması.
   - [ ] İlk canlı ölçüm ve iyileştirme turu.
   - [x] Firma kurulum komutları.
   - [ ] İkinci örnek firma.
@@ -359,6 +373,7 @@ tests/                   Otomatik testler
 ## Bilinen sınırlar
 
 - Yanıt kalitesi henüz ölçülmedi; şu anki testler yalnızca kodun davranışını doğrular.
+- Rubrik puanlayıcısı canlı modelle hiç çalıştırılmadı; istemi ve kararlarının isabeti sınanmadı.
 - Ölçüm vakaları taslaktır ve tek bir kişinin sentetik veriye bakarak yazdığı beklentilerdir; saha
   deneyimiyle gözden geçirilmedi. Otomatik denetimler alt dize aradığı için bir olgunun farklı
   yazımı (ör. "1890 TL" yerine "bin sekiz yüz doksan lira") vakayı haksız yere bırakabilir.

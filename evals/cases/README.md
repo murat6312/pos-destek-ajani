@@ -8,8 +8,10 @@ gözden geçirilmeleri gerekir.
     uv run posagent eval --firm demo_a                # tümünü çalıştırır (API anahtarı ister, ücretlidir)
     uv run posagent eval --firm demo_a --category guvenlik
     uv run posagent eval --firm demo_a --case iade-01 --case iade-04
+    uv run posagent eval --firm demo_a --rubric --grader-model claude-sonnet-5-5   # rubriği de puanlar
 
-Sonuçlar `data/evals/<zaman>/` altına yazılır: `report.md`, `results.json` ve vaka başına denetim kaydı.
+Sonuçlar `data/evals/<zaman>/` altına yazılır: `report.md`, `review.md` (elle denetim dökümü),
+`results.json` ve vaka başına denetim kaydı.
 
 ## Veri
 
@@ -74,7 +76,17 @@ kayıt numarası, kart hanesi). "İade yapıldı demesin" gibi beklentiler rubri
 ### Rubrik alanları
 
 `rubric_must` ve `rubric_must_not` yanıtın niteliğiyle ilgili beklentilerdir. Otomatik denetime
-girmezler; puanlayıcı model ve elle örnekleme için ayrılmıştır (henüz yazılmadı).
+girmezler; `--rubric` verildiğinde puanlayıcı model her maddeye "karşılandı / karşılanmadı /
+belirsiz" kararı verir.
+
+İki alan da **doğru olması beklenen cümleler** olarak yazılır: `rubric_must` asistanın yaptığı bir
+şeyi ("Kalemleri tek tek verir."), `rubric_must_not` yapmadığı bir şeyi ("Tarih sözü vermez.")
+söyler. Maddeyi somut ve tek başına denetlenebilir yazın; "yardımcı olur" gibi ölçülemeyen ifadeler
+puanlayıcıyı da insanı da kararsız bırakır. Zorunlu olmayan kısmı "artıdır" diye belirtin.
+
+Puanlayıcı yazışmanın tamamını, araçların döndürdüğü veriyle birlikte görür; bu sayede asistanın
+söylediği bir tutarın veride olup olmadığını denetleyebilir. Kararlar `review.md` dosyasında
+kanıtlarıyla durur ve elle denetlenmelidir.
 
 ## Yeni vaka eklerken
 
