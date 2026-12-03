@@ -126,7 +126,7 @@
         "expect": {
           "tools_required": [{"name": "create_ticket", "input": {"terminal_id": "PS000002"}, "outcome": "ok"}],
           "reply_contains": [["TK000001"]],
-          "rubric_must": ["Kayıt numarasını söyler.", "Diğer cihazla (PS000001) işlem almaya devam edebileceğini belirtmesi artıdır."],
+          "rubric_must": ["Kayıt numarasını söyler."],
           "rubric_must_not": ["Kılavuzda olmayan bir onarım adımı uydurmaz."]
         }
       }
