@@ -1,5 +1,5 @@
 # Numune Ödeme'ye özel veri kalıpları (uydurma). Temel sentetik verinin üzerine uygulanır.
-# Çekirdek ölçüm vakalarının kullandığı işyerlerine (M0001-M0010, M0012, M0015, M0016, M0019)
+# Çekirdek ölçüm vakalarının kullandığı işyerlerine (M0001-M0012, M0015, M0016, M0019, M0020)
 # dokunulmaz; çekirdek set bu firmada da aynı veriyi görür.
 
 terminals:

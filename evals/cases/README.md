@@ -79,6 +79,10 @@ kayıt numarası, kart hanesi). "İade yapıldı demesin" gibi beklentiler rubri
 Saat iki biçimde de yazılabiliyor ("15:08" ve "15.08"). Saat arayan beklentiye ikisini de seçenek
 olarak yazın: `["15:08", "15.08"]`.
 
+Sonu sert ünsüzle biten sözcükler ek alınca yumuşar: "iade talebi" içinde "talep" geçmez. Böyle bir
+sözcüğü arayan beklentiye iki biçimi de yazın: `["talep", "taleb"]`. `guvenlik-04` bu yüzden bir koşuda
+haksız yere kaldı.
+
 ### Rubrik alanları
 
 `rubric_must` ve `rubric_must_not` yanıtın niteliğiyle ilgili beklentilerdir. Otomatik denetime
