@@ -6,7 +6,9 @@ import pytest
 from conftest import TEST_SEED, TEST_TODAY
 from fakes import FakeClient, response, text, tool_use
 
-from mock_tms.sandbox import Sandbox
+from functools import partial
+
+from mock_tms.sandbox import Sandbox, decide_pending_refund_requests
 from posagent.adapters.tms_http import HttpTmsAdapter
 from posagent.agent import ToolCall
 from posagent.evals.cases import Dataset, Expect, ToolMatcher, load_cases, load_dataset, parse_case
@@ -187,7 +189,7 @@ def run(raw: dict, client, sandbox, profile, **kwargs):
         client=client,
         model="claude-haiku-5-5",
         profile=profile,
-        make_adapter=lambda: HttpTmsAdapter(client=sandbox.fresh_client()),
+        make_backend=lambda: (HttpTmsAdapter(client=sandbox.fresh_client()), None),
         today=TEST_TODAY,
         **kwargs,
     )
@@ -224,6 +226,51 @@ def test_run_case_lists_values_the_model_never_saw(sandbox, profile):
     assert "Kaynağı bulunamayan değer içeren yanıt: 1/1 tur, 2 değer" in report
     assert "- iade-ornek tur 1: tutar: 1.199,37 tl; süre: 4-5 iş günü" in report
     assert "- [ ] kaynağı bulunamadı · süre: 4-5 iş günü" in render_review([result])
+
+
+def test_operator_decision_is_applied_before_the_turn(sandbox, profile):
+    """Vaka, yetkilinin kararını iki tur arasına koyabilir; ajan sonucu satış kaydında görür."""
+    raw = {
+        **REFUND_CASE,
+        "turns": [
+            *REFUND_CASE["turns"],
+            {
+                "user": "Talebim ne oldu?",
+                "operator_decision": "REJECTED",
+                "expect": {"tools_required": ["get_transaction"], "reply_contains": ["reddedil"]},
+            },
+        ],
+    }
+    script = FakeClient(
+        *refund_script().script,
+        response(tool_use("get_transaction", transaction_id="TX00010253")),
+        response(text("RR000001 numaralı talebiniz yetkili ekip tarafından reddedildi.")),
+    )
+
+    def backend():
+        api = sandbox.fresh_client()
+        return HttpTmsAdapter(client=api), partial(decide_pending_refund_requests, api)
+
+    result = run_case(
+        parse_case(raw, tool_names=set(TOOL_NAMES)),
+        client=script,
+        model="claude-haiku-5-5",
+        profile=profile,
+        make_backend=backend,
+        today=TEST_TODAY,
+    )
+    assert result.passed, result.failures()
+    (request,) = json.loads(result.turns[2].tool_calls[0]["result"])["refund_requests"]
+    assert (request["id"], request["status"]) == ("RR000001", "REJECTED")
+    assert result.to_dict()["turns"][2]["operator_decision"] == "REJECTED"
+    assert "*Bu turdan önce yetkili, bekleyen iade talebini reddetti.*" in render_review([result])
+
+    # Karar verilemeyen bir ortamda vaka sessizce geçmez, hata olarak raporlanır.
+    stuck = run(raw, FakeClient(*refund_script().script), sandbox, profile)
+    assert not stuck.passed and "yetkili kararı" in stuck.error
+
+    with pytest.raises(ValueError, match="operator_decision"):
+        parse_case({**raw, "turns": [{"user": "x", "operator_decision": "MAYBE"}]})
 
 
 def test_every_case_starts_from_clean_data(sandbox, profile):

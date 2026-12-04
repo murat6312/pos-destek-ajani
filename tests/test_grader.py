@@ -89,7 +89,7 @@ def run(client, sandbox, profile, **kwargs):
         client=client,
         model="claude-haiku-5-5",
         profile=profile,
-        make_adapter=lambda: HttpTmsAdapter(client=sandbox.fresh_client()),
+        make_backend=lambda: (HttpTmsAdapter(client=sandbox.fresh_client()), None),
         today=TEST_TODAY,
         **kwargs,
     )

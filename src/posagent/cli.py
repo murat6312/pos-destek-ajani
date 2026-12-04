@@ -17,6 +17,7 @@ import argparse
 import json
 import sys
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 
 from .adapters.base import TmsError
@@ -183,7 +184,11 @@ def evaluate(args, *, client=None) -> int:
 
     # Sahte API süreç içinde çalışır; yalnızca ölçümde gerektiği için burada içe aktarılır.
     from mock_tms import scenarios as firm_scenarios
-    from mock_tms.sandbox import Sandbox
+    from mock_tms.sandbox import Sandbox, decide_pending_refund_requests
+
+    def make_backend():
+        api = sandbox.fresh_client()
+        return HttpTmsAdapter(client=api), partial(decide_pending_refund_requests, api)
 
     out_dir = Path(args.out) / f"{datetime.now():%Y%m%d-%H%M%S}"
     scenarios_path = firm_dir / firm_scenarios.SCENARIOS_FILE
@@ -206,7 +211,7 @@ def evaluate(args, *, client=None) -> int:
                 client=client,
                 model=settings.model,
                 profile=profile,
-                make_adapter=lambda: HttpTmsAdapter(client=sandbox.fresh_client()),
+                make_backend=make_backend,
                 today=dataset.today,
                 audit_dir=out_dir / "audit",
                 grader_model=grader_model,

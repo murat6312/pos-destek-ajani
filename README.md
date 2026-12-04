@@ -126,6 +126,11 @@ sequenceDiagram
 İnsan onayı para hareketinin önündedir: ajanın elindeki araç iade *yapamaz*, yalnızca talep açar.
 Model ikna edilse ya da yanılsa bile en kötü sonuç, bir insanın önüne düşen fazladan bir taleptir.
 
+Kararın sonucu satış kaydına işlenir. İşyeri sonradan "talebim ne oldu?" diye sorarsa ajan konuşmadaki
+eski bilgiyle yanıt vermez, kayda yeniden bakar: talep bekliyorsa bekliyor der, onaylandıysa iadenin
+yapıldığını, reddedildiyse reddedildiğini ve iadenin yapılmadığını söyler. Ret gerekçesi kayıtta
+yoktur; ajan nedeni tahmin etmez, isteyene destek kaydı açar.
+
 ## Üç katman
 
 Proje, farklı ödeme şirketlerine hızlı kurulabilmesi için üç katman olarak tasarlandı.
@@ -681,8 +686,8 @@ Kısaca:
 - "İade tutarını işyerine teyit ettir" kuralının ilk adımı yalnızca istemde; ölçümde hiç çiğnenmedi,
   ama kod zorlamıyor. Kodla zorlanan kısım: reddedilen talepten sonra işyerine sormadan yeni talep
   açılamaz. Her durumda talep insan onayına düşer, para hareketi olmaz.
-- Yetkili bir iade talebini reddettiğinde ajanın bunu görecek aracı yok; aynı sohbette sorulursa
-  talebin hâlâ beklediğini söyleyebiliyor. Uygulamadaki kart doğru durumu gösteriyor.
+- Yetkilinin ret gerekçesi kayıtta tutulmuyor; ajan talebin reddedildiğini söyleyebiliyor, nedenini
+  söyleyemiyor ve destek kaydı öneriyor.
 - Ekrandaki hata adını anma kuralı yalnızca istemde ve arada bir tutmuyor (`gunsonu-01`).
 - Kodla temizlenen tek biçim işareti kalın yazıdır. Başlık ve tablo yalnızca istemle yasaklı; hiçbir
   koşuda görülmediler.

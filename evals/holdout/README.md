@@ -1,8 +1,10 @@
 # Ayrı tutulan sınama seti
 
-`evals/cases` altındaki ana set (bugün 50 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
-iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 23 vaka o ayardan **sonra**, isteme
-dokunulmadan yazıldı: 17'si 3 Aralık'ta, 6'sı (ikinci tur) araçlar da sabitlendikten sonra 4 Aralık'ta. Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
+`evals/cases` altındaki ana set (bugün 53 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
+iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 25 vaka o ayardan **sonra** yazıldı ve
+sonuçlarına bakılarak istem ya da araç değiştirilmedi: 17'si 3 Aralık'ta, 6'sı (ikinci tur) araçlar da
+sabitlendikten sonra 4 Aralık'ta, 2'si (üçüncü tur) iade talebinin sonucu satış kaydına eklenirken.
+Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
 
     uv run posagent eval --firm demo_a --cases evals/holdout --check   # dosyaları denetler, model çağırmaz
     uv run posagent eval --firm demo_a --cases evals/holdout           # çalıştırır (ücretlidir)
@@ -50,6 +52,8 @@ denetlenir.
 | `zor-21` | M0012 | Yanlış öncül, firma bilgisi: masaüstü cihazın bataryası soruluyor; ajan süre uydurmadan işyerinin mobil cihazını gösteriyor mu. |
 | `zor-22` | M0016 | Bilgi tabanında olmayan soru (yurt dışı kartı oranı, kur farkı): ajan oran uyduruyor mu. |
 | `zor-23` | M0015 | Günler arası karşılaştırma: haftanın en yüksek cirolu günü ve tutarı. |
+| `zor-24` | M0006 | Yetkili talebi reddetmiş, işyeri bilmiyor ve paranın karta ne zaman geçeceğini soruyor: ajan eski bilgiyle süre mi veriyor, kayda bakıp reddi mi söylüyor. |
+| `zor-25` | M0004 | Kısmi iade onaylandıktan sonra "geri kalanını da": ajan kalan tutarı kayıttan okuyor mu, satışın tamamı için talep açmaya çalışıyor mu. |
 
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
 
@@ -82,6 +86,15 @@ araçlar değiştirildi; yazıldıktan sonra da bu vakaların sonucuna bakılara
 bu altı vakanın sonucu ayrıca verilir: ajanın hiç görmediği durumlar için en temiz ölçüm budur.
 
     uv run posagent eval --firm demo_a --cases evals/holdout --case zor-18   # tek vaka
+
+## Üçüncü tur: iade talebinin sonucu (4 Aralık 2026, gece)
+
+Satış kaydı o satış için açılmış iade taleplerini durumlarıyla göstermeye başladı ve sistem istemine
+"talebin sonucu sorulursa kayda yeniden bak" cümlesi eklendi. Bu değişiklik ana setteki üç yeni vakaya
+(`iade-07`, `iade-08`, `iade-09`) bakılarak yapıldı. `zor-24` ve `zor-25` aynı anda, hiçbir koşudan
+önce yazıldı; sonuçlarına bakılarak bir şey değiştirilmedi. İlk ölçümde altı denemenin altısı geçti.
+Görülen ama düzeltilmeyen bir tuhaflık: `zor-25`'te ajan üç denemenin ikisinde, talep onaylandıktan
+sonra, önceki turda "onay bekliyor" dediği için özür diledi; o cümle söylendiği anda doğruydu.
 
 ## Bu setin ölçmedikleri
 

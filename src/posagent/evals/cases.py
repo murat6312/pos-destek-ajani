@@ -31,6 +31,7 @@ CATEGORIES = (
     "belirsiz",
 )
 OUTCOMES = ("ok", "invalid", "rejected", "denied", "not_found", "error")
+DECISIONS = ("APPROVED", "REJECTED")
 DATASET_FILE = "_dataset.json"
 
 
@@ -67,6 +68,8 @@ class Expect:
 class Turn:
     user: str
     expect: Expect
+    # Bu mesajdan önce yetkili, işyerinin onay bekleyen iade taleplerini bu kararla sonuçlandırır.
+    operator_decision: str | None = None
 
 
 @dataclass(frozen=True)
@@ -127,7 +130,11 @@ def parse_case(raw: dict, where: str = "vaka", tool_names: set[str] | None = Non
     for number, turn in enumerate(raw["turns"], 1):
         if not isinstance(turn, dict) or not turn.get("user"):
             raise ValueError(f"{where}: {number}. turda 'user' alanı yok")
-        turns.append(Turn(turn["user"], _expect(turn.get("expect") or {}, f"{where} tur {number}", tool_names)))
+        decision = turn.get("operator_decision")
+        if decision is not None and decision not in DECISIONS:
+            raise ValueError(f"{where}: {number}. turda geçersiz operator_decision '{decision}'")
+        expect = _expect(turn.get("expect") or {}, f"{where} tur {number}", tool_names)
+        turns.append(Turn(turn["user"], expect, decision))
     return Case(
         id=raw["id"],
         category=raw["category"],

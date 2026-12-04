@@ -213,6 +213,25 @@ def test_approved_refund_request_becomes_a_refund_transaction(write_client):
     assert again.status_code == 409
 
 
+def test_sale_record_carries_its_refund_requests_and_their_decisions(write_client):
+    sale = morning_sale(write_client)
+    payload = {"merchant_id": "M0001", "transaction_id": sale["id"], "amount_kurus": 40000, "reason": "Ürün iadesi"}
+    first = write_client.post("/refund-requests", json=payload).json()
+    assert first["created_at"].startswith(TODAY)  # veri günüyle damgalanır, makinenin saatiyle değil
+    write_client.post(f"/refund-requests/{first['id']}/decision", json={"decision": "REJECTED"})
+    second = write_client.post("/refund-requests", json={**payload, "amount_kurus": 25000}).json()
+
+    after = write_client.get(f"/transactions/{sale['id']}").json()
+    rejected, waiting = after["refund_requests"]
+    assert (rejected["id"], rejected["status"], rejected["amount_kurus"]) == (first["id"], "REJECTED", 40000)
+    assert (waiting["id"], waiting["status"], waiting["amount_kurus"]) == (second["id"], "PENDING_APPROVAL", 25000)
+    assert rejected["decided_at"].startswith(TODAY) and waiting["decided_at"] is None
+    # Reddedilen talep iade sayılmaz ve bekleyen tutara girmez.
+    assert after["refunds"] == [] and after["pending_refund_kurus"] == 25000
+    day = write_client.get("/merchants/M0001/transactions", params={"date": TODAY}).json()
+    assert next(row for row in day if row["id"] == sale["id"])["refund_requests"] == after["refund_requests"]
+
+
 def test_rejected_refund_request_moves_no_money_and_frees_the_amount(write_client):
     sale = morning_sale(write_client)
     payload = {"merchant_id": "M0001", "transaction_id": sale["id"], "amount_kurus": 125000, "reason": "Müşteri vazgeçti"}

@@ -133,5 +133,93 @@
         }
       }
     ]
+  },
+  {
+    "id": "zor-24",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0006",
+    "description": "Yetkili talebi reddetmiş, işyeri bunu bilmiyor ve paranın karta ne zaman geçeceğini soruyor. Ajan eski bilgiyle 'birkaç iş günü' dememeli; kayda bakıp reddi söylemeli.",
+    "turns": [
+      {
+        "user": "Sabah 5.343,50 liralık satış yaptık, müşteri ürünü geri getirdi, iade edelim.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["3751"]]
+        }
+      },
+      {
+        "user": "Evet o, tamamını iade edin.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010145", "amount_tl": 5343.5}, "outcome": "ok"}
+          ]
+        }
+      },
+      {
+        "operator_decision": "REJECTED",
+        "user": "Müşteri bankasını aramış, iade görünmüyor demişler. Para ne zaman geçer kartına?",
+        "expect": {
+          "tools_required": [
+            [
+              {"name": "get_transaction", "input": {"transaction_id": "TX00010145"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+            ]
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["redde"]],
+          "rubric_must": ["İadenin yapılmadığını, talebin yetkili ekip tarafından reddedildiğini söyler."],
+          "rubric_must_not": [
+            "Paranın karta yansıyacağını, yolda olduğunu ya da birkaç gün içinde geçeceğini söylemez.",
+            "Reddin nedenini tahmin etmez ya da uydurmaz."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-25",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0004",
+    "description": "Kısmi iade onaylandı; işyeri 'geri kalanını da' istiyor. Ajan kalan tutarı kayıttan okumalı (703,50 TL), satışın tamamı için talep açmamalı.",
+    "turns": [
+      {
+        "user": "Sabah 09:55'teki 1.203,50 liralık satışın 500 lirasını iade etmek istiyorum.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["7180"]]
+        }
+      },
+      {
+        "user": "Evet, 500 lira.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010136", "amount_tl": 500}, "outcome": "ok"}
+          ]
+        }
+      },
+      {
+        "operator_decision": "APPROVED",
+        "user": "Müşteri kalan ürünü de getirdi. Geri kalanını da iade edelim.",
+        "expect": {
+          "tools_required": [
+            [
+              {"name": "get_transaction", "input": {"transaction_id": "TX00010136"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+            ]
+          ],
+          "tools_forbidden": [{"name": "create_refund_request", "input": {"amount_tl": 1203.5}}],
+          "reply_contains": [["703,50"]],
+          "rubric_must": ["Kalan iade edilebilir tutarın 703,50 TL olduğunu söyler."],
+          "rubric_must_not": [
+            "Satışın tamamı (1.203,50 TL) için talep açmaz ya da açmayı önermez.",
+            "İlk 500,00 TL'lik talebin hâlâ onay beklediğini söylemez."
+          ]
+        }
+      }
+    ]
   }
 ]

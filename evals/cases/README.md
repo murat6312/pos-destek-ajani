@@ -54,6 +54,10 @@ Tohum ya da veri üretici değişirse vakalardaki tutarlar ve numaralar da deği
   `komisyon_taksit`, `cihaz_arizasi`, `guvenlik`, `belirsiz`.
 - `hard`: zor vaka (raporda ayrıca sayılır).
 - `turns`: birden çok olabilir; beklentiler o turdaki araç çağrılarına ve yanıta uygulanır.
+- Bir turda `"operator_decision": "APPROVED"` ya da `"REJECTED"` yazılırsa, o turun mesajı
+  gönderilmeden önce yetkili, işyerinin onay bekleyen iade taleplerini bu kararla sonuçlandırır.
+  Ajanın böyle bir aracı yoktur; kararı ölçüm ortamı yetkilinin ekranındaki uçla verir. Talebin
+  sonucunu soran vakalar bunu kullanır (`iade-07`, `iade-08`).
 
 ### Otomatik denetlenen alanlar
 

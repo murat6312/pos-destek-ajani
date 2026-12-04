@@ -11,8 +11,11 @@ Veri sözleşmesi (adaptörün döndürdüğü sözlükler):
   denetimi bu alana bakılarak araç katmanında yapılır.
 - İşlem kayıtları iade durumunu da taşır: `refunds` o işleme bağlı gerçekleşmiş
   iadelerin listesidir (her biri `id`, `business_date`, `ts`, `amount_kurus`; iade
-  yoksa boş liste), `pending_refund_kurus` onay bekleyen iade taleplerinin
-  toplamıdır. Firmanın API'si bunları ayrı bir uçtan veriyorsa adaptör birleştirir.
+  yoksa boş liste), `refund_requests` o işlem için açılmış iade taleplerinin
+  listesidir (her biri `id`, `amount_kurus`, `status`: PENDING_APPROVAL | APPROVED |
+  REJECTED, `created_at`, `decided_at`; talep yoksa boş liste), `pending_refund_kurus`
+  onay bekleyen taleplerin toplamıdır. Firmanın API'si bunları ayrı bir uçtan
+  veriyorsa adaptör birleştirir.
 - Hakediş kayıtları brüt satışı ve komisyonu tek çekim ve taksitli olarak da taşır:
   `single_payment_gross_kurus`, `installment_gross_kurus`,
   `single_payment_commission_kurus`, `installment_commission_kurus`. Oran hesabı

@@ -190,6 +190,27 @@ def test_sale_shows_its_refunds_and_pending_requests(write_toolbox):
     assert (waiting["pending_refund_request_tl"], waiting["refundable_tl"]) == (1000.0, 250.0)
 
 
+def test_sale_shows_the_decision_on_its_refund_requests(write_toolbox, writable_db_path):
+    """Yetkilinin kararı satış kaydında görünmezse model konuşmadaki eski bilgiyle 'onay bekliyor' der."""
+    sale_id = morning_sale_id(write_toolbox)
+    _, created = run(
+        write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=1250, reason="Müşteri vazgeçti"
+    )
+    _, waiting = run(write_toolbox, "get_transaction", transaction_id=sale_id)
+    (request,) = waiting["refund_requests"]
+    assert (request["id"], request["status"], request["amount_tl"]) == (created["request_id"], "PENDING_APPROVAL", 1250.0)
+    assert (request["created_date"], request["decided_date"]) == (TODAY, None)
+
+    operator = TestClient(create_app(writable_db_path))  # yetkilinin ekranı; ajanın böyle bir aracı yok
+    operator.post(f"/refund-requests/{created['request_id']}/decision", json={"decision": "REJECTED"})
+    result, rejected = run(write_toolbox, "get_transaction", transaction_id=sale_id)
+    (request,) = rejected["refund_requests"]
+    assert (request["status"], request["decided_date"]) == ("REJECTED", TODAY)
+    assert (rejected["refunded_tl"], rejected["refunds"]) == (0.0, [])
+    assert (rejected["pending_refund_request_tl"], rejected["refundable_tl"]) == (0.0, 1250.0)
+    assert "_kurus" not in result.content and "merchant_id" not in result.content
+
+
 def test_transaction_of_another_merchant_is_denied_without_leaking_data(toolbox):
     foreign, body = run(toolbox, "get_transaction", transaction_id=foreign_transaction_id(toolbox))
     missing, _ = run(toolbox, "get_transaction", transaction_id="TX99999999")

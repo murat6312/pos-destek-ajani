@@ -109,7 +109,7 @@ def _transaction_view(row: dict) -> dict:
         refunded = sum(refund["amount_kurus"] for refund in row["refunds"])
         pending = row["pending_refund_kurus"]
         view["refunded_tl"] = _tl(refunded)
-        if refunded or pending:
+        if refunded or row["refund_requests"]:
             view["refunds"] = [
                 {
                     "id": refund["id"],
@@ -118,6 +118,18 @@ def _transaction_view(row: dict) -> dict:
                     "amount_tl": _tl(refund["amount_kurus"]),
                 }
                 for refund in row["refunds"]
+            ]
+            # Talebin sonucu satış kaydında görünmezse model konuşmadaki eski bilgiyle "bekliyor" diyor.
+            view["refund_requests"] = [
+                {
+                    "id": request["id"],
+                    "amount_tl": _tl(request["amount_kurus"]),
+                    "status": request["status"],
+                    # Yalnızca gün: sahte API saati makinenin saatinden alır, satış saatleriyle tutmayabilir.
+                    "created_date": request["created_at"][:10],
+                    "decided_date": request["decided_at"][:10] if request["decided_at"] else None,
+                }
+                for request in row["refund_requests"]
             ]
             view["pending_refund_request_tl"] = _tl(pending)
             view["refundable_tl"] = _tl(row["amount_kurus"] - refunded - pending)
@@ -452,8 +464,11 @@ class ToolBox:
                 "toplamlarını verir: onaylanan satışlar (ayrıca tek çekim ve taksitli olarak), onaylanan iadeler, "
                 "reddedilenler. Adet ya da toplam söyleyeceksen bu alandan oku, satırları kendin toplama. "
                 "Onaylanmış her satışta refunded_tl o satış için gerçekleşmiş iadelerin toplamıdır; 0 ise iade "
-                "yapılmamıştır. İade ya da onay bekleyen iade talebi varsa satışta ayrıca refunds (her iadenin "
-                "numarası, günü, saati, tutarı), pending_refund_request_tl (onay bekleyen taleplerin toplamı) ve "
+                "yapılmamıştır. İade ya da iade talebi varsa satışta ayrıca refunds (her iadenin "
+                "numarası, günü, saati, tutarı), refund_requests (o satış için açılmış her iade talebinin "
+                "numarası, tutarı, açılış ve karar günü ve durumu: PENDING_APPROVAL=yetkilinin onayını bekliyor, "
+                "APPROVED=onaylandı ve iade yapıldı, REJECTED=yetkili reddetti, iade yapılmadı), "
+                "pending_refund_request_tl (onay bekleyen taleplerin toplamı) ve "
                 "refundable_tl (hâlâ iade edilebilir tutar) bulunur. İade satıştan sonraki bir günde yapılmış "
                 "olsa da satış kaydında görünür. day_settlement alanı o günün satışlarının hakediş kaydıdır: "
                 "ödeme günü (payout_date), durum, işyerinin o gün için alacağı net tutar ve varsa not. 'Bu satışın "
@@ -466,10 +481,12 @@ class ToolBox:
                 "get_transaction",
                 "İşyerinin tek bir işlemini işlem numarasıyla getirir: günü, saati, terminali, türü, durumu, "
                 "tutarı, kartın son 4 hanesi ve satışsa iade durumu (list_transactions ile aynı alanlar: "
-                "refunded_tl, refunds, pending_refund_request_tl, refundable_tl). Elinde yalnızca işlem numarası "
-                "varsa (hakediş notunda, itiraz "
+                "refunded_tl, refunds, refund_requests, pending_refund_request_tl, refundable_tl). Elinde yalnızca "
+                "işlem numarası varsa (hakediş notunda, itiraz "
                 "kaydında, bir iadenin original_transaction_id alanında ya da işyerinin yazdığı fişte) işlemin ne "
-                "zaman yapıldığını bununla öğren; günü tahmin etme.",
+                "zaman yapıldığını bununla öğren; günü tahmin etme. Daha önce açılmış bir iade talebinin sonucu "
+                "sorulduğunda da bunu çağır: talebin durumu yetkilinin kararıyla değişir, konuşmanın başındaki "
+                "durum eskimiş olabilir.",
                 {"transaction_id": {"type": "string", "description": "İşlem numarası (örn. TX00012345)"}},
                 ["transaction_id"],
             ),

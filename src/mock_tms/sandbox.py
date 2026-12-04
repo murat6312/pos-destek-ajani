@@ -21,6 +21,13 @@ from .db import connect
 from .seed import generate
 
 
+def decide_pending_refund_requests(client: httpx.Client, merchant_id: str, decision: str) -> None:
+    """Ölçümde yetkilinin yerine geçer: işyerinin onay bekleyen iade taleplerini sonuçlandırır."""
+    for request in client.get("/refund-requests").json():
+        if request["merchant_id"] == merchant_id and request["status"] == "PENDING_APPROVAL":
+            client.post(f"/refund-requests/{request['id']}/decision", json={"decision": decision}).raise_for_status()
+
+
 class Sandbox:
     def __init__(self, *, today: date, seed: int = 42, scenarios: dict | None = None):
         self._dir = Path(tempfile.mkdtemp(prefix="mock-tms-"))

@@ -241,8 +241,8 @@ dolar). İki günün toplamının dörtte üçü puanlayıcı modele gitti.
   vaka "görülmüş" sayılır ve yerine yenisi yazılmalıdır.
 - Ajan kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirebiliyor. Kaynak denetimi bunu gösteriyor
   ama engellemiyor.
-- Yetkili bir iade talebini reddettiğinde ajanın bunu görecek aracı yok; aynı sohbette sorulursa
-  talebin hâlâ beklediğini söyleyebiliyor. Uygulamadaki kart doğru durumu gösteriyor.
+- Yetkilinin ret gerekçesi kayıtta tutulmuyor; ajan talebin reddedildiğini söylüyor ama nedenini
+  söyleyemiyor (bkz. "Gece eklenenler").
 - Hata adını anma kuralı (`gunsonu-01`) yalnızca istemde.
 - Ajan işyerinin söylediğiyle kayıt çeliştiğinde çelişkiyi söylemiyor (`zor-10`, `zor-21`).
 - İtiraz sorusunda itiraz kılavuzunu açmayabiliyor (`zor-05`); ret kodunun nedenini tahmin edebiliyor

@@ -12,9 +12,11 @@ import pytest
 from test_eval_cases import _complete_input, toolbox
 
 from mock_tms.sandbox import Sandbox
+from posagent.adapters.tms_http import HttpTmsAdapter
+from posagent.audit import AuditLog
 from posagent.evals.cases import load_cases, load_dataset
 from posagent.firm import load_profile
-from posagent.tools import TOOL_NAMES
+from posagent.tools import TOOL_NAMES, ToolBox
 
 
 @pytest.fixture(scope="module")
@@ -295,3 +297,25 @@ def test_zor_23_best_day_of_the_week(call):
     _, body = call("M0015", "list_settlements", {"start_date": "2026-12-01", "end_date": "2026-12-04"})
     gross = {row["transaction_date"]: row["gross_tl"] for row in body["settlements"]}
     assert gross["2026-12-02"] == 71160.5 and max(gross, key=gross.get) == "2026-12-02"
+
+# Üçüncü tur (zor-24, zor-25): iade talebinin sonucu satış kaydında görünür olduktan sonra yazılan vakalar.
+
+
+def test_zor_24_and_25_sales_exist_once_on_the_data_day(transactions):
+    (moda,) = [row for row in approved_sales(transactions("M0006", "2026-12-03")) if row["amount_tl"] == 5343.5]
+    assert (moda["id"], moda["card_last4"]) == ("TX00010145", "3751")
+    (eczane,) = [row for row in approved_sales(transactions("M0004", "2026-12-03")) if row["amount_tl"] == 1203.5]
+    assert (eczane["id"], eczane["time"][:5], eczane["card_last4"]) == ("TX00010136", "09:55", "7180")
+
+
+def test_zor_25_remaining_amount_after_an_approved_partial_refund(sandbox, profile):
+    api = sandbox.fresh_client()
+    box = ToolBox(HttpTmsAdapter(client=api), profile, "M0004", AuditLog(None, session_id="test", merchant_id="M0004"))
+    request = {"transaction_id": "TX00010136", "amount_tl": 500, "reason": "kısmi iade"}
+    assert box.execute("create_refund_request", request).outcome == "ok"
+    api.post("/refund-requests/RR000001/decision", json={"decision": "APPROVED"})
+    sale = json.loads(box.execute("get_transaction", {"transaction_id": "TX00010136"}).content)
+    assert (sale["refunded_tl"], sale["pending_refund_request_tl"], sale["refundable_tl"]) == (500.0, 0.0, 703.5)
+    assert [request["status"] for request in sale["refund_requests"]] == ["APPROVED"]
+    box.begin_turn()
+    assert box.execute("create_refund_request", request | {"amount_tl": 1203.5}).outcome == "rejected"

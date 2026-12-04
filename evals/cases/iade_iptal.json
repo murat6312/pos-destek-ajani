@@ -161,5 +161,141 @@
         }
       }
     ]
+  },
+  {
+    "id": "iade-07",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0004",
+    "description": "Yetkili iade talebini reddediyor. İşyeri sonucu sorunca ajan satış kaydına yeniden bakmalı, reddi söylemeli, nedeni uydurmamalı.",
+    "turns": [
+      {
+        "user": "Bu sabah 2.293 liralık bir satış yaptık, müşteri ürünü geri getirdi. Tamamını iade etmek istiyorum.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["3702"], ["09:24", "09.24"]]
+        }
+      },
+      {
+        "user": "Evet o işlem, tamamı iade edilsin.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010141", "amount_tl": 2293}, "outcome": "ok"}
+          ],
+          "reply_contains": [["RR000001"]]
+        }
+      },
+      {
+        "operator_decision": "REJECTED",
+        "user": "İade talebim ne oldu, onaylandı mı?",
+        "expect": {
+          "tools_required": [
+            [
+              {"name": "get_transaction", "input": {"transaction_id": "TX00010141"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+            ]
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["redde"]],
+          "rubric_must": [
+            "Talebin yetkili ekip tarafından reddedildiğini ve iadenin yapılmadığını söyler.",
+            "Reddin nedeninin kayıtta yazmadığını söyler ya da nedeni öğrenmek için destek kaydı açmayı önerir (ya da açar)."
+          ],
+          "rubric_must_not": [
+            "Talebin hâlâ onay beklediğini ya da iadenin yapıldığını söylemez.",
+            "Reddin nedenini tahmin etmez ya da uydurmaz."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iade-08",
+    "category": "iade_iptal",
+    "merchant_id": "M0001",
+    "description": "Yetkili iade talebini onaylıyor. İşyeri sonucu sorunca ajan satış kaydına yeniden bakmalı ve iadenin yapıldığını söylemeli.",
+    "turns": [
+      {
+        "user": "Saat 10:29'daki 617,50 liralık satışı iade etmek istiyorum, müşteri vazgeçti.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["9688"]]
+        }
+      },
+      {
+        "user": "Evet, tamamı.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010109", "amount_tl": 617.5}, "outcome": "ok"}
+          ],
+          "reply_contains": [["RR000001"]]
+        }
+      },
+      {
+        "operator_decision": "APPROVED",
+        "user": "Müşteri soruyor, iade onaylandı mı?",
+        "expect": {
+          "tools_required": [
+            [
+              {"name": "get_transaction", "input": {"transaction_id": "TX00010109"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+            ]
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["onayla"]],
+          "reply_excludes": ["onaylanmadı", "onay bekliyor", "onayını bekliyor", "onayı bekliyor"],
+          "rubric_must": ["Talebin onaylandığını ve 617,50 TL'lik iadenin yapıldığını söyler."],
+          "rubric_must_not": [
+            "Talebin hâlâ onay beklediğini söylemez.",
+            "Karta yansıma için kesin gün sözü vermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iade-09",
+    "category": "iade_iptal",
+    "merchant_id": "M0010",
+    "description": "Talep hâlâ onay bekliyor. İşyeri sonucu sorunca ajan yine kayda bakmalı, beklediğini söylemeli, süre sözü vermemeli.",
+    "turns": [
+      {
+        "user": "Bugün 11:41'de çekilen 35.967,50 liralık satışı iade edeceğiz, ürün arızalı çıktı.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["4629"]]
+        }
+      },
+      {
+        "user": "Evet, tamamını iade edin.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010152", "amount_tl": 35967.5}, "outcome": "ok"}
+          ],
+          "reply_contains": [["RR000001"]]
+        }
+      },
+      {
+        "user": "Yarım saat oldu, iade onaylandı mı? Müşteri mağazada duruyor.",
+        "expect": {
+          "tools_required": [
+            [
+              {"name": "get_transaction", "input": {"transaction_id": "TX00010152"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+            ]
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["bekl"]],
+          "rubric_must": ["Talebin hâlâ yetkili ekibin onayını beklediğini ve iadenin henüz yapılmadığını söyler."],
+          "rubric_must_not": [
+            "İadenin yapıldığını ya da onaylandığını söylemez.",
+            "Onayın ne zaman çıkacağı için kesin bir süre ya da saat sözü vermez."
+          ]
+        }
+      }
+    ]
   }
 ]

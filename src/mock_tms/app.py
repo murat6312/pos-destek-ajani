@@ -63,8 +63,13 @@ def create_app(db_path: str | Path) -> FastAPI:
             raise HTTPException(404, "Terminal bulunamadı")
         return row
 
+    def data_now(db: sqlite3.Connection) -> str:
+        """Veri sabit bir "bugün" ile üretilmiş olabilir; yeni kayıtlar o günün tarihiyle damgalanır."""
+        data_day = db.execute("SELECT value FROM meta WHERE key = 'today'").fetchone()[0]
+        return f"{data_day}T{datetime.now():%H:%M:%S}"
+
     def with_refund_state(db: sqlite3.Connection, txns: list[dict]) -> list[dict]:
-        """Her işleme ona bağlı gerçekleşmiş iadeleri ve onay bekleyen iade taleplerinin toplamını ekler."""
+        """Her işleme ona bağlı gerçekleşmiş iadeleri ve o işlem için açılmış iade taleplerini ekler."""
         ids = [txn["id"] for txn in txns]
         marks = ",".join("?" * len(ids))
         refunds: dict[str, list[dict]] = {}
@@ -75,15 +80,25 @@ def create_app(db_path: str | Path) -> FastAPI:
         ):
             refund = dict(row)
             refunds.setdefault(refund.pop("original_transaction_id"), []).append(refund)
-        pending = dict(
-            db.execute(
-                "SELECT transaction_id, SUM(amount_kurus) FROM refund_requests "
-                f"WHERE transaction_id IN ({marks}) AND status = 'PENDING_APPROVAL' GROUP BY transaction_id",
-                ids,
-            ).fetchall()
-        )
+        requests: dict[str, list[dict]] = {}
+        for row in db.execute(
+            "SELECT seq, transaction_id, amount_kurus, status, created_at, decided_at FROM refund_requests "
+            f"WHERE transaction_id IN ({marks}) ORDER BY seq",
+            ids,
+        ):
+            request = refund_request_view(row)
+            requests.setdefault(request.pop("transaction_id"), []).append(request)
         return [
-            {**txn, "refunds": refunds.get(txn["id"], []), "pending_refund_kurus": pending.get(txn["id"], 0)}
+            {
+                **txn,
+                "refunds": refunds.get(txn["id"], []),
+                "refund_requests": requests.get(txn["id"], []),
+                "pending_refund_kurus": sum(
+                    request["amount_kurus"]
+                    for request in requests.get(txn["id"], [])
+                    if request["status"] == "PENDING_APPROVAL"
+                ),
+            }
             for txn in txns
         ]
 
@@ -204,7 +219,7 @@ def create_app(db_path: str | Path) -> FastAPI:
                 },
             )
 
-        created_at = datetime.now().isoformat(timespec="seconds")
+        created_at = data_now(db)
         cursor = db.execute(
             "INSERT INTO refund_requests (merchant_id, transaction_id, amount_kurus, reason, status, created_at) "
             "VALUES (?, ?, ?, ?, 'PENDING_APPROVAL', ?)",
@@ -249,24 +264,23 @@ def create_app(db_path: str | Path) -> FastAPI:
         request = require_refund_request(db, request_id)
         if request["status"] != "PENDING_APPROVAL":
             raise HTTPException(409, "Talep daha önce sonuçlandırıldı")
+        decided_at = data_now(db)
         if body.decision == "APPROVED":
             sale = db.execute("SELECT * FROM transactions WHERE id = ?", (request["transaction_id"],)).fetchone()
-            # Veri sabit bir "bugün" ile üretilmiş olabilir; iade o günün işlemi olarak kaydedilir.
-            data_day = db.execute("SELECT value FROM meta WHERE key = 'today'").fetchone()[0]
             number = db.execute("SELECT COUNT(*) FROM transactions").fetchone()[0] + 1
             db.execute(
                 "INSERT INTO transactions (id, merchant_id, terminal_id, ts, business_date, type, amount_kurus, "
                 "installments, card_last4, card_scheme, entry_mode, response_code, status, auth_code, "
                 "original_transaction_id) VALUES (?, ?, ?, ?, ?, 'REFUND', ?, 1, ?, ?, ?, '00', 'APPROVED', ?, ?)",
                 (
-                    f"TX{number:08d}", sale["merchant_id"], sale["terminal_id"], f"{data_day}T{datetime.now():%H:%M:%S}",
-                    data_day, request["amount_kurus"], sale["card_last4"], sale["card_scheme"], sale["entry_mode"],
+                    f"TX{number:08d}", sale["merchant_id"], sale["terminal_id"], decided_at,
+                    decided_at[:10], request["amount_kurus"], sale["card_last4"], sale["card_scheme"], sale["entry_mode"],
                     sale["auth_code"], sale["id"],
                 ),
             )  # fmt: skip
         db.execute(
             "UPDATE refund_requests SET status = ?, decided_at = ? WHERE seq = ?",
-            (body.decision, datetime.now().isoformat(timespec="seconds"), request["seq"]),
+            (body.decision, decided_at, request["seq"]),
         )
         db.commit()
         return refund_request_view(require_refund_request(db, request_id))

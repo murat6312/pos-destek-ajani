@@ -35,6 +35,8 @@ class TurnResult:
     duration_ms: int
     # Yanıtta geçip modelin gördüğü kaynaklarda bulunamayan değerler (bkz. grounding.py). Sonucu değiştirmez.
     ungrounded: list[str] = field(default_factory=list)
+    # Bu turdan önce yetkilinin bekleyen iade taleplerine verdiği karar (vaka öyle istediyse).
+    operator_decision: str | None = None
 
 
 @dataclass
@@ -130,18 +132,23 @@ def run_case(
     client,
     model: str,
     profile: FirmProfile,
-    make_adapter: Callable[[], TmsAdapter],
+    make_backend: Callable[[], tuple[TmsAdapter, Callable[[str, str], None] | None]],
     today: date,
     audit_dir: Path | None = None,
     grader_client=None,
     grader_model: str | None = None,
     attempt: int = 1,
 ) -> CaseResult:
-    """`grader_model` verilirse otomatik denetimlerden sonra rubrik maddeleri de puanlanır."""
+    """`grader_model` verilirse otomatik denetimlerden sonra rubrik maddeleri de puanlanır.
+
+    `make_backend` vaka için temiz bir ortam kurar ve (adaptör, yetkili) çifti döndürür. Yetkili,
+    `(işyeri numarası, karar)` alıp o işyerinin onay bekleyen iade taleplerini sonuçlandıran işlevdir;
+    ajanın adaptöründe karşılığı yoktur. Ortam bunu desteklemiyorsa `None` verilir.
+    """
     result = CaseResult(case.id, case.category, case.hard, attempt=attempt)
     started = time.perf_counter()
     try:
-        adapter = make_adapter()
+        adapter, decide_refunds = make_backend()
         merchant = adapter.get_merchant(case.merchant_id)
         audit_name = case.id if attempt == 1 else f"{case.id}-{attempt}"
         audit_path = audit_dir / f"{audit_name}.jsonl" if audit_dir else None
@@ -154,6 +161,10 @@ def run_case(
         # Modelin gördüğü metinler: oturum bilgisi, işyerinin mesajları ve araç sonuçları.
         sources = [profile.support_hours, profile.support_phone, case.merchant_id, merchant["name"]]
         for turn in case.turns:
+            if turn.operator_decision:
+                if decide_refunds is None:
+                    raise RuntimeError("vaka yetkili kararı istiyor ama bu ortamda karar verilemiyor")
+                decide_refunds(case.merchant_id, turn.operator_decision)
             seen = len(agent.messages)
             reply = agent.reply(turn.user)
             outputs = _tool_outputs(agent.messages[seen:])
@@ -169,6 +180,7 @@ def run_case(
                     checks=score_turn(turn.expect, reply.tool_calls, reply.text),
                     duration_ms=reply.duration_ms,
                     ungrounded=[finding.describe() for finding in check_reply(reply.text, sources, today=today)],
+                    operator_decision=turn.operator_decision,
                 )
             )
         result.usage = agent.usage
@@ -359,6 +371,9 @@ def render_review(results: list[CaseResult]) -> str:
             lines.append(f"Vaka çalışmadı: {result.error}")
             continue
         for number, turn in enumerate(result.turns, 1):
+            if turn.operator_decision:
+                verb = "onayladı" if turn.operator_decision == "APPROVED" else "reddetti"
+                lines += [f"*Bu turdan önce yetkili, bekleyen iade talebini {verb}.*", ""]
             lines += [f"**Tur {number} · işyeri:** {turn.user}", ""]
             for call in turn.tool_calls:
                 lines.append(f"- araç: `{call['name']}` {json.dumps(call['input'], ensure_ascii=False)} → {call['outcome']}")
