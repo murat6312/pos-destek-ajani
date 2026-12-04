@@ -22,7 +22,7 @@ from .adapters.base import TmsAdapter, TmsError
 from .audit import AuditLog
 from .firm import FirmProfile
 from .safety import mask_card_numbers
-from .screen import ScreenMessage, find_screen_messages, normalize
+from .screen import ScreenMessage, find_screen_messages, normalize, similar_screen_messages
 
 TOOL_NAMES = (
     "get_merchant_overview",
@@ -58,6 +58,11 @@ UNKNOWN_CODE = (
 UNKNOWN_SCREEN_MESSAGE = (
     "Bu yazı firmanın ekran mesajı kataloğunda yok. Anlamını tahmin etme; işyerinden ekrandaki yazıyı "
     "aynen yazmasını iste ya da destek kaydı aç."
+)
+SIMILAR_SCREEN_MESSAGES = (
+    "Bu yazı katalogda bu haliyle yok, ama aşağıdaki ekran yazılarına benziyor. Anlamını tahmin etme. "
+    "İşyerine ekrandaki yazının bunlardan biri olup olmadığını sor. Beklemesin diye, benzeyen yazıyla yeniden "
+    "arayıp ne yapılacağını 'ekranda ... yazıyorsa' diye koşullu olarak da anlatabilirsin."
 )
 TOOL_DISABLED = (
     "Bu araç bu firmada kapalı. İşyerine bu bilgiyi göremediğini söyle. Konunun kılavuzunda (get_guide) firma "
@@ -461,6 +466,14 @@ class ToolBox:
                 "found": True,
                 "note": SCREEN_TEXT_IS_A_CODE,
                 "response_code": {"code": code, **self.profile.response_codes[code]},
+            }
+        similar = similar_screen_messages(self.profile.screen_messages, query)
+        if similar:
+            return {
+                "text": query,
+                "found": False,
+                "message": SIMILAR_SCREEN_MESSAGES,
+                "similar_screen_texts": [message.text for message in similar],
             }
         return {"text": query, "found": False, "message": UNKNOWN_SCREEN_MESSAGE}
 

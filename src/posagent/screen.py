@@ -26,6 +26,11 @@ _REQUIRED = ("text", "meaning", "merchant_action", "resolved_by")
 _FOLD = str.maketrans("ıİşŞğĞüÜöÖçÇâÂîÎûÛ", "iisSgGuUoOcCaAiIuU")
 MATCH_THRESHOLD = 0.6
 _PREFIX = 5  # ek almış sözcükler (bilgisi / bilgileri) ilk harfleriyle eşleşir
+# Pek çok ekran yazısında geçen sözcükler: tek başlarına bir yazıyı ötekinden ayırmaz.
+_COMMON = frozenset(
+    "hata hatasi islem islemi islemler kart karti cihaz cihazi ekran ekrani uyari uyarisi mesaj mesaji "
+    "lutfen tekrar yeniden deneyin deneyiniz gerekli hazir degil yapilamadi yapilamiyor".split()
+)
 
 
 @dataclass(frozen=True)
@@ -87,12 +92,34 @@ def _score(phrase: str, query: str, query_tokens: list[str]) -> float:
     if phrase in query:
         return 1.0
     tokens = phrase.split()
-    hits = sum(
-        any(token == other or (len(token) >= _PREFIX and other.startswith(token[:_PREFIX])) for other in query_tokens)
-        for token in tokens
-    )
+    hits = sum(any(_same_word(token, other) for other in query_tokens) for token in tokens)
     # Bir iki sözcüklük ifadede ("HATA 12") kısmi eşleşme yanıltır: hepsi geçmeli.
     return hits / len(tokens) if len(tokens) > 2 or hits == len(tokens) else 0.0
+
+
+def _same_word(token: str, other: str) -> bool:
+    return token == other or (len(token) >= _PREFIX and other.startswith(token[:_PREFIX]))
+
+
+def similar_screen_messages(catalog: tuple[ScreenMessage, ...], query: str, *, limit: int = 3) -> list[ScreenMessage]:
+    """Eşleşme sayılmayacak kadar az benzeyen, ama ayırt edici bir sözcüğü paylaşan kayıtlar.
+
+    İşyeri yazının bir parçasını aktardığında ("limit aşıldı", "güncelleme lazım") anlamı vermek için
+    yeterli değildir; yalnızca "ekrandaki yazı bu mu?" diye sormak için kullanılır.
+    """
+    tokens = normalize(query).split()
+    scored = []
+    for position, message in enumerate(catalog):
+        hits = max(
+            sum(
+                len(token) >= _PREFIX and token not in _COMMON and any(_same_word(token, other) for other in tokens)
+                for token in normalize(phrase).split()
+            )
+            for phrase in (message.text, *message.aliases)
+        )
+        if hits:
+            scored.append((-hits, position, message))
+    return [message for _, _, message in sorted(scored)[:limit]]
 
 
 def find_screen_messages(catalog: tuple[ScreenMessage, ...], query: str, *, limit: int = 3) -> list[ScreenMessage]:

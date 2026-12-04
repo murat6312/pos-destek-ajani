@@ -11,8 +11,10 @@ bildirir (bkz. `Agent.reply`). Olaylar ekran içindir; dönen `Reply` iki kullan
 da aynıdır.
 """
 
+import json
 import re
 import time
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -50,6 +52,29 @@ bir talep varsa önce kaydı aç ve numarasını ver; kayıt gerekmiyorsa iletme
 cümlesini çıkar. Bu nottan işyerine söz etme.
 """
 
+# Model arada bir Türkçe bir sözcüğün ortasına başka alfabeden harf karıştırdı ("bulдум"; kayıtlı 3.203
+# yanıtın 4'ünde). İşyeri bozuk yazı görmemeli.
+_SCRIPT_NOTE = """\
+# Denetim notu
+
+Bu mesaja yazdığın yanıt taslağı işyerine gönderilmedi: taslakta Latin alfabesinde olmayan harfler \
+vardı ({found}). Yanıtını yalnızca Türkçe harflerle baştan yaz; içeriğini değiştirme. Bu nottan \
+işyerine söz etme.
+"""
+
+# Model arada bir kayıt numarasını kısaltarak yazdı ("TX00010258" yerine "TX10258"; 3.203 yanıtın 2'sinde)
+# ya da örnek olsun diye numara uydurdu. İşyeri var olmayan bir numarayla işlem aramamalı. Numara: büyük
+# harflerle başlayan, en az dört rakamlı belirteç (TX00010258, PS000009, TK000001, E-1024).
+_RECORD_ID = re.compile(r"(?<![\w-])[A-Z]{1,5}[-_]?\d{4,}(?![\w-])")
+_RECORD_NOTE = """\
+# Denetim notu
+
+Bu mesaja yazdığın yanıt taslağı işyerine gönderilmedi: taslakta bu oturumun kayıtlarında geçmeyen \
+bir numara vardı ({found}). İşlem, cihaz, talep ve kayıt numaralarını araç sonuçlarında yazdığı gibi, \
+kısaltmadan ve değiştirmeden yaz; örnek olsun diye numara uydurma, emin olmadığın numarayı yazma. \
+Yanıtını baştan yaz. Bu nottan işyerine söz etme.
+"""
+
 EventSink = Callable[[str, dict], None]
 
 
@@ -61,6 +86,20 @@ def strip_bold(text: str) -> str:
 def claims_handoff(text: str) -> bool:
     """Metin, ajanın bir talebi ilettiğini ya da kayıt açtığını söylüyor mu ("ilettim", "açtım", "oluşturdum")."""
     return bool(_HANDOFF_CLAIM.search(text.replace("İ", "i").replace("I", "ı").lower()))
+
+
+def foreign_letters(text: str) -> str:
+    """Metindeki Latin alfabesi dışındaki harfler (yinelenmeden, geçtiği sırayla); yoksa boş metin."""
+    found = dict.fromkeys(
+        char for char in text if char.isalpha() and not unicodedata.name(char, "LATIN").startswith("LATIN")
+    )
+    return "".join(found)
+
+
+def unknown_record_ids(text: str, known: str) -> list[str]:
+    """Metinde geçen ama `known` içinde (oturumun kaynakları) bulunmayan kayıt numaraları."""
+    known = known.upper()
+    return list(dict.fromkeys(token for token in _RECORD_ID.findall(text) if token not in known))
 
 
 def _clean(text: str) -> str:
@@ -125,6 +164,8 @@ class Agent:
         self.messages: list[dict] = []
         self.usage = Usage()  # oturum toplamı
         self._record_created = False  # bu oturumda destek kaydı ya da iade talebi açıldı mı
+        # Oturumda görülen numaraların kaynağı: sistem istemi, işyerinin yazdıkları, araç girdileri ve sonuçları.
+        self._known_text = [json.dumps(self.system, ensure_ascii=False)]
 
     def reply(self, user_text: str, *, on_event: EventSink | None = None) -> Reply:
         """Kullanıcı mesajını yanıtlar.
@@ -144,6 +185,7 @@ class Agent:
         self.toolbox.begin_turn()
         turn_start = len(self.messages)
         self.messages.append({"role": "user", "content": text})
+        self._known_text.append(text)
         reply = Reply(text="", stop_reason="", masked_card_numbers=masked)
         try:
             answer, reply.stop_reason = self._run_turn(reply, on_event)
@@ -196,6 +238,18 @@ class Agent:
                 on_event("text", {"text": visible[shown:]})
             return stream.get_final_message()
 
+    def _draft_problem(self, text: str) -> tuple[str, str, str] | None:
+        """Taslak işyerine gönderilemeyecek durumdaysa (kural, modele not, vazgeçme nedeni); değilse None."""
+        if claims_handoff(text) and not self._record_created:
+            return "handoff_claim_without_record", _HANDOFF_NOTE, "unverified_claim"
+        letters = foreign_letters(text)
+        if letters:
+            return "foreign_script", _SCRIPT_NOTE.format(found=letters), "garbled_text"
+        unknown = unknown_record_ids(text, " ".join(self._known_text))
+        if unknown:
+            return "unknown_record_id", _RECORD_NOTE.format(found=", ".join(unknown)), "unverified_record"
+        return None
+
     def _run_turn(self, reply: Reply, on_event: EventSink | None) -> tuple[str, str]:
         noted = False  # bu turda gönderilmeyen bir taslak için denetim notu eklendi mi
         for _ in range(self.max_steps):
@@ -230,6 +284,7 @@ class Agent:
                     reply.tool_calls.append(ToolCall(block.name, block.input, result.outcome))
                     if block.name in _RECORD_TOOLS and result.outcome == "ok":
                         self._record_created = True
+                    self._known_text += [json.dumps(block.input, ensure_ascii=False), result.content]
                     tool_result = {"type": "tool_result", "tool_use_id": block.id, "content": result.content}
                     if result.is_error:
                         tool_result["is_error"] = True
@@ -240,22 +295,25 @@ class Agent:
 
             text = "\n".join(block.text for block in response.content if block.type == "text").strip()
             if response.stop_reason == "end_turn" and text:
-                if claims_handoff(text) and not self._record_created:
-                    # Taslak gönderilmez ve geçmişe girmez. Model bir kez notla yeniden dener; iddia
+                problem = self._draft_problem(text)
+                if problem:
+                    rule, note, give_up_reason = problem
+                    # Taslak gönderilmez ve geçmişe girmez. Model bir kez notla yeniden dener; sorun
                     # sürerse hazır metin döner.
-                    self.audit.record("guard", rule="handoff_claim_without_record", text=_clean(text))
+                    self.audit.record("guard", rule=rule, text=_clean(text))
                     if on_event:
                         on_event("discard", {})
                     if noted:
-                        return self._give_up("unverified_claim")
+                        return self._give_up(give_up_reason)
                     # Not, sistem istemine eklenmez: turun önceki adımlarındaki düşünme bloklarının
                     # imzası sistem istemine bağlıdır, istem değişince API isteği reddeder (400).
                     # Bunun yerine geçmişin sonuna sistem rolünde bir mesaj eklenir ve orada kalır.
                     # Bu rolü her model kabul etmez (Haiku 5.5, Sonnet 5.5, Opus 5.5 eder; Sonnet 5 etmez).
-                    self.messages.append({"role": "system", "content": _HANDOFF_NOTE})
+                    self.messages.append({"role": "system", "content": note})
                     noted = True
                     continue
                 self.messages.append({"role": "assistant", "content": response.content})
+                self._known_text.append(text)
                 return text, "end_turn"
             if on_event:
                 on_event("discard", {})

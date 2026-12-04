@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from mock_tms.app import create_app
 from posagent.adapters.tms_http import HttpTmsAdapter
-from posagent.agent import CARD_WARNING, Agent, claims_handoff, strip_bold
+from posagent.agent import CARD_WARNING, Agent, claims_handoff, foreign_letters, strip_bold, unknown_record_ids
 from posagent.audit import AuditLog
 from posagent.firm import load_profile
 from posagent.pricing import PRICES_USD_PER_MTOK, Usage
@@ -140,12 +140,12 @@ def test_card_number_in_model_output_is_masked(seeded_db_path):
 
 
 def test_bold_markers_in_model_output_are_removed(seeded_db_path):
-    client = FakeClient(response(text("Kayıt numaranız: **TK000001**. Ret kodu **51**.")))
+    client = FakeClient(response(text("İşyeri numaranız: **M0001**. Ret kodu **51**.")))
     agent = make_agent(seeded_db_path, client)
 
     reply = agent.reply("Kartı geçmedi, kayıt açar mısınız?")
 
-    assert reply.text == "Kayıt numaranız: TK000001. Ret kodu 51."
+    assert reply.text == "İşyeri numaranız: M0001. Ret kodu 51."
     assert agent.audit.entries[-1]["text"] == reply.text  # denetim kaydı işyerinin gördüğü metni tutar
 
 
@@ -353,6 +353,84 @@ def test_failed_record_call_does_not_back_a_handoff_claim(seeded_db_path):
     # Not, araç sonuçlarını taşıyan kullanıcı mesajının ardına gelir.
     assert [m["role"] for m in client.requests[2]["messages"]] == ["user", "assistant", "user", "system"]
 
+
+# ---------------------------------------------- bozuk yazı ve kaynaksız numara
+
+
+def test_foreign_letters_are_found_and_turkish_ones_are_not():
+    assert foreign_letters("Satışı bulдум: 11:50, 2.312,50 TL") == "дум"
+    assert foreign_letters("Çığ, şöğüt, İĞÜŞÖÇ, âîû, WiFi, %2,99, 14:05 → TK000001 ✓") == ""
+    assert foreign_letters("") == ""
+
+
+def test_record_ids_must_come_from_the_session():
+    known = 'İşyeri numarası M0001 {"id": "TX00010258", "terminal_id": "PS000002"} işyeri yazdı: tk000007'
+    assert unknown_record_ids("TX00010258 numaralı satış PS000002 cihazında; kaydınız TK000007.", known) == []
+    assert unknown_record_ids("İade numarası: TX10258 (TX00010258)", known) == ["TX10258"]
+    assert unknown_record_ids("Cihaz numaranızı (örneğin PS000001) yazın, PS000001 gibi.", known) == ["PS000001"]
+    # Numara olmayanlar: model adları, yanıt kodları, tutar, saat, telefon, standart adı.
+    plain = "A8, T200, MX10 Mini; kod 05, 95, R1, MP-610; 1.250,00 TL; 14:05; 0850 000 00 00; ISO 8583; 2026 yılı"
+    assert unknown_record_ids(plain, "") == []
+
+
+def test_reply_with_foreign_letters_is_withheld_and_rewritten(seeded_db_path):
+    client = FakeClient(
+        response(tool_use("get_merchant_overview", "toolu_a")),
+        response(text("İşyerinizi bulдум, iki cihazınız var.")),
+        response(text("İşyerinizi buldum, iki cihazınız var.")),
+    )
+    agent = make_agent(seeded_db_path, client)
+
+    reply, seen = collect(agent, "Cihazlarımı görebiliyor musunuz?")
+
+    assert reply.stop_reason == "end_turn" and reply.text == "İşyerinizi buldum, iki cihazınız var."
+    assert "discard" in [name for name, _ in seen]
+    note = client.requests[2]["messages"][-1]
+    assert note["role"] == "system" and "Latin alfabesinde olmayan harfler" in note["content"] and "дум" in note["content"]
+    guard = [entry for entry in agent.audit.entries if entry["event"] == "guard"]
+    assert [entry["rule"] for entry in guard] == ["foreign_script"] and "bulдум" in guard[0]["text"]
+    assert all("bulдум" not in str(message["content"]) for message in agent.messages)
+
+
+def test_reply_with_a_record_number_from_nowhere_is_withheld(seeded_db_path):
+    client = FakeClient(
+        response(tool_use("get_merchant_overview", "toolu_a")),
+        response(text("Cihaz numaranızı (örneğin PS000777 gibi) yazar mısınız?")),
+        response(text("Hangi cihazda olduğunu yazar mısınız? PS000001 mi, PS000002 mi?")),
+    )
+    agent = make_agent(seeded_db_path, client)
+
+    reply = agent.reply("POS'um işlem almıyor.")
+
+    # İlk taslaktaki numara hiçbir kayıtta yok; ikinci taslaktakiler araç sonucundan geliyor.
+    assert reply.stop_reason == "end_turn" and reply.text.endswith("PS000001 mi, PS000002 mi?")
+    note = client.requests[2]["messages"][-1]
+    assert note["role"] == "system" and "PS000777" in note["content"] and "kısaltmadan" in note["content"]
+    assert [entry["rule"] for entry in agent.audit.entries if entry["event"] == "guard"] == ["unknown_record_id"]
+
+
+def test_numbers_the_merchant_wrote_or_the_session_showed_are_not_withheld(seeded_db_path):
+    client = FakeClient(
+        response(text("TX00099999 numaralı işlemi kayıtlarda arıyorum; işyeri numaranız M0001.")),
+        response(text("Az önce yazdığınız TX00099999 için tarih de gerekli.")),
+    )
+    agent = make_agent(seeded_db_path, client)
+
+    # İşyerinin kendi yazdığı numara (küçük harfle bile) ve sistem istemindeki işyeri numarası bilinen sayılır.
+    assert agent.reply("tx00099999 numaralı işlemime bakar mısınız?").stop_reason == "end_turn"
+    assert agent.reply("Neden bulamadınız?").stop_reason == "end_turn"
+    assert len(client.requests) == 2 and "guard" not in events(agent)
+
+
+def test_problem_repeated_after_the_note_becomes_the_fixed_message(seeded_db_path):
+    for draft, reason in (("Satışı bulдум.", "garbled_text"), ("Kaydınız TK123456 numarasıyla açık.", "unverified_record")):
+        client = FakeClient(response(text(draft)), response(text(draft)))
+        agent = make_agent(seeded_db_path, client)
+
+        reply = agent.reply("Dünkü satışım ne oldu?")
+
+        assert reply.stop_reason == reason and "tamamlayamadım" in reply.text and "0850 000 00 00" in reply.text
+        assert events(agent).count("guard") == 2 and agent.messages[-1] == {"role": "assistant", "content": reply.text}
 
 # -------------------------------------------------------------- hata durumları
 

@@ -92,4 +92,7 @@ def test_record_number_followed_by_a_time_label_is_not_a_duration():
     assert found("İşlem numarası: TX00008010\nSaat: 15:18\nTutar: 612,00 TL", SALE) == []
     # Yıl ile alt satırdaki "Saat:" etiketi de "2026 saat" diye okunuyordu.
     assert found("Tarih: 27 Kasım 2026\nSaat: 15:18", SALE) == []
+    # Tarihin yılı da "2026 gün" diye okunuyordu.
+    assert found("Satış 27 Kasım 2026 günü 15:18'de yapılmış.", SALE) == []
+    assert found("Satış 27 Kasım 2026 günü yapılmış, 3 gün içinde yansır.", SALE) == ["süre: 3 gün"]
     assert found("Kayıt 48 saat içinde yanıtlanır.") == ["süre: 48 saat"]
