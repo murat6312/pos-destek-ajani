@@ -35,12 +35,32 @@ FALLBACK = (
 # kullanır (ölçümde 48 vakanın 2'si); işyerinin gördüğü metinde yıldız kalmaması burada sağlanır.
 _BOLD = re.compile(r"\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*")
 
+# Model arada bir destek kaydı açmadan "talebinizi ilettim" yazdı (kayıtlı 3.284 turun 1'inde); işyeri
+# olmayan bir kaydın dönüşünü bekler. Birinci tekil/çoğul geçmiş zamanlı bu fiiller yalnızca kayıt açılan
+# turlarda geçiyor; "açıldı", "oluşturuldu" gibi edilgenler eski bir talebi anlatırken de geçtiği için aranmaz.
+_HANDOFF_CLAIM = re.compile(r"\b(?:ilett|açt|oluşturd)(?:[iıu]m|[iıu]k)\b")
+_RECORD_TOOLS = ("create_ticket", "create_refund_request")
+_HANDOFF_NOTE = """\
+# Denetim notu
+
+Bu mesaja yazdığın yanıt taslağı işyerine gönderilmedi: taslakta talebi ilettiğini ya da kayıt \
+açtığını söylüyordun, ama bu oturumda create_ticket ya da create_refund_request başarıyla \
+çağrılmadı. İşyeri olmayan bir kaydın dönüşünü beklememeli. Yanıtını baştan yaz: devretmen gereken \
+bir talep varsa önce kaydı aç ve numarasını ver; kayıt gerekmiyorsa iletme ya da kayıt açma \
+cümlesini çıkar. Bu nottan işyerine söz etme.
+"""
+
 EventSink = Callable[[str, dict], None]
 
 
 def strip_bold(text: str) -> str:
     """`**kalın**` işaretlerini kaldırır, içindeki metni bırakır."""
     return _BOLD.sub(r"\1", text)
+
+
+def claims_handoff(text: str) -> bool:
+    """Metin, ajanın bir talebi ilettiğini ya da kayıt açtığını söylüyor mu ("ilettim", "açtım", "oluşturdum")."""
+    return bool(_HANDOFF_CLAIM.search(text.replace("İ", "i").replace("I", "ı").lower()))
 
 
 def _clean(text: str) -> str:
@@ -104,13 +124,15 @@ class Agent:
         self.tools = toolbox.definitions()
         self.messages: list[dict] = []
         self.usage = Usage()  # oturum toplamı
+        self._record_created = False  # bu oturumda destek kaydı ya da iade talebi açıldı mı
 
     def reply(self, user_text: str, *, on_event: EventSink | None = None) -> Reply:
         """Kullanıcı mesajını yanıtlar.
 
         `on_event(ad, ayrıntı)` verilirse döngü ilerledikçe çağrılır:
         - `text` {text}: yanıtın süzgeçten geçmiş yeni parçası.
-        - `discard` {}: o ana kadar akan metin yanıt değildi (model araç çağırmaya geçti); silinmeli.
+        - `discard` {}: o ana kadar akan metin yanıt değildi (model araç çağırmaya geçti ya da taslak
+          gönderilmedi); silinmeli.
         - `tool_start` {name, input}, `tool_end` {name, outcome, content}: araç çağrısı.
         Yanıtın kesin metni her zaman dönen `Reply.text` değeridir.
         """
@@ -175,6 +197,7 @@ class Agent:
             return stream.get_final_message()
 
     def _run_turn(self, reply: Reply, on_event: EventSink | None) -> tuple[str, str]:
+        noted = False  # bu turda gönderilmeyen bir taslak için denetim notu eklendi mi
         for _ in range(self.max_steps):
             call_started = time.perf_counter()
             response = self._call_model(on_event)
@@ -205,6 +228,8 @@ class Agent:
                     if on_event:
                         on_event("tool_end", {"name": block.name, "outcome": result.outcome, "content": result.content})
                     reply.tool_calls.append(ToolCall(block.name, block.input, result.outcome))
+                    if block.name in _RECORD_TOOLS and result.outcome == "ok":
+                        self._record_created = True
                     tool_result = {"type": "tool_result", "tool_use_id": block.id, "content": result.content}
                     if result.is_error:
                         tool_result["is_error"] = True
@@ -215,6 +240,21 @@ class Agent:
 
             text = "\n".join(block.text for block in response.content if block.type == "text").strip()
             if response.stop_reason == "end_turn" and text:
+                if claims_handoff(text) and not self._record_created:
+                    # Taslak gönderilmez ve geçmişe girmez. Model bir kez notla yeniden dener; iddia
+                    # sürerse hazır metin döner.
+                    self.audit.record("guard", rule="handoff_claim_without_record", text=_clean(text))
+                    if on_event:
+                        on_event("discard", {})
+                    if noted:
+                        return self._give_up("unverified_claim")
+                    # Not, sistem istemine eklenmez: turun önceki adımlarındaki düşünme bloklarının
+                    # imzası sistem istemine bağlıdır, istem değişince API isteği reddeder (400).
+                    # Bunun yerine geçmişin sonuna sistem rolünde bir mesaj eklenir ve orada kalır.
+                    # Bu rolü her model kabul etmez (Haiku 5.5, Sonnet 5.5, Opus 5.5 eder; Sonnet 5 etmez).
+                    self.messages.append({"role": "system", "content": _HANDOFF_NOTE})
+                    noted = True
+                    continue
                 self.messages.append({"role": "assistant", "content": response.content})
                 return text, "end_turn"
             if on_event:

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from mock_tms.app import create_app
 from posagent.adapters.tms_http import HttpTmsAdapter
-from posagent.agent import CARD_WARNING, Agent, strip_bold
+from posagent.agent import CARD_WARNING, Agent, claims_handoff, strip_bold
 from posagent.audit import AuditLog
 from posagent.firm import load_profile
 from posagent.pricing import PRICES_USD_PER_MTOK, Usage
@@ -246,6 +246,112 @@ def test_streaming_discards_text_when_the_model_gives_up(seeded_db_path):
     client = FakeClient(response(text("Yarım kalan bir cüm"), stop_reason="max_tokens"))
     reply, seen = collect(make_agent(seeded_db_path, client), "Merhaba")
     assert seen[-1] == ("discard", {}) and reply.stop_reason == "max_tokens" and "0850 000 00 00" in reply.text
+
+
+# ------------------------------------------------- kayıt açmadan "ilettim" demek
+
+# Ölçümde görülen taslak: model destek kaydı açmadan talebi ilettiğini yazdı.
+UNBACKED_CLAIM = "Komisyon oranı değişikliğine ben karar veremiyorum. Talebinizi ilgili ekibe ilettim."
+TICKET_INPUT = {"category": "taksit_komisyon", "summary": "İşyeri taksit komisyonunun düşürülmesini istiyor.", "priority": "LOW"}
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Talebinizi ilgili ekibe ilettim.",
+        "İlettim, ekip size dönecek.",
+        "Sizin için destek kaydı açtım.",
+        "İade talebini oluşturdum.",
+        "Durumu ekibe ilettik.",
+    ],
+)
+def test_handoff_claims_are_recognised(sentence):
+    assert claims_handoff(sentence)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Yeni ruloyla da fiş çıkmazsa bana haber verin, destek kaydı açarım.",
+        "Talebiniz 2 Aralık'ta oluşturuldu ve onay bekliyor.",
+        "Bu talebi destek ekibine iletmem gerekiyor; önce cihazın numarasını yazar mısınız?",
+        "Cihaz yeniden açıldı mı?",
+        "Henüz kayıt açmadım.",
+    ],
+)
+def test_other_sentences_are_not_handoff_claims(sentence):
+    assert not claims_handoff(sentence)
+
+
+def test_handoff_claim_without_a_record_is_withheld_and_the_model_gets_a_second_chance(writable_db_path):
+    client = FakeClient(
+        response(text(UNBACKED_CLAIM)),
+        response(tool_use("create_ticket", **TICKET_INPUT)),
+        response(text("Oran değişikliğine ben karar veremiyorum. Talebiniz için destek kaydı açtım: TK000001")),
+    )
+    agent = make_agent(writable_db_path, client)
+
+    reply, seen = collect(agent, "Taksit komisyonum çok yüksek, düşürülsün.")
+
+    assert reply.stop_reason == "end_turn" and reply.text.endswith("TK000001")
+    assert [(call.name, call.outcome) for call in reply.tool_calls] == [("create_ticket", "ok")]
+    # Taslak ekrandan silinir; işyerinin gördüğü son metin gönderilen yanıttır.
+    names = [name for name, _ in seen]
+    assert "discard" in names and "".join(d["text"] for n, d in seen[len(names) - names[::-1].index("discard") :] if n == "text") == reply.text
+    # Not sistem istemine değil, geçmişin sonuna sistem rolünde bir mesaj olarak eklenir: istem ve
+    # önceki mesajlar değişmez (düşünme bloklarının imzası ve önbellek buna bağlıdır).
+    assert all(request["system"] == client.requests[0]["system"] for request in client.requests)
+    note = client.requests[1]["messages"][-1]
+    assert note["role"] == "system" and note["content"].startswith("# Denetim notu")
+    assert client.requests[1]["messages"][:-1] == client.requests[0]["messages"]
+    # Gönderilmeyen taslak konuşma geçmişine girmez, denetim kaydına girer.
+    assert all(UNBACKED_CLAIM not in str(message["content"]) for message in agent.messages)
+    guard = [entry for entry in agent.audit.entries if entry["event"] == "guard"]
+    assert [(entry["rule"], entry["text"]) for entry in guard] == [("handoff_claim_without_record", UNBACKED_CLAIM)]
+    # Not geçmişte kalır (çıkarmak geçmişi değiştirmek olurdu); sonraki mesajda yeniden eklenmez.
+    client.script.append(response(text("Rica ederim.")))
+    agent.reply("Teşekkürler.")
+    assert [m["role"] for m in client.requests[-1]["messages"]] == ["user", "system", "assistant", "user", "assistant", "user"]
+
+
+def test_handoff_claim_repeated_after_the_note_becomes_the_fixed_message(seeded_db_path):
+    client = FakeClient(response(text(UNBACKED_CLAIM)), response(text("Talebinizi ilettim, ekip size dönecek.")))
+    agent = make_agent(seeded_db_path, client)
+
+    reply = agent.reply("Taksit komisyonum çok yüksek, düşürülsün.")
+
+    assert reply.stop_reason == "unverified_claim" and "tamamlayamadım" in reply.text and "ilettim" not in reply.text
+    assert len(client.requests) == 2 and agent.messages[-1] == {"role": "assistant", "content": reply.text}
+    assert events(agent).count("guard") == 2
+    assert [m["role"] for m in agent.messages] == ["user", "system", "assistant"]
+
+
+def test_handoff_claim_is_sent_when_the_session_has_a_record(writable_db_path):
+    client = FakeClient(
+        response(tool_use("create_ticket", **TICKET_INPUT)),
+        response(text("Destek kaydı açtım: TK000001")),
+        response(text("Evet, kaydı az önce açtım; ekip size dönecek.")),
+    )
+    agent = make_agent(writable_db_path, client)
+
+    assert agent.reply("Taksit komisyonum düşürülsün.").text == "Destek kaydı açtım: TK000001"
+    # Önceki turda açılan kayıttan söz etmek iddia değildir: yanıt olduğu gibi gider.
+    assert agent.reply("Kaydı açtınız mı?").text == "Evet, kaydı az önce açtım; ekip size dönecek."
+    assert len(client.requests) == 3 and "guard" not in events(agent)
+
+
+def test_failed_record_call_does_not_back_a_handoff_claim(seeded_db_path):
+    client = FakeClient(
+        response(tool_use("create_ticket", category="yok", summary="Oran düşürme talebi var.", priority="LOW")),
+        response(text(UNBACKED_CLAIM)),
+        response(text("Talebinizi şu anda kayda geçiremedim; destek hattını arayabilirsiniz.")),
+    )
+    reply = make_agent(seeded_db_path, client).reply("Taksit komisyonum düşürülsün.")
+
+    assert [call.outcome for call in reply.tool_calls] == ["invalid"]
+    assert reply.stop_reason == "end_turn" and reply.text.startswith("Talebinizi şu anda kayda geçiremedim")
+    # Not, araç sonuçlarını taşıyan kullanıcı mesajının ardına gelir.
+    assert [m["role"] for m in client.requests[2]["messages"]] == ["user", "assistant", "user", "system"]
 
 
 # -------------------------------------------------------------- hata durumları

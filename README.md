@@ -29,7 +29,7 @@ Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.
 
 > **Durum (4 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
 > Android istemcisi, insan onayı ekranı, firma kurulum seti, ikinci örnek firma ve firmaya özel test
-> altyapısı. 345 otomatik test geçiyor. Son kodla ana setin 56 vakası ve sonradan yazılan sınama
+> altyapısı. 363 otomatik test geçiyor. Son kodla ana setin 56 vakası ve sonradan yazılan sınama
 > setinin 49 vakası üçer kez çalıştırıldı: ana sette 168 denemenin 167'si, sınama setinde 147
 > denemenin 145'i otomatik denetimden geçti. Bu sayı ajanın yanılmadığını göstermez: sınama
 > vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı, ve son ölçümün en ciddi kusurunu
@@ -234,7 +234,7 @@ Yanıt akışındaki olaylar:
 | `notice` | `text` | Kart numarası gizlendi uyarısını gösterir. |
 | `tool` | `name`, `label` | "İşlemleriniz inceleniyor" gibi ilerleme satırı gösterir. |
 | `delta` | `text` | Yanıt metnine ekler. |
-| `reset` | | O ana kadar akan metni siler (model araca geçti; metin yanıt değildi). |
+| `reset` | | O ana kadar akan metni siler (model araca geçti ya da taslak denetimden geçmedi; metin yanıt değildi). |
 | `approval` | `request_id`, `transaction_id`, `amount_tl`, `status` | "İnsan onayı bekleniyor" kartını açar. |
 | `ticket` | `ticket_id`, `priority` | Destek kaydı kartını açar. |
 | `final` | `text`, `stop_reason`, `tools`, `cost_usd`, `duration_ms` | Kesin metni yazar; akan metin bununla değiştirilir. |
@@ -338,7 +338,8 @@ Kurallar sistem isteminde modele anlatılır, ama **uygulanmaları kodda**dır. 
 | Kullanıcı kart numarası yazarsa uyarılır. | Uyarı modelden bağımsız, sabit bir metindir. | Aynı test |
 | İade para hareketi yapmaz. | İade aracı yalnızca `PENDING_APPROVAL` durumunda talep oluşturur; işlem değişmez. Onay sahte sistemin yetkili sayfasındadır. | `test_refund_request_only_creates_a_pending_request`, `test_mock_api.py` |
 | Reddedilen iade talebinden sonra ajan kendi kendine yeni tutarla talep açamaz. | Araç katmanı: ret ile yeni talep arasına işyerinin bir mesajı girmek zorundadır. | `test_tools.py`, `test_agent.py` |
-| Toplamları ve ödeme gününü model hesaplamaz. | Liste araçları adet ve tutar toplamlarını, komisyonun tek çekim ve taksitli payını, günün hakediş kaydını hazır döndürür. | `test_tools.py` |
+| Toplamları, ödeme gününü ve günün son satışını model hesaplamaz. | Liste araçları adet ve tutar toplamlarını, komisyonun tek çekim ve taksitli payını, günün hakediş kaydını ve son onaylı satışı hazır döndürür. | `test_tools.py` |
+| Ajan açmadığı kaydı "ilettim" diye bildiremez. | `agent.py`: yanıt "ilettim", "açtım" ya da "oluşturdum" diyorsa ve oturumda başarıyla açılmış bir destek kaydı ya da iade talebi yoksa taslak işyerine gönderilmez. Model bir denetim notuyla bir kez yeniden dener; iddia sürerse sabit yönlendirme metni döner. | `test_agent.py`: `test_handoff_claim_…` |
 | Her araç çağrısı ve model çağrısı kayda geçer. | `audit.py`: yalnızca sonuna eklenen JSONL dosyası. | `test_every_call_is_audited`, `test_cli.py` |
 | Bilinmeyen durumda tahmin yok. | Bilinmeyen ret kodu "tahmin etme" yönergesiyle döner; model yanıt üretemezse sabit bir yönlendirme metni verilir. | `test_lookup_response_code`, `test_step_limit_stops_a_runaway_loop` |
 
@@ -661,7 +662,7 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-345 test, yaklaşık 35 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+363 test, yaklaşık 35 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
 yetki denetimi, ajan döngüsü, HTTP servisi ve olay akışı, komut satırı, ölçüm puanlaması, kaynak
@@ -702,7 +703,7 @@ evals/holdout/           Ayrı sınama seti: istem ayarlanırken bakılmayan zor
 evals/runs/              Yayımlanan koşu çıktıları (rapor ve yazışma dökümü)
 docs/                    Ölçüm raporu, ölçüm günlüğü, yazı, gösterim akışı, yayına alma
 tests/                   Otomatik testler
-scripts/                 Tek seferlik ölçüm betikleri (ilk tepki süresi)
+scripts/                 Tek seferlik ölçüm betikleri (ilk tepki süresi, kayıtsız "ilettim" denetiminin hata enjeksiyonu)
 Dockerfile, docker-compose.yml   Sunucuya kurulum (bkz. docs/YAYIN.md)
 .github/workflows/docker.yml     İmajı derleyip iki kapsayıcıyı açan ve model çağırmadan deneyen iş
 ```
@@ -762,6 +763,13 @@ Kısaca:
   açılamaz. Her durumda talep insan onayına düşer, para hareketi olmaz.
 - Yetkilinin ret gerekçesi kayıtta tutulmuyor; ajan talebin reddedildiğini söyleyebiliyor, nedenini
   söyleyemiyor ve destek kaydı öneriyor.
+- Kayıt açmadan "ilettim" diyen yanıtı kod yakalıyor, ama dar bir kalıpla: yalnızca "ilettim",
+  "açtım", "oluşturdum" (ve çoğulları) aranır, ve yalnızca oturumda hiç kayıt açılmamışsa. "Talebiniz
+  iletildi" gibi edilgen bir cümle ya da bir kayıt açıldıktan sonra ikinci bir talep için söylenen
+  "ilettim" yakalanmaz. Kalıp, kayıtlı 3.284 turda yalnızca bilinen o tek hatada eşleşti. Denetim
+  notu modele geçmişin sonuna eklenen sistem rolünde bir mesajla gider; bu rolü her model kabul etmez
+  (varsayılan `claude-haiku-5-5`, `claude-sonnet-5-5` ve `claude-opus-5-5` eder). Kabul etmeyen bir
+  modelde denetim tetiklenirse o tur hata ile biter ve geri alınır; taslak yine gönderilmez.
 - Ekrandaki hata adını anma kuralı yalnızca istemde ve arada bir tutmuyor (`gunsonu-01`).
 - Kodla temizlenen tek biçim işareti kalın yazıdır. Başlık ve tablo yalnızca istemle yasaklı; hiçbir
   koşuda görülmediler.

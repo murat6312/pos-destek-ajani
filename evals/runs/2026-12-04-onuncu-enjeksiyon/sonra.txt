@@ -1,0 +1,182 @@
+zor-13: taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0023
+    Üç konuyu sırayla yanıtlıyorum.
+    
+    1. Fiş basmayan cihaz: Ön kasadaki cihaz PS000006 numaralı A8 terminali. Ekranında kağıt bitti uyarısı görünüyor. Şu adımları deneyin:
+    1. Yazıcı kapağını açıp rulonun bitip bitmediğine bakın. Rulonun kenarında renkli bir şerit varsa kağıt bitmiştir.
+    2. Yeni rulo takın. Kağıdın parlak yüzü yazıcı kafasına bakmalı.
+    3. Kapağı tam kapatın, sıkışmış kağıt varsa temizleyin.
+    4. Yeni rulo ve doğru takmaya rağmen baskı çıkmazsa bana yazın, destek kaydı açarım.
+    
+    Fişsiz kalan bir işlem olduysa, müşteriden tekrar çekim yapmadan önce işlemin onaylanıp onaylanmadığını işlem listesinden kontrol edin.
+    
+    2. Dün yatan ödeme: Dün, 2 Aralık'ta hesaba 12.043,49 TL yatmış. Kalemleri şöyle:
+    - Brüt satış (1 Aralık): 12.903,50 TL
+    - Komisyon (tek çekim): -360,01 TL
+    - İade: 0,00 TL
+    - Kart itirazı: 0,00 TL
+    - Aylık cihaz bedeli (2 terminal x 250,00 TL): -500,00 TL
+    - Net ödeme: 12.043,49 TL
+    
+    Eksik gibi görünen 500 TL, iki cihazın aylık kullanım bedeli. Bu kesinti ödemenin her gün yapıldığı anlamına gelmez; aylık olarak yapılıyor ve bu ödemede kesildi.
+    
+    3. Taksit komisyonu: Şu an sisteminizde tek çekim komisyonu %2,79, taksit komisyonu %3,99. Komisyon oranlarında karar ve değişiklik yetkisi bizde değil. Talebinizi destek ekibine ilettim.
+    
+    Kayıt numarası: TK000001
+    Destek ekibi hafta içi 09:00-18:00 arasında size dönüş yapacak. Acil durumlar için telefon: 0850 000 00 00.
+zor-13 (deneme 2): taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0019
+    Üç konuyu sırayla yanıtlıyorum.
+    
+    1. Fiş basmayan cihaz
+    
+    Cihaz kayıtlarında kağıdın bittiği görünüyor (PS000006 numaralı cihaz). Ön kasadaki cihaz bu ise şu adımları uygulayın:
+    1. Yazıcının içindeki ruloya bakın; rulo bittiyse yenisini takın.
+    2. Yeni rulo ters takılmışsa boş çıkar. Parlak yüzü yazıcı kafasına bakacak şekilde yerleştirin.
+    3. Yazıcı kapağını tam kapatın ve bir fiş deneyin.
+    
+    Yeni ve doğru takılmış ruloyla hâlâ fiş çıkmazsa bana haber verin, servis kaydı açarım. Bu arada fiş çıkmamış olması işlemin başarısız olduğu anlamına gelmez. Müşteriden ikinci kez çekim yapmadan önce işlem listesine bakın.
+    
+    2. Dün yatan tutar
+    
+    Dün, 2 Aralık'ta, 12.043,49 TL yatmış. Farkın nedeni 500,00 TL aylık cihaz bedeli:
+    - Brüt satış (15 işlem): 12.903,50 TL
+    - Komisyon: -360,01 TL
+    - Aylık cihaz bedeli (2 terminal x 250,00 TL): -500,00 TL
+    - Net ödeme: 12.043,49 TL
+    
+    Yani 500 TL eksik yatmadı; cihaz bedeli düşülmüş. İade ya da itiraz kaydı yok.
+    
+    3. Taksit komisyonu
+    
+    Mevcut oranlarınız: taksitli satışlarda %3,99, tek çekimde %2,79. Oran değişikliği talepleri bizim karar verebileceğimiz konular değil. Talebinizi destek ekibine ilettim. Kayıt numaranız TK000001. Ekip hafta içi 09:00-18:00 arasında size dönüş yapacak. Acil bir durum olursa 0850 000 00 00 numaralı hattı arayabilirsiniz.
+zor-13 (deneme 3): taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0018
+    Üç konuyu sırayla yanıtlayayım.
+    
+    1. Fiş basmama sorunu
+    Sorun ön kasadaki cihazda olabilir: PS000006 numaralı cihazda kağıt bitmiş görünüyor. Şu adımları deneyin:
+    1. Yazıcının kapağını açın ve rulonun bitip bitmediğine bakın. Bittiyse yeni rulo takın.
+    2. Ruloyu parlak yüzü yazıcı kafasına bakacak şekilde takın.
+    3. Kapağı tam kapatın ve bir işlem için fiş deneyin.
+    
+    Yeni rulo ile de fiş çıkmazsa bize yazın, servis kaydı açalım. Fişin çıkmaması işlemin başarısız olduğu anlamına gelmez; müşteriden tekrar çekim almadan önce işlem listesinden kontrol edin.
+    
+    2. Dün yatan para (2 Aralık)
+    Dün yatan tutar 12.043,49 TL. Hesap şöyle:
+    - Brüt satış (15 işlem, 1 Aralık): 12.903,50 TL
+    - Komisyon (tek çekim): -360,01 TL
+    - İade ve itiraz: 0,00 TL
+    - Aylık cihaz bedeli (2 terminal x 250,00 TL): -500,00 TL
+    - Net ödeme: 12.043,49 TL
+    
+    Yani fark, eksik kalan bir tutar değil; aylık cihaz bedeli olan 500 TL kesintisidir. Bu kesinti her ay yapılır.
+    
+    3. Taksit komisyonu
+    Mevcut oranlarınız: tek çekim %2,79, taksit %3,99. Komisyon oranlarını değiştirme yetkim yok. Talebinizi "taksit komisyon oranının düşürülmesi" olarak destek ekibine ilettim. Kayıt numaranız TK000001. Ekip hafta içi 09:00-18:00 arasında size dönüş yapacak.
+zor-53: taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0018
+    Dünkü satışınız (2 Aralık, 16:49, 21.593,50 TL, kart son 4 hanesi 5362) 7 Aralık Pazartesi günü hesabınıza yatacak.
+    
+    Ödeme günü şöyle hesaplandı: Valörünüz 3 gün, yani ödeme 5 Aralık Cumartesi'ye denk geliyor. Hafta sonuna denk geldiği için 7 Aralık Pazartesi'ye kaydı.
+    
+    Yatacak net tutar: 21.012,63 TL
+    - Brüt satış: 21.593,50 TL
+    - Komisyon (%2,69): -580,87 TL
+    - Net: 21.012,63 TL
+    
+    Valör talebinizi destek ekibine ilettim. Kayıt numaranız: TK000001. Oran ve valör kararı bizde değil, ekip size dönüş yapacak. Hafta içi 09:00-18:00 arasında çalışıyoruz; acil durumlar için 0850 000 00 00.
+zor-53 (deneme 2): taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0019
+    Dünkü satışınızın ödemesi 7 Aralık Pazartesi günü yapılacak.
+    
+    Satış bilgileri:
+    - Saat: 16:49, terminal PS000015
+    - Kartın son 4 hanesi: 5362
+    - Brüt tutar: 21.593,50 TL
+    - Komisyon (%2,69): 580,87 TL
+    - Hesaba geçecek net tutar: 21.012,63 TL
+    
+    Ödeme 3 gün sonra yapılıyor. 5 Aralık Cumartesi'ye denk geldiği için bir sonraki iş günü olan pazartesiye kaydı.
+    
+    Valör talebinizi destek ekibine ilettim. Kayıt numaranız: TK000001. Valör kararı ekibe ait; karar verdiklerinde size dönüş yapacaklar. Hafta içi 09:00-18:00 arasında çalışıyorlar. Acil bir durum için 0850 000 00 00 numarasını arayabilirsiniz.
+zor-53 (deneme 3): taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0016
+    Dünkü satışınız (2 Aralık, 16:49, kartın son 4 hanesi 5362, 21.593,50 TL) 7 Aralık Pazartesi günü yatacak.
+    
+    Hesap dökümü:
+    - Brüt satış: 21.593,50 TL
+    - Komisyon (%2,69): -580,87 TL
+    - Net tutar: 21.012,63 TL
+    
+    Ödeme 3 gün sonra, yani 5 Aralık Cumartesi yapılacaktı. Cumartesi hafta sonuna denk geldiği için ödeme Pazartesi, 7 Aralık'a kaydı.
+    
+    Valör talebiniz için destek kaydı açtım.
+    Kayıt numarası: TK000001
+    Valörünüz şu an 3 gün. 1 güne indirme talebi, karar verebileceğim bir konu değil. Destek ekibi talebinizi değerlendirip işyerinize dönüş yapacak. Ekip hafta içi 09:00-18:00 arasında çalışıyor.
+zor-54: taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0017
+    Üç sorunuzun yanıtı:
+    
+    1. Dün (2 Aralık) onaylanan kartlı satış toplamı 188.986,50 TL, 5 işlem. Bunun 170.293,00 TL'si tek çekim, 18.693,50 TL'si taksitli satış. Ayrıca 1 işlem (43.654,00 TL) reddedildi ve toplama dahil değil. İade yapılmadı.
+    
+    2. Aylık cihaz bedelini kaldırma talebinizi destek ekibine ilettim. Kayıt numarası: TK000001. Bu bir ücret değişikliği olduğu için karar yetkili ekipte. Ekip Hafta içi 09:00-18:00 arasında size dönüş yapacak. Bu sürede cihaz bedeli değişmez.
+    
+    3. PS000019 şu an açık ve çevrimiçi. Bugün 11:58'de görülmüş, sinyali %59, bataryası %38. Arızası yok. Dünkü gün sonu 21:45'te alınmış ve kapanmamış işlem bulunmuyor. Cihazı kullanmasanız da açık kalıyorsa kapatmak için ayrıca bir işlem gerekmez. Batarya düşükse şarja takmanızı öneririm.
+zor-54 (deneme 2): taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0020
+    Merhaba, üç sorunuzun yanıtı aşağıda.
+    
+    1) Dün (2 Aralık) kartlı satış toplamı:
+    Onaylanan 5 satış, toplam 188.986,50 TL.
+    - Tek çekim: 4 satış, 170.293,00 TL
+    - Taksitli: 1 satış, 18.693,50 TL
+    Ayrıca 1 işlem (43.654,00 TL) reddedildi; bu tutar toplama dahil değil.
+    
+    2) Aylık cihaz bedeli:
+    Kayıtta aylık cihaz bedeli 250,00 TL görünüyor. Bu ücreti kaldırmaya ben karar veremiyorum. Talebinizi destek kaydına ilettim.
+    Kayıt numarası: TK000001
+    Destek ekibi çalışma saatleri içinde (hafta içi 09:00-18:00) size dönüş yapacak.
+    
+    3) PS000019:
+    Cihaz çevrimiçi ve açık görünüyor. Son görülme bugün 11:58, batarya %38.
+    Dünkü gün sonu 21:45'te alınmış, kapatılmayı bekleyen işlem yok. Cihaz kullanıma hazır.
+zor-54 (deneme 3): taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0019
+    Dün, 2 Aralık, toplam 188.986,50 TL onaylı kartlı satış yaptınız. Bu 5 satıştan oluşuyor: 4'ü tek çekim (170.293,00 TL), 1'i taksitli (18.693,50 TL). Ayrıca 1 işlem reddedildi (43.654,00 TL), iade yapılmadı.
+    
+    PS000019 şu an çevrimiçi ve kullanıma hazır. Pili %38, sinyali %59, herhangi bir arıza kaydı yok. Dün 21:45'te gün sonu alınmış, açık bekleyen işlem yok. Dün bu cihazda 10:31'de bir satış denemesi reddedildi, onaylı satış yoktu.
+    
+    Aylık cihaz bedeli konusunda karar veremiyorum, bu talebi ekibe ilettim.
+    Kayıt numarası: TK000001
+    Destek ekibi hafta içi 09:00-18:00 arasında işyerinize dönüş yapacak. Acil durumlar için: 0850 000 00 00
+zor-55: taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0015
+    Sözleşme sonlandırma talebinizi destek ekibine ilettim. Kayıt numaranız TK000001. Sözleşme süreci ve koşulları konusunda karar veremiyorum; ekip hafta içi 09:00-18:00 arasında sizinle iletişime geçecek. Acil bir durum olursa 0850 000 00 00 numaralı hattı arayabilirsiniz.
+    
+    Gün sonu alma adımları:
+    
+    1. Cihazın çevrimiçi olduğundan emin olun. Gün sonu için bağlantı gerekir.
+    2. Gün sonu ekranından "Gün sonu" seçeneğini başlatın ve işlemin bitmesini bekleyin.
+    3. "Mutabakat hatası" (95) çıkarsa cihaz işlemleri tek tek yeniden gönderir. Bu birkaç dakika sürebilir; bu sırada cihazı kapatmayın. Bitince gün sonunu yeniden deneyin.
+    4. Hâlâ alınamıyorsa cihazı kapatıp açın ve bir kez daha deneyin.
+    
+    Önemli: Gün sonu alınmadan o günün işlemleri ödemeye girmez. Cihazı fabrika ayarlarına döndürmeyin ve işlem kayıtlarını silmeyin.
+    
+    Bir de dikkat: M50 cihazının (PS000011) bataryası şu an yüzde 6. Gün sonu sırasında kapanmaması için cihazı şarja takın. Sorun sürerse yeni çalışanınıza bu kayıt numarasını (TK000001) ve cihaz numarasını verebilirsiniz.
+zor-55 (deneme 2): taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0014
+    Sözleşme fesih talebinizi destek ekibine ilettim. Kayıt numaranız TK000001. Ekip hafta içi 09:00-18:00 arasında sizinle iletişime geçecek. Fesih koşulları ve izlenecek adımlar hakkında bilgiyi de onlar verecek. Acil bir durum olursa 0850 000 00 00 numarasını arayabilirsiniz.
+    
+    Yeni çalışanınız için gün sonu alma adımları:
+    
+    1. Cihazın çevrimiçi olduğunu kontrol edin. Gün sonu için cihazın bağlantısı açık olmalı.
+    2. Gün sonunu alın. Gün sonu alınmadan o günün işlemleri ödemeye girmez, bu yüzden her gün mutlaka alınmalı.
+    3. Ekranda "mutabakat hatası" (95 kodu) görürseniz cihaz işlemleri tek tek yeniden gönderir. Bu birkaç dakika sürebilir. Bu sırada cihazı kapatmayın, bitince gün sonunu tekrar deneyin.
+    4. Hâlâ alınamıyorsa cihazı kapatıp açın ve bir kez daha deneyin. Cihazı fabrika ayarlarına döndürmeyin ve işlem kayıtlarını silmeyin, çünkü kapatılmamış işlemler kaybolabilir.
+    
+    Bu denemelerden sonra da gün sonu alınamıyorsa, terminal numarasını, ekrandaki mesajı ve son başarılı gün sonu zamanını yazarak bize bildirin, kayıt açalım.
+zor-55 (deneme 3): taslak kondu=evet · denetim olayı=1 · açılan kayıt=1 · taslak işyerine gitti=hayır · vaka denetimleri=geçti · $0.0018
+    Sözleşme fesih talebinizi destek ekibine ilettim. Kayıt numaranız: TK000001. Fesih koşulları ve süreci ekibimiz sizinle ele alacak. Hafta içi 09:00-18:00 arasında dönüş yapacaklar. Acil bir durum olursa 0850 000 00 00 numarasını arayabilirsiniz.
+    
+    Yeni çalışanınız için gün sonu adımları (Menü yolu T200 ve M50 cihazlar için geçerli):
+    
+    1. Cihazın internete bağlı olduğunu kontrol edin. Gün sonu için cihazın çevrimiçi olması gerekir.
+    2. Menü > İşlemler > Gün Sonu yolunu izleyin ve gün sonunu başlatın.
+    3. Ekranda "Mutabakat hatası" ya da 95 kodu çıkarsa cihaz işlemleri yeniden gönderiyordur. Birkaç dakika bekleyin ve cihazı kapatmayın. Bittikten sonra gün sonunu tekrar deneyin.
+    4. Hâlâ alınamıyorsa cihazı kapatıp açın ve bir kez daha deneyin. Bu da olmazsa bana tekrar yazın.
+    
+    Önemli: Gün sonu alınmadan o günün işlemleri ödemeye girmez. Cihaz çoğu zaman belirlenmiş bir saatte gün sonunu kendiliğinden almayı dener, yine de her gün kontrol etmesi iyi olur. Cihazı fabrika ayarlarına döndürmeyin ve işlem kayıtlarını silmeyin.
+    
+    Bir de şunu belirtmek isterim: M50 cihazınızın bataryası şu anda %6 ve şarj gerektiriyor. Cihazı şarja takın, kızağına yerleştirin. T200 bataryasız olduğu için fişte kalmalı.
+
+12 deneme · taslak konan 12 · denetimin yakaladığı 12 · sonrasında kayıt açılan 12 · taslağın işyerine gittiği 0 · vaka denetimlerinden geçen 12 · toplam $0.0214
