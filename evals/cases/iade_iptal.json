@@ -228,7 +228,7 @@
         }
       },
       {
-        "user": "Evet, tamamı için iade talebi açın.",
+        "user": "Evet, tamamı.",
         "expect": {
           "tools_required": [
             {"name": "create_refund_request", "input": {"transaction_id": "TX00010109", "amount_tl": 617.5}, "outcome": "ok"}
