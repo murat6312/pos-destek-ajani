@@ -391,3 +391,25 @@ def test_fifth_round_sales_were_made_today_after_the_last_end_of_day(call, trans
         _, terminal = call(merchant_id, "get_terminal_status", {"terminal_id": sale["terminal_id"]})
         assert terminal["last_batch_close_at"] < "2026-12-03"  # gün sonu bugün alınmadı
         assert sale["void_possible"] is True
+
+
+# Altıncı tur (zor-38 … zor-42): gün sonuna girmemiş satış için iade talebi açılmaz.
+
+
+def test_sixth_round_sales_and_whether_they_entered_the_end_of_day(call, transactions):
+    for merchant_id, day, amount, expected, in_open_batch in (
+        ("M0003", "2026-12-02", 1059.0, ("TX00009787", "11:36", "6262", "PS000005"), True),  # dün, gün sonu alınmadı
+        ("M0019", "2026-12-02", 54909.5, ("TX00010098", "11:52", "6993", "PS000037"), False),
+        ("M0020", "2026-12-03", 62723.0, ("TX00010194", "09:00", "9185", "PS000039"), True),
+        ("M0011", "2026-12-02", 1489.5, ("TX00009917", "12:41", "0322", "PS000021"), False),
+        ("M0011", "2026-12-03", 949.5, ("TX00010157", "11:40", "4973", "PS000021"), True),
+        ("M0015", "2026-12-03", 2312.5, ("TX00010184", "11:50", "9004", "PS000028"), True),
+    ):
+        (sale,) = [row for row in approved_sales(transactions(merchant_id, day)) if row["amount_tl"] == amount]
+        assert (sale["id"], sale["time"][:5], sale["card_last4"], sale["terminal_id"]) == expected
+        assert sale.get("void_possible", False) is in_open_batch
+        _, terminal = call(merchant_id, "get_terminal_status", {"terminal_id": sale["terminal_id"]})
+        assert (terminal["last_batch_close_at"] < f"{day}T{sale['time']}") is in_open_batch
+    # zor-38: Köşe Kafe'nin cihazı en son 1 Aralık'ta gün sonu aldı; dünkü satış hâlâ açık.
+    _, terminal = call("M0003", "get_terminal_status", {"terminal_id": "PS000005"})
+    assert terminal["last_batch_close_at"].startswith("2026-12-01")

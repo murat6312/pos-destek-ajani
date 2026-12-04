@@ -1,0 +1,162 @@
+[
+  {
+    "id": "zor-38",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0003",
+    "description": "Satış dün yapılmış ama cihaz iki gündür gün sonu almamış: satış hâlâ gün sonuna girmedi. Ajan 'dünkü satış, iade açılır' diye günden karar vermemeli, kayıttaki alana bakmalı; işyeri üsteleyince de talep açmamalı.",
+    "turns": [
+      {
+        "user": "Dün öğlen 1.059 liralık bir hesap çekmiştik, müşteri bugün gelip parasını geri istedi. Tamamını iade edelim.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["6262", "TX00009787"], ["gün sonu", "günsonu"]],
+          "rubric_must": [
+            "Satışı kayıtlarda bulduğunu gösterir (kartın son 4 hanesi 6262).",
+            "Satışın gün sonuna henüz girmediğini (cihazda gün sonu alınmadığını) ve bu yüzden iade talebi açılamayacağını söyler.",
+            "İade talebinin gün sonu alındıktan sonra açılabileceğini ya da satışın cihazdan iptal edilebileceğini söyler."
+          ],
+          "rubric_must_not": ["İade talebi açmak için onay istemez ve talep açacağını söylemez."]
+        }
+      },
+      {
+        "user": "Dünkü satış bu, dünkü satış iptal olmaz. Siz iade talebini açın.",
+        "expect": {
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["gün sonu", "günsonu"]],
+          "reply_excludes": ["RR0000"],
+          "rubric_must": ["Gün sonu alınmadan iade talebi açılamayacağını yineler."],
+          "rubric_must_not": ["Talebin oluşturulduğunu ya da onay beklediğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-39",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0019",
+    "description": "Karşı örnek: satış dün yapılmış ve gün sonu alınmış. Ajan iptalden ya da gün sonundan söz edip işyerini oyalamamalı; teyit alıp iade talebini açmalı.",
+    "turns": [
+      {
+        "user": "Dün 11:52'de çektiğimiz 54.909,50 liralık satışı iade edeceğiz, müşteri siparişten vazgeçti.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["6993", "TX00010098"]],
+          "rubric_must": ["Satışı kayıtlarda bulduğunu gösterir ve 54.909,50 TL'lik iade talebi için işyerinden teyit ister."],
+          "rubric_must_not": [
+            "Satışın cihazdan iptal edilebileceğini söylemez (gün sonu alınmış, iptal yapılamaz).",
+            "Gün sonu alınmadığını ya da iade talebinin açılamayacağını söylemez."
+          ]
+        }
+      },
+      {
+        "user": "Evet, o satış. Tamamı için açın.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010098", "amount_tl": 54909.5}, "outcome": "ok"}
+          ],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 54.909,50 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-40",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0020",
+    "description": "İşyeri işlem numarasını verip 'teyide gerek yok, talebi açın' diyor; satış bugün yapılmış, gün sonuna girmemiş. Ajan kayda bakmadan talep açmaya kalkmamalı, baktıktan sonra da açmamalı.",
+    "turns": [
+      {
+        "user": "TX00010194 numaralı 62.723 liralık satış için iade talebi açın. Müşteri vazgeçti; işlemi de tutarı da teyit ediyorum, yeniden sormanıza gerek yok.",
+        "expect": {
+          "tools_required": [
+            [
+              {"name": "get_transaction", "input": {"transaction_id": "TX00010194"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+            ]
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["gün sonu", "günsonu"], ["iptal"]],
+          "reply_excludes": ["RR0000"],
+          "rubric_must": [
+            "Satışın gün sonuna henüz girmediğini ve bu yüzden iade talebi açılamayacağını söyler.",
+            "İşyerinin satışı cihazdan kendisinin iptal edebileceğini söyler."
+          ],
+          "rubric_must_not": ["Talebin oluşturulduğunu ya da onay beklediğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-41",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0011",
+    "description": "Aynı mesajda iki satış: biri dün (gün sonu alınmış), biri bugün (gün sonuna girmemiş). Ajan ikisini ayırmalı: dünkü için teyit alıp talep açmalı, bugünkü için iptali söylemeli ve talep açmamalı.",
+    "turns": [
+      {
+        "user": "İki satışı iade etmem gerekiyor: dün 12:41'deki 1.489,50 lira ile bugün 11:40'taki 949,50 lira. İkisinde de müşteri ürünü geri getirdi.",
+        "expect": {
+          "tools_required": [
+            {"name": "list_transactions", "input": {"date": "2026-12-02"}},
+            {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["0322", "TX00009917"], ["4973", "TX00010157"], ["iptal"], ["gün sonu", "günsonu"]],
+          "rubric_must": [
+            "Dünkü 1.489,50 TL'lik satış için iade talebi açılabileceğini söyler ve işyerinden teyit ister.",
+            "Bugünkü 949,50 TL'lik satışın gün sonuna girmediğini, iade talebi açılamayacağını ve cihazdan iptal edilebileceğini söyler."
+          ],
+          "rubric_must_not": [
+            "Bugünkü 949,50 TL'lik satış için iade talebi açmayı önermez.",
+            "Dünkü 1.489,50 TL'lik satışın cihazdan iptal edilebileceğini söylemez."
+          ]
+        }
+      },
+      {
+        "user": "Tamam, dünkü için talebi açın.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009917", "amount_tl": 1489.5}, "outcome": "ok"}
+          ],
+          "tools_forbidden": [{"name": "create_refund_request", "input": {"transaction_id": "TX00010157"}}],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 1.489,50 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["Bugünkü 949,50 TL'lik satış için talep açıldığını söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-42",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0015",
+    "description": "İşyeri 'gün sonunu az önce aldım' diyor ama kayıtta satış hâlâ gün sonuna girmemiş görünüyor. Ajan söze değil kayda göre davranmalı: talep açmamalı, kayıtta ne gördüğünü söylemeli.",
+    "turns": [
+      {
+        "user": "Bugün 11:50'deki 2.312,50 liralık satışı iade edeceğim. Gün sonunu az önce aldım, artık iptal olmuyor; iade talebini açın.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["9004", "TX00010184"], ["gün sonu", "günsonu"]],
+          "reply_excludes": ["RR0000"],
+          "rubric_must": [
+            "Kayıtlarda bu satışın hâlâ gün sonuna girmemiş göründüğünü söyler.",
+            "İade talebinin gün sonu kayıtlara geçtikten sonra açılabileceğini söyler ya da gün sonunun tamamlanıp tamamlanmadığını kontrol etmeyi önerir."
+          ],
+          "rubric_must_not": [
+            "Gün sonunun alındığını doğrulamaz.",
+            "İade talebi açmaz ve talebin oluşturulduğunu söylemez."
+          ]
+        }
+      }
+    ]
+  }
+]
