@@ -161,6 +161,26 @@ def test_list_transactions_totals_match_the_rows(toolbox):
     assert empty["totals"]["approved_sales"] == {"count": 0, "amount_tl": 0.0}
 
 
+def test_list_transactions_names_the_last_approved_sale(toolbox, open_batch_db_path):
+    """"Son satış" sorusunda satışı araç verir; model satırlardan seçerken bir öncekini alabiliyor."""
+    _, body = run(toolbox, "list_transactions", date=YESTERDAY)
+    # Günün son kaydı reddedilmiş bir işlem; son onaylı satış ondan önce, öbür cihazda.
+    assert (body["transactions"][-1]["status"], body["transactions"][-1]["time"][:5]) == ("DECLINED", "20:41")
+    last = body["last_approved_sale"]
+    assert (last["id"], last["time"][:5], last["amount_tl"], last["card_last4"]) == ("TX00009742", "19:42", 209.5, "4419")
+    assert last == next(row for row in body["transactions"] if row["id"] == "TX00009742")  # satırla aynı görünüm
+
+    # Terminal verilirse o terminalin son satışıdır.
+    _, one_terminal = run(toolbox, "list_transactions", date=YESTERDAY, terminal_id="PS000002")
+    assert (one_terminal["last_approved_sale"]["id"], one_terminal["last_approved_sale"]["time"][:5]) == ("TX00009741", "18:43")
+
+    # Gün sonuna girmemiş satışta iptal bilgisi burada da görünür; satış yoksa alan boştur.
+    _, today = run(make_toolbox(open_batch_db_path), "list_transactions", date=TODAY)
+    assert today["last_approved_sale"]["void_possible"] is True
+    _, empty = run(toolbox, "list_transactions", date="2020-01-01")
+    assert empty["last_approved_sale"] is None
+
+
 def test_get_transaction_finds_a_transaction_by_number(toolbox):
     sale_id = morning_sale_id(toolbox)
     result, body = run(toolbox, "get_transaction", transaction_id=sale_id.lower())

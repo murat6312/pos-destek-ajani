@@ -325,6 +325,9 @@ class ToolBox:
                 "approved_refunds": _total([r for r in rows if r["type"] == "REFUND" and r["status"] == "APPROVED"]),
                 "declined": _total([row for row in rows if row["status"] == "DECLINED"]),
             },
+            # "Son satışı iade edin" denince model satırlardan seçerken arada bir önceki satışı aldı
+            # (ölçümde 28 denemenin 2'si); son onaylı satışı araç verir.
+            "last_approved_sale": _transaction_view(max(sales, key=lambda row: row["ts"])) if sales else None,
             "day_settlement": self._day_settlement(on) if sales else None,
             "transactions": [_transaction_view(row) for row in rows],
         }
@@ -484,7 +487,12 @@ class ToolBox:
                 "type değerleri: SALE=satış, REFUND=iade. totals alanı listelenen işlemlerin adet ve tutar "
                 "toplamlarını verir: onaylanan satışlar (ayrıca tek çekim ve taksitli olarak), onaylanan iadeler, "
                 "reddedilenler. Adet ya da toplam söyleyeceksen bu alandan oku, satırları kendin toplama. "
-                "Onaylanmış her satışta refunded_tl o satış için gerçekleşmiş iadelerin toplamıdır; 0 ise iade "
+                "last_approved_sale alanı listelenen işlemler içindeki en son onaylanmış satıştır (terminal_id "
+                "verdiysen o terminalin, vermediysen işyerinin bütün terminallerinin). İşyeri 'son satış' derse "
+                "satışı satırlardan kendin seçme, bu alandan oku; belirli bir cihazın son satışını soruyorsa o "
+                "cihazın terminal_id değeriyle çağır. Reddedilen ve iptal edilen işlemler bu alana girmez: işyeri "
+                "geçmeyen son işlemi ya da günün ilk satışını soruyorsa satırlara bak. Onaylı satış yoksa alan "
+                "boştur. Onaylanmış her satışta refunded_tl o satış için gerçekleşmiş iadelerin toplamıdır; 0 ise iade "
                 "yapılmamıştır. void_possible: true olan satış gün sonuna henüz girmemiştir: bu satış için iade "
                 "talebi açılamaz (create_refund_request reddedilir); işyeri satışın tamamını cihazdan iptal "
                 "edebilir (onay gerekmez), kısmi tutar için iade talebi gün sonu alındıktan sonra açılabilir. Alan "
