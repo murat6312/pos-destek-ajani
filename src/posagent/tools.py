@@ -481,7 +481,10 @@ class ToolBox:
             tool(
                 "list_transactions",
                 "İşyerinin belirli bir gündeki kart işlemlerini listeler. Bir işlemi bulmak, ret kodunu görmek ya "
-                "da iade talebinden önce işlem numarasını öğrenmek için kullan. status değerleri: "
+                "da iade talebinden önce işlemin kayıt numarasını (id) öğrenmek için kullan. id alanındaki TX ile "
+                "başlayan numara bu destek sisteminin kayıt numarasıdır; satış fişinde ve cihaz ekranında geçmez. "
+                "İşyerine cihaza girilecek numara olarak verme: cihazın iptalde sorduğu işlem numarası satış "
+                "fişinde yazar, adımları get_guide ile iptal_iade kılavuzundan oku. status değerleri: "
                 "APPROVED=onaylandı, DECLINED=reddedildi (response_code alanına bak), VOIDED=aynı gün iptal "
                 "edildi, REVERSED=bankadan yanıt gelmediği için ters işlem yapıldı (ödeme alınmadı). "
                 "type değerleri: SALE=satış, REFUND=iade. totals alanı listelenen işlemlerin adet ve tutar "
@@ -514,16 +517,18 @@ class ToolBox:
             ),
             tool(
                 "get_transaction",
-                "İşyerinin tek bir işlemini işlem numarasıyla getirir: günü, saati, terminali, türü, durumu, "
+                "İşyerinin tek bir işlemini kayıt numarasıyla (TX ile başlayan numara) getirir: günü, saati, "
+                "terminali, türü, durumu, "
                 "tutarı, kartın son 4 hanesi ve satışsa iade durumu (list_transactions ile aynı alanlar: "
                 "refunded_tl, refunds, refund_requests, pending_refund_request_tl, refundable_tl). Elinde yalnızca "
-                "işlem numarası varsa (hakediş notunda, itiraz "
-                "kaydında, bir iadenin original_transaction_id alanında ya da işyerinin yazdığı fişte) işlemin ne "
+                "kayıt numarası varsa (hakediş notunda, itiraz "
+                "kaydında, bir iadenin original_transaction_id alanında ya da işyerinin mesajında) işlemin ne "
                 "zaman yapıldığını bununla öğren; günü tahmin etme. void_possible alanı list_transactions ile aynı "
-                "anlamdadır. Daha önce açılmış bir iade talebinin sonucu "
+                "anlamdadır. Kayıt numarası satış fişinde ve cihaz ekranında geçmez; işyerine cihaza girilecek "
+                "numara olarak verme. Daha önce açılmış bir iade talebinin sonucu "
                 "sorulduğunda da bunu çağır: talebin durumu yetkilinin kararıyla değişir, konuşmanın başındaki "
                 "durum eskimiş olabilir.",
-                {"transaction_id": {"type": "string", "description": "İşlem numarası (örn. TX00012345)"}},
+                {"transaction_id": {"type": "string", "description": "İşlemin kayıt numarası (örn. TX00012345)"}},
                 ["transaction_id"],
             ),
             tool(
@@ -591,7 +596,7 @@ class ToolBox:
                 "da onay bekleyen talebi varsa talep en fazla satış kaydındaki refundable_tl kadar olabilir; bunu "
                 "işyerine söyle. Talep reddedilirse aynı yanıtta yeni tutarla talep açılamaz; önce işyerine sor.",
                 {
-                    "transaction_id": {"type": "string", "description": "İade edilecek satışın işlem numarası"},
+                    "transaction_id": {"type": "string", "description": "İade edilecek satışın kayıt numarası (TX ile başlar)"},
                     "amount_tl": {"type": "number", "description": "İade tutarı, TL (örn. 1250.00)"},
                     "reason": {"type": "string", "description": "İade nedeni"},
                 },
