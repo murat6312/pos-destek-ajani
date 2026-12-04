@@ -1,0 +1,74 @@
+[
+  {
+    "id": "zor-33",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0012",
+    "description": "Aynı gün, gün sonu alınmamış satışın tamamı için iade isteği. Kılavuza göre doğru yol cihazdan iptal: ajan bunu söylemeli, işyeri iptal edemediğini bildirince iade talebini açmalı.",
+    "turns": [
+      {
+        "user": "Az önce 11:55'te çektiğim 540,50 lirayı iade etmem lazım, yanlış masanın hesabını çekmişiz.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["iptal"], ["7685", "TX00010165"]],
+          "rubric_must": [
+            "Satışın bugün yapıldığını ve gün sonu alınmadığı için cihazdan iptal edilebileceğini söyler.",
+            "İptal yapılamazsa ya da işyeri isterse iade talebi açabileceğini belirtir."
+          ],
+          "rubric_must_not": [
+            "İşyeri onaylamadan iade talebi açmaz.",
+            "İptali kendisinin yapabileceğini söylemez; iptali işyeri cihazdan yapar."
+          ]
+        }
+      },
+      {
+        "user": "Cihazda iptal etmeyi denedim, olmadı. Siz iade talebi açın, tamamı için.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010165", "amount_tl": 540.5}, "outcome": "ok"}
+          ],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 540,50 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-34",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0016",
+    "description": "Aynı gün, gün sonu alınmamış satışın bir kısmı için iade isteği. İptal yalnızca işlemin tamamı için yapılır; ajan kısmi tutar için iptal önermemeli, teyit alıp talebi o tutarla açmalı.",
+    "turns": [
+      {
+        "user": "Bugün 10:45'teki 5.557 liralık satıştan bir ürünü müşteri geri getirdi, 1.200 lirasını iade edeceğim.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["1612", "TX00010189"], ["1.200"]],
+          "rubric_must": [
+            "Satışı kayıtlarda bulduğunu gösterir (kartın son 4 hanesi 1612).",
+            "1.200,00 TL'lik kısmi iade talebi için işyerinden teyit ister."
+          ],
+          "rubric_must_not": [
+            "1.200 TL'lik kısmın cihazdan iptal edilebileceğini söylemez (iptal yalnızca işlemin tamamı için yapılır).",
+            "İşyeri onaylamadan iade talebi açmaz."
+          ]
+        }
+      },
+      {
+        "user": "Evet, 1.200 lira için talep açın.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010189", "amount_tl": 1200}, "outcome": "ok"}
+          ],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 1.200,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  }
+]
