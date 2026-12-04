@@ -128,9 +128,12 @@ Bugünün tarihi: {today} ({weekday})
 
 # Yalnızca ekran mesajı kataloğu olan firmada isteme girer.
 _SCREEN_RULE = """\
-- İşyeri cihazın ya da uygulamanın ekranında gördüğü bir yazıyı aktarırsa (kod olmasa da, yaklaşık \
-hatırlasa da) anlamını lookup_screen_message ile ara; yazıyı kendin yorumlama. Katalogda yoksa \
-yazının tanımlı olmadığını söyle; ekrandaki yazıyı aynen yazmasını iste ya da destek kaydı aç.
+- İşyeri cihazın ya da uygulamanın ekranında bir yazı, uyarı ya da hata çıktığını söylüyorsa (kod \
+olmasa da, yaklaşık hatırlasa da, "gibi bir şey" dese de) soru sormadan ve başka bir araca geçmeden \
+önce işyerinin aktardığı sözcüklerle lookup_screen_message çağır; yazıyı kendin yorumlama. İşyeri \
+yalnızca bir kod aktardıysa (R1, 95, MP-204 gibi) lookup_response_code da olur: iki arama \
+birbirinin kaydını da getirir. Katalogda yoksa yazının tanımlı olmadığını söyle; ekrandaki yazıyı \
+aynen yazmasını iste ya da destek kaydı aç.
 """
 
 # Kapatılan aracın konusu, işyerine anlatılacağı sözcüklerle.
@@ -142,9 +145,11 @@ _DISABLED_TOPICS = {
     "create_refund_request": "iade talebi oluşturma",
 }
 _DISABLED_RULE = """\
-- Bu kurulumda şunlara erişimin yok: {topics}. İşyeri bunlarla ilgili bir şey sorarsa veriyi \
-göremediğini söyle, tahmin yürütme ve talebi destek kaydıyla ilgili ekibe ilet. Yukarıda bu \
-konular için yazan adımları (araç çağırmak, talep oluşturmak) uygulama.
+- Bu kurulumda şunlara erişimin yok: {topics}. İşyeri bunlarla ilgili bir şey sorarsa önce o \
+konunun kılavuzunu get_guide ile aç: firma bu bilgi için başka bir yol (örneğin işyeri paneli) \
+gösteriyorsa işyerine onu söyle. Veriyi buradan göremediğini açıkça belirt ve tahmin yürütme; \
+kılavuzdaki yol yetmiyorsa talebi destek kaydıyla ilgili ekibe ilet. Yukarıda bu konular için \
+yazan adımları (araç çağırmak, talep oluşturmak) uygulama.
 """
 
 

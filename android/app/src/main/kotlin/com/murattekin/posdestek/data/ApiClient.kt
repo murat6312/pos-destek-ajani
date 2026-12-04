@@ -35,6 +35,10 @@ class ApiClient(private val http: OkHttpClient = OkHttpClient()) {
     // Model araç çağırırken akışta uzun sessizlikler olur; okuma zaman aşımı buna göre geniş tutulur.
     private val streamingHttp = http.newBuilder().readTimeout(120, TimeUnit.SECONDS).build()
 
+    /** Servisin hangi firma için çalıştığı: ad, destek bilgileri ve görünüm. */
+    suspend fun firm(config: ServerConfig): Firm =
+        http.fetch(config.request("/api/firm")) { json.decodeFromString(it.bodyText()) }
+
     suspend fun merchants(config: ServerConfig): List<Merchant> =
         http.fetch(config.request("/api/merchants")) { json.decodeFromString(it.bodyText()) }
 

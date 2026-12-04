@@ -43,7 +43,21 @@ object StatusColors {
     val onRejected = Color(0xFF7A1410)
 }
 
+/** [brandColor] firmanın ana rengidir ("#RRGGBB"); boş ya da geçersizse uygulamanın kendi rengi kullanılır. */
 @Composable
-fun PosDestekTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors, content = content)
+fun PosDestekTheme(brandColor: String = "", content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val base = if (dark) DarkColors else LightColors
+    val brand = brandPalette(brandColor, dark)
+    val colors = if (brand == null) {
+        base
+    } else {
+        base.copy(
+            primary = Color(brand.primary),
+            onPrimary = Color(brand.onPrimary),
+            primaryContainer = Color(brand.primaryContainer),
+            onPrimaryContainer = Color(brand.onPrimaryContainer),
+        )
+    }
+    MaterialTheme(colorScheme = colors, content = content)
 }

@@ -100,7 +100,7 @@ fun ChatScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (chat.items.isEmpty() && chat.reply == null) {
-                Welcome(onSend)
+                Welcome(session.firm, onSend)
             } else {
                 Messages(chat, onRetry)
             }
@@ -112,7 +112,7 @@ fun ChatScreen(
 private fun SupportLine(firm: Firm) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Text(
-            stringResource(R.string.chat_support_line, firm.supportPhone, firm.supportHours),
+            stringResource(R.string.chat_support_line, firm.supportPhone, firm.phoneHours),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -120,20 +120,30 @@ private fun SupportLine(firm: Firm) {
     }
 }
 
+/** Karşılama metni ve hazır sorular firmanın ayarından gelir; firma vermediyse uygulamanınkiler gösterilir. */
 @Composable
-private fun Welcome(onSend: (String) -> Unit) {
+private fun Welcome(firm: Firm, onSend: (String) -> Unit) {
+    val samples = firm.branding.quickReplies.ifEmpty {
+        listOf(R.string.chat_sample_device, R.string.chat_sample_settlement, R.string.chat_sample_refund).map { stringResource(it) }
+    }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.chat_welcome_title), style = MaterialTheme.typography.titleLarge)
+        val welcome = firm.branding.welcome
+        if (welcome.isBlank()) {
+            Text(stringResource(R.string.chat_welcome_title), style = MaterialTheme.typography.titleLarge)
+        } else {
+            // Firmanın metni bir iki cümle olabilir; başlık boyutunda ekranı kaplar.
+            Text(welcome, style = MaterialTheme.typography.titleMedium)
+        }
         Text(
-            stringResource(R.string.chat_welcome_body),
+            // Firma kendi konularını yazdıysa uygulamanın konu listesi gösterilmez; kart uyarısı her zaman kalır.
+            stringResource(if (welcome.isBlank()) R.string.chat_welcome_body else R.string.chat_card_note),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        for (sample in listOf(R.string.chat_sample_device, R.string.chat_sample_settlement, R.string.chat_sample_refund)) {
-            val text = stringResource(sample)
+        for (text in samples) {
             SuggestionChip(onClick = { onSend(text) }, label = { Text(text) })
         }
     }

@@ -71,6 +71,40 @@ class ApiClientTest {
     }
 
     @Test
+    fun `firm look is read from the server`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"name": "Misal Ödeme", "support_phone": "0850 222 22 22",
+                    "support_hours": "Hafta içi 08:30-19:00, cumartesi 09:00-14:00", "support_phone_hours": "Hafta içi 09:00-18:00",
+                    "branding": {"primary_color": "#00695C", "welcome": "Merhaba", "quick_replies": ["Gün sonu alamıyorum"]},
+                    "ileride_eklenecek_alan": true}""",
+            ),
+        )
+
+        val firm = api.firm(config)
+
+        assertEquals("/api/firm", server.takeRequest().path)
+        assertEquals("Misal Ödeme", firm.name)
+        assertEquals(Branding("#00695C", "Merhaba", listOf("Gün sonu alamıyorum")), firm.branding)
+        // Telefon numarasının yanında telefon hattının saatleri gösterilir.
+        assertEquals("Hafta içi 09:00-18:00", firm.phoneHours)
+    }
+
+    @Test
+    fun `firm without look settings falls back to the app's defaults`() = runBlocking {
+        // Görünüm bölümünü hiç göndermeyen eski sunucu ve boş gönderen yeni sunucu aynı sonucu verir.
+        val bare = """{"name": "Örnek Ödeme", "support_phone": "0850 000 00 00", "support_hours": "Hafta içi 09:00-18:00"}"""
+        val empty = bare.dropLast(1) +
+            """, "support_phone_hours": "", "branding": {"primary_color": "", "welcome": "", "quick_replies": []}}"""
+        for (body in listOf(bare, empty)) {
+            server.enqueue(MockResponse().setBody(body))
+            val firm = api.firm(config)
+            assertEquals(Branding(), firm.branding)
+            assertEquals("Hafta içi 09:00-18:00", firm.phoneHours)
+        }
+    }
+
+    @Test
     fun `rejected request carries the server's explanation`() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"detail": "Erişim anahtarı eksik ya da hatalı"}"""))
         server.enqueue(MockResponse().setResponseCode(422).setBody("""{"detail": [{"loc": ["body", "text"], "msg": "too long"}]}"""))

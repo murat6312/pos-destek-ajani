@@ -21,6 +21,7 @@
     <string name="chat_support_line">Destek hattı %1$s · %2$s</string>
     <string name="chat_welcome_title">Merhaba, nasıl yardımcı olabilirim?</string>
     <string name="chat_welcome_body">Cihaz arızası, hakediş, ret kodu ve iade talebi konularında yazabilirsiniz. Güvenliğiniz için kart numarası paylaşmayın.</string>
+    <string name="chat_card_note">Güvenliğiniz için kart numarası paylaşmayın.</string>
     <string name="chat_sample_device">POS\'um işlem almıyor.</string>
     <string name="chat_sample_settlement">Dünkü hakedişim neden eksik yattı?</string>
     <string name="chat_sample_refund">Dün yaptığım son satışı iade etmek istiyorum.</string>

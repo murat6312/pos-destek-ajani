@@ -22,7 +22,7 @@ from .adapters.base import TmsAdapter, TmsError
 from .audit import AuditLog
 from .firm import FirmProfile
 from .safety import mask_card_numbers
-from .screen import find_screen_messages
+from .screen import ScreenMessage, find_screen_messages, normalize
 
 TOOL_NAMES = (
     "get_merchant_overview",
@@ -59,7 +59,18 @@ UNKNOWN_SCREEN_MESSAGE = (
     "Bu yazı firmanın ekran mesajı kataloğunda yok. Anlamını tahmin etme; işyerinden ekrandaki yazıyı "
     "aynen yazmasını iste ya da destek kaydı aç."
 )
-TOOL_DISABLED = "Bu araç bu firmada kapalı. İşyerine bu bilgiyi göremediğini söyle ve gerekiyorsa destek kaydı aç."
+TOOL_DISABLED = (
+    "Bu araç bu firmada kapalı. İşyerine bu bilgiyi göremediğini söyle. Konunun kılavuzunda (get_guide) firma "
+    "bu bilgi için başka bir yol gösteriyorsa onu aktar; gerekiyorsa destek kaydı aç."
+)
+# Aramalar birbirini tamamlar: işyeri kodu yazı gibi, yazının kodunu da yanıt kodu gibi aktarabilir.
+CODE_FOUND_IN_SCREEN_CATALOG = (
+    "Bu kod yanıt kodu tablosunda yok; firmanın ekran mesajı kataloğunda aşağıdaki kayıtla eşleşiyor."
+)
+SCREEN_TEXT_IS_A_CODE = (
+    "Bu yazı ekran mesajı kataloğunda yok; firmanın yanıt kodu tablosundaki kayıt aşağıda."
+)
+_CODE_FILLERS = {"hata", "hatasi", "kod", "kodu", "yanit", "uyari", "uyarisi", "no", "numarasi"}
 
 
 @dataclass(frozen=True)
@@ -192,6 +203,16 @@ def _totals_by_payout_date(settlements: list[dict]) -> list[dict]:
         bucket["count"] += 1
         bucket["net_kurus"] += row["net_kurus"]
     return [_money_in_tl(bucket) for bucket in totals.values()]
+
+
+def _screen_view(message: ScreenMessage) -> dict:
+    return {
+        "screen_text": message.text,
+        **({"where": message.where} if message.where else {}),
+        "meaning": message.meaning,
+        "merchant_action": message.merchant_action,
+        "resolved_by": message.resolved_by,
+    }
 
 
 def _text(tool_input: dict, key: str, *, min_length: int = 1) -> str:
@@ -409,30 +430,52 @@ class ToolBox:
         if code.isdigit():
             code = code.zfill(2)
         entry = self.profile.response_codes.get(code)
-        if entry is None:
-            return {"code": code, "found": False, "message": UNKNOWN_CODE}
-        return {"code": code, "found": True, **entry}
+        if entry is not None:
+            return {"code": code, "found": True, **entry}
+        # Firmanın ekran yazılarının da kodu olur (ör. "MP-204"); işyeri yalnızca onu aktarmış olabilir.
+        wanted = normalize(code)
+        screens = [
+            message
+            for message in self.profile.screen_messages
+            if wanted in {normalize(phrase) for phrase in (message.text, *message.aliases)}
+        ]
+        if screens:
+            return {
+                "code": code,
+                "found": True,
+                "note": CODE_FOUND_IN_SCREEN_CATALOG,
+                "screen_messages": [_screen_view(message) for message in screens],
+            }
+        return {"code": code, "found": False, "message": UNKNOWN_CODE}
 
     def _lookup_screen_message(self, tool_input: dict) -> dict:
         query = _text(tool_input, "text", min_length=2)
         matches = find_screen_messages(self.profile.screen_messages, query)
-        if not matches:
-            return {"text": query, "found": False, "message": UNKNOWN_SCREEN_MESSAGE}
-        return {
-            "text": query,
-            "found": True,
+        if matches:
             # En çok benzeyen önce. Birden çok kayıt varsa hangisinin ekrandakiyle aynı olduğunu işyerine sor.
-            "matches": [
-                {
-                    "screen_text": match.text,
-                    **({"where": match.where} if match.where else {}),
-                    "meaning": match.meaning,
-                    "merchant_action": match.merchant_action,
-                    "resolved_by": match.resolved_by,
-                }
-                for match in matches
-            ],
-        }
+            return {"text": query, "found": True, "matches": [_screen_view(match) for match in matches]}
+        code = self._code_named_by(query)
+        if code is not None:
+            return {
+                "text": query,
+                "found": True,
+                "note": SCREEN_TEXT_IS_A_CODE,
+                "response_code": {"code": code, **self.profile.response_codes[code]},
+            }
+        return {"text": query, "found": False, "message": UNKNOWN_SCREEN_MESSAGE}
+
+    def _code_named_by(self, text: str) -> str | None:
+        """Yazı yalnızca bir yanıt kodundan ibaretse ("R1", "R1 hatası", "hata kodu 95") o kodu döndürür.
+
+        Cümle içinde geçen sayılar kod sayılmaz: "3 kez denedim" yazısı 03 koduna gitmez.
+        """
+        tokens = [token for token in normalize(text).split() if token not in _CODE_FILLERS]
+        if len(tokens) != 1:
+            return None
+        code = tokens[0].upper()
+        if code.isdigit():
+            code = code.zfill(2)
+        return code if code in self.profile.response_codes else None
 
     def _get_guide(self, tool_input: dict) -> dict:
         topic = _text(tool_input, "topic")

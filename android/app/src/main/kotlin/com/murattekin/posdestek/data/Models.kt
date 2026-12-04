@@ -14,12 +14,27 @@ data class ServerConfig(val baseUrl: String, val token: String) {
 @Serializable
 data class Merchant(val id: String, val name: String, val sector: String = "", val city: String = "")
 
+/** Firmaya göre değişen görünüm. Boş alanlar uygulamanın varsayılanıdır; eski sunucu bu bölümü göndermez. */
+@Serializable
+data class Branding(
+    /** "#RRGGBB" */
+    @SerialName("primary_color") val primaryColor: String = "",
+    val welcome: String = "",
+    @SerialName("quick_replies") val quickReplies: List<String> = emptyList(),
+)
+
 @Serializable
 data class Firm(
     val name: String,
     @SerialName("support_phone") val supportPhone: String,
     @SerialName("support_hours") val supportHours: String,
-)
+    /** Telefon hattı yazılı destekten farklı saatlerde çalışıyorsa o saatler. */
+    @SerialName("support_phone_hours") val supportPhoneHours: String = "",
+    val branding: Branding = Branding(),
+) {
+    /** Telefon numarasının yanında gösterilecek saatler. */
+    val phoneHours: String get() = supportPhoneHours.ifBlank { supportHours }
+}
 
 @Serializable
 data class Session(

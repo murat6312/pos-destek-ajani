@@ -55,7 +55,7 @@ fun MerchantScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { Text(state.firm?.name ?: stringResource(R.string.app_name)) },
                 actions = { TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.action_settings)) } },
             )
         },

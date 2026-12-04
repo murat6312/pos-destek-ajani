@@ -12,6 +12,7 @@ import com.murattekin.posdestek.chat.sent
 import com.murattekin.posdestek.chat.withApprovals
 import com.murattekin.posdestek.data.ApiClient
 import com.murattekin.posdestek.data.ApiException
+import com.murattekin.posdestek.data.Firm
 import com.murattekin.posdestek.data.Merchant
 import com.murattekin.posdestek.data.ServerConfig
 import com.murattekin.posdestek.data.ServerEvent
@@ -37,6 +38,8 @@ sealed interface MerchantList {
 data class AppState(
     val config: ServerConfig,
     val merchants: MerchantList = MerchantList.Loading,
+    /** Servisin firması; görünümü belirler. Öğrenilene kadar (ya da eski sunucuda) uygulamanın varsayılanı kullanılır. */
+    val firm: Firm? = null,
     /** Oturumu açılmakta olan işyeri. */
     val openingMerchantId: String? = null,
     val openError: String? = null,
@@ -63,9 +66,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         loadJob?.cancel()
         _state.update { it.copy(merchants = MerchantList.Loading, openError = null) }
         loadJob = viewModelScope.launch {
-            val result = request { api.merchants(state.value.config) }
+            val config = state.value.config
+            val result = request { api.merchants(config) }
+            // Firma bilgisi yalnızca görünüm içindir; alınamazsa liste yine gösterilir.
+            val firm = if (result.isSuccess) request { api.firm(config) }.getOrNull() else null
             _state.update { state ->
-                state.copy(merchants = result.fold({ MerchantList.Loaded(it) }, { MerchantList.Failed(it.userMessage()) }))
+                state.copy(
+                    merchants = result.fold({ MerchantList.Loaded(it) }, { MerchantList.Failed(it.userMessage()) }),
+                    firm = firm,
+                )
             }
         }
     }
@@ -84,7 +93,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val result = request { api.openSession(state.value.config, merchantId) }
             _state.update { state ->
                 result.fold(
-                    { state.copy(openingMerchantId = null, session = it, chat = ChatState()) },
+                    { state.copy(openingMerchantId = null, session = it, firm = it.firm, chat = ChatState()) },
                     { state.copy(openingMerchantId = null, openError = it.userMessage()) },
                 )
             }

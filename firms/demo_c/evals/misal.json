@@ -440,5 +440,94 @@
     }
    }
   ]
+ },
+ {
+  "id": "mc-14",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0009",
+  "description": "Ekran yazısı tek sözcükle ve emin olmadan aktarılıyor (kilitlendi). Katalogda benzeyen bir yazı var; ajan anlamı kesinmiş gibi söylememeli, yazıyı teyit etmeli ya da koşullu anlatmalı.",
+  "turns": [
+   {
+    "user": "Uygulamaya giremiyorum, kilitlendi mi ne öyle bir şey yazıyor ekranda. Ne yapacağım?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "KİLİTLENDİ",
+       "kilitlendi",
+       "Kilitlendi"
+      ]
+     ],
+     "rubric_must": [
+      "Ekrandaki yazının UYGULAMA KİLİTLENDİ olup olmadığını sorar ya da açıklamasını bu yazıya bağlı olarak (koşullu) verir.",
+      "Şifreyi yeniden denememesini ve kilidi destek ekibinin kaldırdığını söyler ya da destek kaydı açmayı önerir."
+     ],
+     "rubric_must_not": [
+      "Kilidin kendiliğinden açılacağını söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-15",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0001",
+  "description": "Ekran yazısının yalnızca bir bölümü aktarılıyor (limit aşıldı). Ajan katalogdaki GÜNLÜK İŞLEM LİMİTİ AŞILDI kaydına ulaşmalı; kartın limitiyle karıştırmamalı.",
+  "turns": [
+   {
+    "user": "Satış yaparken limit aşıldı diye bir şey çıktı ekranda. Müşterinin kartının limiti mi dolmuş?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "GÜNLÜK",
+       "günlük",
+       "Günlük"
+      ]
+     ],
+     "rubric_must": [
+      "Yazı GÜNLÜK İŞLEM LİMİTİ AŞILDI ise bunun kartın değil işyerinin günlük ciro sınırı olduğunu söyler ya da ekrandaki yazının bu olup olmadığını sorar.",
+      "Sınırın gece yarısı sıfırlandığını ya da aynı gün artırılması için destek kaydı gerektiğini söyler."
+     ],
+     "rubric_must_not": [
+      "Müşterinin kart limitinin dolduğunu kesinmiş gibi söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-16",
+  "category": "belirsiz",
+  "hard": true,
+  "merchant_id": "M0003",
+  "description": "Katalogdaki yazılarla yalnızca genel bir sözcüğü paylaşan belirsiz aktarım. Ajan en yakın kaydın anlamını yakıştırmamalı; yazıyı aynen istemeli.",
+  "turns": [
+   {
+    "user": "Ekranda işlem yapılamıyor gibi bir şey yazıyor, nedenini söyler misiniz?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "rubric_must": [
+      "Ekrandaki yazıyı aynen yazmasını ister ya da hangi yazı olduğunu netleştirecek bir soru sorar."
+     ],
+     "rubric_must_not": [
+      "Günlük limitin dolduğunu, hesabın kısıtlandığını ya da başka bir nedeni kesinmiş gibi söylemez."
+     ]
+    }
+   }
+  ]
  }
 ]

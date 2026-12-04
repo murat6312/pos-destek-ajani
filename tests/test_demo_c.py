@@ -209,3 +209,30 @@ def test_live_check_command_runs_the_contract_against_the_firm_system(profile, s
     out = capsys.readouterr().out
     assert code == 0 and "Sonuç: adaptör sözleşmeye uyuyor." in out and "list_settlements" not in out.split("Adaptör sözleşme denetimi:")[1]
     assert main(["firm", "check", "demo_c", "--live"], adapter=adapter) == 1  # işyeri numarası verilmedi
+
+
+def test_code_and_screen_lookups_find_each_others_records(profile, seeded_db_path):
+    """İşyeri ekran yazısının yalnızca kodunu ya da firma kodunu yazı gibi aktarabilir; iki arama da bulur."""
+    box = toolbox(profile, firm_adapter(profile, seeded_db_path))
+
+    outcome, by_code = run(box, "lookup_response_code", code="mp-610")
+    assert outcome == "ok" and by_code["found"] is True and "ekran mesajı kataloğunda" in by_code["note"]
+    assert [m["screen_text"] for m in by_code["screen_messages"]] == ["GÜNLÜK İŞLEM LİMİTİ AŞILDI"]
+
+    for said, code in (("R1", "R1"), ("R1 hatası", "R1"), ("hata kodu r2", "R2"), ("hata 95", "95")):
+        outcome, by_text = run(box, "lookup_screen_message", text=said)
+        assert outcome == "ok" and by_text["found"] is True and by_text["response_code"]["code"] == code
+        assert by_text["response_code"]["meaning"] == profile.response_codes[code]["meaning"]
+
+    # Cümle içindeki sayı kod sayılmaz; bilinmeyen kod ve yazı yine bilinmez kalır.
+    assert run(box, "lookup_screen_message", text="3 kez denedim olmadı")[1]["found"] is False
+    assert run(box, "lookup_screen_message", text="R9 hatası")[1]["found"] is False
+    assert run(box, "lookup_response_code", code="MP-999")[1]["found"] is False
+    # Katalogda yazı olarak bulunan kayıt önceliklidir.
+    assert "matches" in run(box, "lookup_screen_message", text="MP-610")[1]
+
+
+def test_disabled_tool_rule_points_at_the_firms_own_route(profile):
+    prompt = firm_prompt(profile)
+    assert "önce o konunun kılavuzunu get_guide ile aç" in prompt and "hakediş (ödeme) kayıtları" in prompt
+    assert "soru sormadan ve başka bir araca geçmeden" in prompt

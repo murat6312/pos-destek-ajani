@@ -16,9 +16,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PosDestekTheme {
-                val viewModel: AppViewModel = viewModel()
-                val state by viewModel.state.collectAsStateWithLifecycle()
+            val viewModel: AppViewModel = viewModel()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            PosDestekTheme(brandColor = state.firm?.branding?.primaryColor.orEmpty()) {
                 // İki ekran var ve hangisinin gösterileceğini durum belirliyor; gezinme kitaplığına gerek yok.
                 val session = state.session
                 if (session == null) {
