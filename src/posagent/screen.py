@@ -89,7 +89,8 @@ def _score(phrase: str, query: str, query_tokens: list[str]) -> float:
     """İfadenin sözcüklerinden ne kadarı sorguda geçiyor (0-1). Bire bir içerme tam puandır."""
     if not phrase:
         return 0.0
-    if phrase in query:
+    # Sözcük sınırında aranır: "HATA 12" yazısı "HATA 123" ya da "1.250" içinde geçmiş sayılmaz.
+    if f" {phrase} " in f" {query} ":
         return 1.0
     tokens = phrase.split()
     hits = sum(any(_same_word(token, other) for other in query_tokens) for token in tokens)

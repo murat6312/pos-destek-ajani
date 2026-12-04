@@ -77,7 +77,8 @@ CODE_FOUND_IN_SCREEN_CATALOG = (
 SCREEN_TEXT_IS_A_CODE = (
     "Bu yazı ekran mesajı kataloğunda yok; firmanın yanıt kodu tablosundaki kayıt aşağıda."
 )
-_CODE_FILLERS = {"hata", "hatasi", "kod", "kodu", "yanit", "uyari", "uyarisi", "no", "numarasi"}
+# "red" ve "banka": cihaz ret kodunu çoğu zaman "RED: 51" ya da "BANKA RED: 51" diye gösterir.
+_CODE_FILLERS = {"hata", "hatasi", "kod", "kodu", "yanit", "uyari", "uyarisi", "no", "numarasi", "red", "banka"}
 
 
 @dataclass(frozen=True)

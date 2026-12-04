@@ -153,6 +153,15 @@ def test_best_match_comes_first_and_the_list_is_limited():
     assert [item.text for item in find_screen_messages(catalog, "işlem tamamlanamadı")] == ["İŞLEM TAMAMLANAMADI"]
 
 
+def test_short_phrase_matches_whole_words_only(tmp_path):
+    """Kısa bir yazı ("HATA 12") başka bir sayının ya da sözcüğün içinde geçti diye eşleşmez."""
+    catalog = _catalog(tmp_path)
+    assert [item.text for item in find_screen_messages(catalog, "ekranda hata 12 yazıyor")] == ["HATA 12"]
+    assert find_screen_messages(catalog, "ekranda hata 123 yazıyor") == []
+    assert find_screen_messages(catalog, "e-1020 diye bir şey çıktı") == []
+    assert [item.text for item in find_screen_messages(catalog, "E-102 çıktı")] == ["BAĞLANTI KURULAMADI"]
+
+
 # -------------------------------------------------------------------- profil
 
 

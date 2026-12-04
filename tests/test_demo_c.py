@@ -221,7 +221,8 @@ def test_code_and_screen_lookups_find_each_others_records(profile, seeded_db_pat
     assert outcome == "ok" and by_code["found"] is True and "ekran mesajı kataloğunda" in by_code["note"]
     assert [m["screen_text"] for m in by_code["screen_messages"]] == ["GÜNLÜK İŞLEM LİMİTİ AŞILDI"]
 
-    for said, code in (("R1", "R1"), ("R1 hatası", "R1"), ("hata kodu r2", "R2"), ("hata 95", "95")):
+    said_as = (("R1", "R1"), ("R1 hatası", "R1"), ("hata kodu r2", "R2"), ("hata 95", "95"), ("BANKA RED: 51", "51"), ("RED: 5", "05"))
+    for said, code in said_as:
         outcome, by_text = run(box, "lookup_screen_message", text=said)
         assert outcome == "ok" and by_text["found"] is True and by_text["response_code"]["code"] == code
         assert by_text["response_code"]["meaning"] == profile.response_codes[code]["meaning"]

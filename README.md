@@ -29,7 +29,7 @@ Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.
 
 > **Durum (5 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
 > Android istemcisi, insan onayı ekranı, firma kurulum seti (şablon, sözleşme denetimi, ham
-> malzemeden öğrenme, eksik raporu), üç örnek firma ve firmaya özel test altyapısı. 483 Python testi ve
+> malzemeden öğrenme, eksik raporu), üç örnek firma ve firmaya özel test altyapısı. 484 Python testi ve
 > 26 Android birim testi geçiyor. Son kodla dört vaka seti üçer kez çalıştırıldı: ana sette (56 vaka)
 > 168 denemenin 167'si, sınama setinde (73 vaka) 219 denemenin 215'i, ikinci firmada (10 vaka) 30
 > denemenin 30'u, üçüncü firmada (26 vaka) 78 denemenin 77'si otomatik denetimden geçti; puanlayıcı
@@ -808,7 +808,7 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-483 test, yaklaşık bir dakika sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+484 test, yaklaşık bir dakika sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
 yetki denetimi, ajan döngüsü ve gönderilmeden çalışan yanıt denetimleri, HTTP servisi ve olay akışı,
