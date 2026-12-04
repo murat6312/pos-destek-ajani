@@ -155,6 +155,10 @@ class LearnError(Exception):
     """Öğrenme çalıştırılamadı ya da model kullanılabilir bir yanıt üretmedi."""
 
 
+class TruncatedReply(LearnError):
+    """Model yanıtı çıktı sınırına sığmadı; parça bölünerek yeniden denenir."""
+
+
 @dataclass(frozen=True)
 class Chunk:
     source: str  # malzeme klasörüne göre dosya yolu
@@ -187,6 +191,7 @@ class LearnResult:
     unverified: int = 0  # kanıtı malzemede bulunamadığı için atılan kayıt
     duplicates: int = 0
     already_known: int = 0  # firmanın bilgi tabanında zaten olan ekran yazısı
+    resplit: int = 0  # yanıtı çıktı sınırına sığmadığı için ikiye bölünen parça
     usage: Usage = field(default_factory=Usage)
     model: str = ""
 
@@ -333,6 +338,8 @@ def extract(client, model: str, chunk: Chunk, usage: Usage, *, max_tokens: int =
         output_config={"format": {"type": "json_schema", "schema": _SCHEMA}},
     )
     usage.add_response(response.usage)
+    if response.stop_reason == "max_tokens":
+        raise TruncatedReply(f"{chunk.source}: model yanıtı tamamlanmadı (max_tokens)")
     if response.stop_reason != "end_turn":
         raise LearnError(f"{chunk.source}: model yanıtı tamamlanmadı ({response.stop_reason})")
     text = next((block.text for block in response.content if block.type == "text"), "")
@@ -343,6 +350,21 @@ def extract(client, model: str, chunk: Chunk, usage: Usage, *, max_tokens: int =
     if not isinstance(data, dict):
         raise LearnError(f"{chunk.source}: model yanıtı beklenen biçimde değil")
     return data
+
+
+def _extract_all(client, model: str, chunk: Chunk, result: LearnResult) -> list[tuple[Chunk, dict]]:
+    """Parçayı modele verir. Yanıt çıktı sınırına sığmazsa (yoğun kod tablosu) parçayı satır sınırından ikiye
+    bölüp her yarıyı ayrı sorar; tek satıra inildiği halde sığmıyorsa hata yükselir."""
+    try:
+        return [(chunk, extract(client, model, chunk, result.usage))]
+    except TruncatedReply:
+        lines = chunk.text.splitlines()
+        if len(lines) < 2:
+            raise
+        result.resplit += 1
+        halves = (lines[: len(lines) // 2], lines[len(lines) // 2 :])
+        pieces = [Chunk(chunk.source, "\n".join(half)) for half in halves]
+        return [pair for piece in pieces for pair in _extract_all(client, model, piece, result)]
 
 
 def learn(client, model: str, folder: Path, profile: FirmProfile, *, progress=None) -> LearnResult:
@@ -361,24 +383,24 @@ def learn(client, model: str, folder: Path, profile: FirmProfile, *, progress=No
     for number, chunk in enumerate(chunks, 1):
         if progress:
             progress(number, len(chunks), chunk.source)
-        data = extract(client, model, chunk, result.usage)
-        for kind, (bucket, key_of) in targets.items():
-            for item in data.get(kind) or []:
-                if not isinstance(item, dict):
-                    continue
-                key = key_of(item)
-                evidence = _squash(str(item.get("kanit", "")))[:MAX_EVIDENCE_CHARS]
-                if not key or not evidence_found(str(item.get("kanit", "")), chunk.text):
-                    result.unverified += 1
-                elif key in seen[kind]:
-                    result.duplicates += 1
-                    _merge(kept[kind, key], item, chunk.source, evidence)
-                elif kind == "ekran_mesajlari" and key in known_screens:
-                    result.already_known += 1
-                else:
-                    seen[kind].add(key)
-                    kept[kind, key] = {**item, "kaynak": chunk.source, "kanit": evidence}
-                    bucket.append(kept[kind, key])
+        for piece, data in _extract_all(client, model, chunk, result):
+            for kind, (bucket, key_of) in targets.items():
+                for item in data.get(kind) or []:
+                    if not isinstance(item, dict):
+                        continue
+                    key = key_of(item)
+                    evidence = _squash(str(item.get("kanit", "")))[:MAX_EVIDENCE_CHARS]
+                    if not key or not evidence_found(str(item.get("kanit", "")), piece.text):
+                        result.unverified += 1
+                    elif key in seen[kind]:
+                        result.duplicates += 1
+                        _merge(kept[kind, key], item, piece.source, evidence)
+                    elif kind == "ekran_mesajlari" and key in known_screens:
+                        result.already_known += 1
+                    else:
+                        seen[kind].add(key)
+                        kept[kind, key] = {**item, "kaynak": piece.source, "kanit": evidence}
+                        bucket.append(kept[kind, key])
     return result
 
 
@@ -497,6 +519,8 @@ def render_summary(result: LearnResult, *, as_markdown: bool = False, material_o
         f"katalogda zaten olan {result.already_known}",
         f"Doldurulacak alan ({UNKNOWN}): {unfilled}",
     ]
+    if result.resplit:
+        lines.append(f"Yanıtı sığmadığı için bölünen parça: {result.resplit}")
     if result.usage.requests:
         lines.append(
             f"Model çağrısı: {result.usage.requests} · maliyet " + ("bilinmiyor" if cost is None else f"${cost:.4f}")

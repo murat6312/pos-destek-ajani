@@ -179,12 +179,43 @@ def test_learn_skips_what_the_catalog_already_has_and_merges_duplicates(firm_dir
     assert yaml.safe_load(draft)[0]["where"] == "Uygulama açılışında"
 
 
-def test_incomplete_model_reply_stops_the_run(firm_dir):
-    cut = response(text('{"ekran_mesajlari": ['), stop_reason="max_tokens")
-    with pytest.raises(learn.LearnError, match="tamamlanmadı"):
-        learn.learn(FakeClient(cut), "claude-haiku-5-5", MATERIAL, load_profile(firm_dir))
+def test_unusable_model_reply_stops_the_run(firm_dir):
     with pytest.raises(learn.LearnError, match="JSON değil"):
         learn.learn(FakeClient(response(text("anlamadım"))), "claude-haiku-5-5", MATERIAL, load_profile(firm_dir))
+    refused = response(text("{}"), stop_reason="refusal")
+    with pytest.raises(learn.LearnError, match="tamamlanmadı"):
+        learn.learn(FakeClient(refused), "claude-haiku-5-5", MATERIAL, load_profile(firm_dir))
+
+
+def test_a_reply_cut_at_the_output_limit_splits_the_chunk_and_asks_again(firm_dir, tmp_path):
+    """Yoğun bir kod tablosunda yanıt çıktı sınırına sığmayabilir; koşu düşmez, parça ikiye bölünür."""
+    material = tmp_path / "malzeme"
+    material.mkdir()
+    (material / "kodlar.txt").write_text("\n".join(f"K{number:02d} | Açıklama {number}" for number in range(1, 9)), encoding="utf-8")
+
+    def code(number: int) -> dict:
+        return {"code": f"K{number:02d}", "meaning": f"Açıklama {number}", "detail": "DOLDURUN", "merchant_action": "DOLDURUN",
+                "resolved_by": "DOLDURUN", "retry": False, "kanit": f"K{number:02d} | Açıklama {number}"}  # fmt: skip
+
+    cut = response(text('{"yanit_kodlari": ['), stop_reason="max_tokens")
+    client = FakeClient(
+        cut,  # sekiz satırın tamamı: sığmadı
+        extraction(yanit_kodlari=[code(1), code(2), code(5)]),  # ilk yarı; K05 bu yarıda yok, kanıtı tutmaz
+        cut,  # ikinci yarı da sığmadı
+        extraction(yanit_kodlari=[code(5), code(6)]),
+        extraction(yanit_kodlari=[code(7), code(8)]),
+    )
+    result = learn.learn(client, "claude-haiku-5-5", material, load_profile(firm_dir))
+    assert [item["code"] for item in result.response_codes] == ["K01", "K02", "K05", "K06", "K07", "K08"]
+    assert result.unverified == 1 and result.resplit == 2 and result.usage.requests == 5
+    sent = [request["messages"][0]["content"] for request in client.requests]
+    assert "K04" in sent[1] and "K05" not in sent[1] and "K05" in sent[2] and "K07" not in sent[3] and "K08" in sent[4]
+    assert "Yanıtı sığmadığı için bölünen parça: 2" in learn.render_summary(result)
+
+    # Bölünemeyen (tek satırlık) parçada yanıt yine sığmıyorsa koşu açık bir hatayla durur.
+    (material / "kodlar.txt").write_text("K01 | tek satır", encoding="utf-8")
+    with pytest.raises(learn.LearnError, match="tamamlanmadı"):
+        learn.learn(FakeClient(cut), "claude-haiku-5-5", material, load_profile(firm_dir))
 
 
 # ------------------------------------------------------------------- taslak

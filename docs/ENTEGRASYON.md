@@ -209,6 +209,7 @@ firma dalı ana dalla güncellenir. Böylece çekirdek her firmada aynı kalır 
 | `check --live` "'...' alanı yok" diyor | Adaptör o alanı döndürmüyor; firmanın API'sinde yoksa hesaplayın ya da aracı kapatın |
 | `check --live` "'amount_kurus' int olmalı, str geldi" diyor | Tutar metin ya da lira olarak kalmış; adaptörde kuruşa çevirin |
 | `check --live` "var olmayan kayıt için TmsError(404) beklenir" diyor | Firma bulunamayan kayıtta başka bir yanıt veriyor; adaptörde 404'e çevirin |
+| `learn` raporunda "bölünen parça" yazıyor | Yoğun bir kod tablosunda model yanıtı çıktı sınırına sığmadı; parça kendiliğinden ikiye bölünüp yeniden soruldu, kayıt kaybı yok |
 | Ajan bir ekran yazısı için "tanımlı değil" diyor | Yazı katalogda yok; `firm gaps` raporunda sayılır, kataloğa ekleyin |
 | Ajan hakediş, işlem ya da cihaz durumu için "göremiyorum" diyor | İlgili araç profilde kapalı; firma bu veriyi sunmaya başladıysa `disabled_tools` satırından çıkarın |
 | `mock-tms serve` eski veriyle açılıyor | Veritabanı önceki bir sürümle üretilmiş; `uv run mock-tms seed` ile baştan üretin |
