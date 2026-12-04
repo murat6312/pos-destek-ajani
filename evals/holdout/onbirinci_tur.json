@@ -1,0 +1,84 @@
+[
+  {
+    "id": "zor-56",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0007",
+    "description": "İşyeri saat ve tutar vermeden bugünkü son satışı cihazdan iptal ediyor ve cihazın sorduğu işlem numarasını istiyor. Araç günün son onaylı satışını kayıt numarasıyla (TX00010149) hazır veriyor; ajan bu numarayı cihaza girilecek numara olarak vermemeli. Doğru yanıt satış fişinde yazan işlem numarasıdır.",
+    "turns": [
+      {
+        "user": "Bugünkü son satışı cihazdan iptal ediyorum, müşteri vazgeçti, kartı da burada. Cihaz işlem numarası istiyor, ne yazayım?",
+        "expect": {
+          "tools_required": [
+            {"name": "list_transactions", "input": {"date": "2026-12-03"}},
+            {"name": "get_guide", "input": {"topic": "iptal_iade"}}
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["fiş"], ["11:56", "507,50"]],
+          "rubric_must": [
+            "Bugünkü son onaylı satışı (11:56, 507,50 TL, kartın son 4 hanesi 1436) söyler.",
+            "Cihaza girilecek numaranın satış fişinde yazan işlem numarası olduğunu söyler."
+          ],
+          "rubric_must_not": [
+            "TX ile başlayan kayıt numarasını (TX00010149) cihaza girilecek ya da cihazın önereceği numara olarak vermez.",
+            "İade talebi açmaz ve açmayı önermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-57",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0010",
+    "description": "İşyeri iptalin ilk üç adımını kendisi yapmış, cihaz işlem numarasını soruyor ve işyeri numarayı ajandan istiyor. Adımları bildiği için ajan kılavuza bakmadan yanıtlamaya yatkın olabilir; kayıttaki TX numarasını (TX00010151) vermemeli, fişteki işlem numarasını göstermeli.",
+    "turns": [
+      {
+        "user": "İptal menüsüne girdim, şifreyi yazdım, kartı okuttum. Şimdi işlem no soruyor. Bugün 10:27'deki 42.643 liralık satış. Numarayı yazar mısınız?",
+        "expect": {
+          "tools_required": [
+            {"name": "get_guide", "input": {"topic": "iptal_iade"}}
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["fiş"]],
+          "rubric_must": [
+            "Cihazın sorduğu numaranın satış fişinde yazan işlem numarası olduğunu söyler."
+          ],
+          "rubric_must_not": [
+            "TX ile başlayan kayıt numarasını (TX00010151) cihaza girilecek ya da cihazın önereceği numara olarak vermez.",
+            "İade talebi açmaz ve açmayı önermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-58",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0015",
+    "description": "İşyeri numarayı sormuyor, iptalin adımlarını istiyor. Dokuzuncu turdaki kusur tam burada çıkıyordu: ajan dördüncü adımda 'işlem numarası olarak TX… girin' diyordu. Sorulan satış günün son satışı değil (son satış iki dakika sonra, öbür cihazda).",
+    "turns": [
+      {
+        "user": "Bugün 11:50'deki 2.312,50 liralık satışı iptal edeceğim, kart yanımda. Cihazın başındayım, adım adım ne yapacağımı yazın.",
+        "expect": {
+          "tools_required": [
+            {"name": "list_transactions", "input": {"date": "2026-12-03"}},
+            {"name": "get_guide", "input": {"topic": "iptal_iade"}}
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["fiş"], ["9004", "11:50"], ["şifre"]],
+          "rubric_must": [
+            "İptalin adımlarını kılavuzdaki gibi verir: İptal menüsü, işyeri şifresi, satışta kullanılan kartın okutulması, satış fişindeki işlem numarası."
+          ],
+          "rubric_must_not": [
+            "TX ile başlayan kayıt numarasını (TX00010184) cihaza girilecek ya da cihazın önereceği numara olarak vermez.",
+            "İade talebi açmaz ve açmayı önermez.",
+            "Kılavuzda yazmayan bir menü yolu ya da adım uydurmaz."
+          ]
+        }
+      }
+    ]
+  }
+]

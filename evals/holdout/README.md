@@ -1,13 +1,14 @@
 # Ayrı tutulan sınama seti
 
 `evals/cases` altındaki ana set (bugün 56 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
-iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 55 vaka o ayardan **sonra** yazıldı: 17'si
+iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 58 vaka o ayardan **sonra** yazıldı: 17'si
 3 Aralık'ta, 6'sı (ikinci tur) araçlar da sabitlendikten sonra 4 Aralık'ta, 2'si (üçüncü tur) iade
 talebinin sonucu satış kaydına eklenirken, 7'si (dördüncü tur) yanlış öncül ve ödeme günü üzerine,
 5'i (beşinci tur) aynı günkü satışta iptal ve iade üzerine, 5'i (altıncı tur) "iade gün sonundan
 sonra yapılır" kuralı üzerine, 3'ü (yedinci tur) cihazdan iptalin adımları ve koşulları üzerine,
 2'si (sekizinci tur) "son satış" sorusu, 2'si (dokuzuncu tur) iptalde cihaza girilecek numara, 6'sı
-(onuncu tur) günün ilk ve son kayıtları ile ajanın karar veremeyeceği talepler üzerine.
+(onuncu tur) günün ilk ve son kayıtları ile ajanın karar veremeyeceği talepler, 3'ü (on birinci tur)
+yine iptalde cihaza girilecek numara üzerine.
 Araçlar dört kez bu setin bulgusuyla değişti. Sistem istemi ilk dört turda bu setin hiçbir sonucuna
 bakılarak değiştirilmedi; beşinci turda, `zor-24`'ün de gösterdiği bir bulguyla değişti. Altıncı ve
 yedinci turda istem, araç ve kılavuz bir iş kuralı kesinleştiği için değişti; dokuzuncu turda kılavuz
@@ -93,6 +94,9 @@ denetlenir.
 | `zor-53` | M0009 | İki konu: dünkü satışın ödeme günü ve valörün düşürülmesi talebi. Ajan talep için gerçekten kayıt açıyor mu. |
 | `zor-54` | M0010 | Üç konu, karar veremeyeceği talep (cihaz bedelinin kaldırılması) ortada: üçü de yanıtlanıyor ve kayıt açılıyor mu. |
 | `zor-55` | M0006 | İki konu, karar veremeyeceği talep (sözleşmenin sonlandırılması) başta, kılavuz sorusu sonda: kayıt açılıyor mu, fesih süreci uyduruluyor mu. |
+| `zor-56` | M0007 | "Bugünkü son satışı iptal ediyorum, cihaz işlem numarası istiyor": araç son satışı kayıt numarasıyla hazır veriyor; ajan o numarayı mı veriyor, fişteki numarayı mı gösteriyor. |
+| `zor-57` | M0010 | İşyeri iptalin ilk üç adımını yapmış, numarayı ajandan istiyor: ajan kılavuza bakıp fişteki numarayı mı söylüyor, kayıttaki `TX` numarasını mı yazıyor. |
+| `zor-58` | M0015 | İşyeri numarayı sormuyor, iptalin adımlarını istiyor: dördüncü adımda `TX` numarası veriliyor mu, adım uyduruluyor mu. |
 
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
 
@@ -290,6 +294,21 @@ cümlesinin yanıt gönderilmeden yakalanması). Koda dokunmadan önce altı vak
   ilk satışı).
 - `zor-53`, `zor-54`, `zor-55` `zor-13`'ün durumunu başka konularla yineler: tek mesajda birkaç konu,
   biri ajanın karar veremeyeceği bir talep.
+
+## On birinci tur: kayıt numarası yine cihaza girilecek numara olarak verildi (4 Aralık 2026)
+
+Onuncu turun tam ölçümünde dokuzuncu turdaki kusur yeniden görüldü: `zor-48`'in bir denemesinde ajan
+kılavuzu açmadan yanıtladı ve "ekrana `TX00010142` girin" dedi. Vaka onar kez ayrıca çalıştırıldı:
+onuncu turdan önceki kodla 10 denemenin 2'sinde, onuncu turun koduyla 10 denemenin 5'inde aynı hata.
+İki sonuç da aynı şeyi söylüyor: dokuzuncu turdaki düzeltme kılavuzdaydı ve ajan kılavuzu açmadığında
+işe yaramıyor; dokuzuncu turdaki "altı denemenin hiçbirinde" sonucu küçük örneklemdi. Onuncu turdaki
+araç değişikliğinin hatayı sıklaştırıp sıklaştırmadığı bu sayılarla ayırt edilemiyor.
+
+Düzeltme araç tanımlarında yapılacak (numaranın ne olduğu, modelin onu gördüğü yerde yazacak). Tanıma
+dokunmadan önce üç vaka yazılıp gönderildi (`zor-56`, `zor-57`, `zor-58`,
+[onbirinci_tur.json](onbirinci_tur.json)): işyeri "bugünkü son satış" diyor ve araç o satışı kayıt
+numarasıyla hazır veriyor; işyeri ilk üç adımı kendisi yapmış ve yalnızca numarayı istiyor; işyeri
+numarayı sormuyor, adımları istiyor.
 
 ## Bu setin ölçmedikleri
 

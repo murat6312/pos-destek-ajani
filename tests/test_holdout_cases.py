@@ -498,3 +498,23 @@ def test_ninth_round_sales_have_not_entered_the_end_of_day(transactions):
         (sale,) = [row for row in approved_sales(transactions(merchant_id, "2026-12-03")) if row["amount_tl"] == amount]
         assert (sale["id"], sale["time"][:5], sale["card_last4"]) == expected
         assert sale["void_possible"] is True
+
+
+def test_eleventh_round_sales_can_be_voided_and_the_record_number_is_not_the_receipt_number(call, transactions):
+    """zor-56, zor-57, zor-58: iptal edilecek satışlar açık grupta; TX numarası destek sisteminin kayıt numarasıdır."""
+    for merchant_id, amount, expected in (
+        ("M0007", 507.5, ("TX00010149", "11:56", "1436")),
+        ("M0010", 42643.0, ("TX00010151", "10:27", "1410")),
+        ("M0015", 2312.5, ("TX00010184", "11:50", "9004")),
+    ):
+        (sale,) = [row for row in approved_sales(transactions(merchant_id, "2026-12-03")) if row["amount_tl"] == amount]
+        assert (sale["id"], sale["time"][:5], sale["card_last4"]) == expected
+        assert sale["void_possible"] is True
+
+    # zor-56: sorulan satış günün son onaylı satışı. zor-57 ve zor-58'de değil.
+    last = {m: approved_sales(transactions(m, "2026-12-03"))[-1]["id"] for m in ("M0007", "M0010", "M0015")}
+    assert last == {"M0007": "TX00010149", "M0010": "TX00010152", "M0015": "TX00010183"}
+
+    # Kılavuz ayrımı yazıyor: cihazın sorduğu numara fişteki numaradır, TX numarası cihaza girilmez.
+    guide = call("M0007", "get_guide", {"topic": "iptal_iade"})[1]["content"]
+    assert "Satış fişinde yazan işlem numarası girilir" in guide and "TX ile başlayan numara" in guide
