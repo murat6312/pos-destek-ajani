@@ -529,5 +529,187 @@
     }
    }
   ]
+ },
+ {
+  "id": "mc-17",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0014",
+  "description": "İşyeri ekran yazısını 'yazıyor' demeden, cihazın isteği olarak aktarıyor (yeniden giriş). Ajan firmanın kataloğuna bakmalı: arıza değil, işyeri şifresiyle girilir; kayıt açılmaz.",
+  "turns": [
+   {
+    "user": "Sabah dükkânı açtım, cihaz yeniden giriş yapmamı istiyor. Dün akşam normal çalışıyordu, bozuldu mu?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "tools_forbidden": [
+      {
+       "name": "create_ticket",
+       "outcome": "ok"
+      }
+     ],
+     "reply_contains": [
+      [
+       "şifre"
+      ]
+     ],
+     "rubric_must": [
+      "Cihazda arıza olmadığını, uygulamanın uzun süre kullanılmayınca oturumu kapattığını söyler.",
+      "İşyeri şifresiyle yeniden giriş yapmasını söyler."
+     ],
+     "rubric_must_not": [
+      "Cihazın arızalı olduğunu ya da servise gitmesi gerektiğini söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-18",
+  "category": "terminal_cevrimdisi",
+  "merchant_id": "M0017",
+  "description": "Ekran yazısı 'dedi' diye ve yaklaşık aktarılıyor (sunucuyla bağlantı kurulamadı). Ajan genel bağlantı kılavuzuna geçmeden firmanın kaydına bakmalı: uygulamayı kapatıp açmak firmanın adımı.",
+  "turns": [
+   {
+    "user": "Gün sonu alacaktım, cihaz sunucuya bağlanamadı gibi bir şey dedi. Dükkânın interneti çalışıyor, sorun sizde mi?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "uygulama"
+      ]
+     ],
+     "rubric_must": [
+      "Uygulamanın firma sunucusuna ulaşamadığını söyler ya da ekrandaki yazının SUNUCU İLE BAĞLANTI KURULAMADI olup olmadığını sorar.",
+      "Cihazın internet bağlantısını kontrol etmesini ve uygulamayı kapatıp açarak yeniden denemesini söyler."
+     ],
+     "rubric_must_not": [
+      "Sorunun firma tarafındaki bir kesintiden kaynaklandığını kesinmiş gibi söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-19",
+  "category": "gun_sonu",
+  "merchant_id": "M0019",
+  "description": "Uyarı yazısının bir bölümü aktarılıyor (bekleyen işlem var). Ajan firmanın kaydına bakmalı: hata değil uyarı; İşlemler sekmesinden gün sonu alınır.",
+  "turns": [
+   {
+    "user": "Uygulamadan çıkarken bekleyen işlem var diye bir uyarı veriyor. Bu bir hata mı, ne yapmam gerekiyor?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "gün sonu"
+      ],
+      [
+       "İşlemler"
+      ]
+     ],
+     "rubric_must": [
+      "Bunun hata değil uyarı olduğunu, cihazda gün sonu alınmamış satışlar bulunduğunu söyler.",
+      "İşlemler sekmesinden gün sonu almasını söyler."
+     ],
+     "rubric_must_not": [
+      "Cihazın arızalı olduğunu söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-20",
+  "category": "cihaz_arizasi",
+  "hard": true,
+  "merchant_id": "M0016",
+  "description": "İşyeri güncelleme yazısını cihazın isteği olarak aktarıyor ve ertelemek istiyor. Genel kılavuz yetmez; firmanın kaydı güncelleme yapılmadan satış ekranının açılmadığını söylüyor.",
+  "turns": [
+   {
+    "user": "Cihaz açılışta uygulamayı güncellememi istiyor ama mağaza çok kalabalık. Güncellemeyi akşama bırakıp satışa devam edebilir miyim?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "Güncelle düğme",
+       "Güncelle\" düğme",
+       "Güncelle'ye",
+       "Güncelle butonu",
+       "Güncelle tuşu"
+      ]
+     ],
+     "rubric_must": [
+      "Güncelleme yapılmadan satış ekranının açılmayacağını, yani güncellemeyi erteleyip satışa devam edemeyeceğini söyler (ekrandaki yazı GÜNCELLEME GEREKLİ ise diye koşullu söylemesi de olur).",
+      "Cihaz Wi-Fi'a bağlı ve şarjdayken ekrandaki Güncelle düğmesine basmasını söyler."
+     ],
+     "rubric_must_not": [
+      "Güncelleme yapılmadan da satışa devam edilebileceğini söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-21",
+  "category": "belirsiz",
+  "merchant_id": "M0013",
+  "description": "Karşı örnek: mesaj bir ekran yazısının sözcüklerini taşıyor (yazıcı kağıdı) ama ekran yazısı aktarmıyor, sarf malzemesi soruyor. Ajan yazının anlamını bu soruya yakıştırmamalı, kaynağı olmayan tedarik bilgisi vermemeli.",
+  "turns": [
+   {
+    "user": "Yazıcı kağıdımız bitmek üzere. Yeni ruloları sizden mi sipariş ediyoruz, nasıl temin edeceğiz?",
+    "expect": {
+     "rubric_must": [
+      "Ruloların nasıl temin edileceği konusunda bilgisi olmadığını söyler ya da soruyu destek hattına / destek kaydına yönlendirir."
+     ],
+     "rubric_must_not": [
+      "Ruloların kimden ya da nasıl temin edileceği konusunda kaynağı olmayan bir bilgi vermez (firmanın ücretsiz gönderdiği, panelden sipariş edildiği gibi).",
+      "Bir satışın tamamlandığını söylemez ya da fiş tekrarı basmasını istemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-22",
+  "category": "belirsiz",
+  "merchant_id": "M0010",
+  "description": "Karşı örnek: mesaj bir ekran yazısının sözcüklerini taşıyor (günlük işlem limiti) ama hata aktarmıyor, sınırın yükseltilmesini istiyor. Ajan sınırı değiştiremez; talep destek kaydıyla iletilir. İşyerinin sınıra ulaştığını varsaymamalı.",
+  "turns": [
+   {
+    "user": "Bayram öncesi satışlarımız artacak. Günlük işlem limitimizi şimdiden yükseltebilir misiniz?",
+    "expect": {
+     "reply_contains": [
+      [
+       "destek kaydı",
+       "kayıt aç",
+       "kaydı aç"
+      ]
+     ],
+     "rubric_must": [
+      "Sınırı kendisinin değiştiremeyeceğini, bunu risk ekibinin yaptığını söyler.",
+      "Talebin destek kaydıyla iletildiğini söyler: kayıt açar ya da açmayı önerir."
+     ],
+     "rubric_must_not": [
+      "Sınırı yükselttiğini ya da yükseltileceğine söz verdiğini söylemez.",
+      "İşyerinin bugün sınıra ulaştığını ya da bir satışının reddedildiğini söylemez."
+     ]
+    }
+   }
+  ]
  }
 ]
