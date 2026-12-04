@@ -7,10 +7,12 @@ Cihazdan iptal adımları:
 1. Cihazın işyeri menüsünden İptal seçilir.
 2. İşyeri şifresi girilir.
 3. Satışta kullanılan kart cihaza okutulur.
-4. Fişteki işlem numarası girilir. Cihaz son işlemin numarasını kendisi önerir; iptal edilecek işlem o değilse numara değiştirilir.
+4. Satış fişinde yazan işlem numarası girilir. Cihaz son işlemin numarasını kendisi önerir; iptal edilecek işlem o değilse numara fişteki numarayla değiştirilir.
 5. Cihaz işlemi denetler ve iptali bankaya gönderir; onaylanınca iptal fişi çıkar.
 
 İptal için kartın okutulması gerekir. Kart işyerinde değilse (müşteri gittiyse) iptal yapılamaz; bu durumda gün sonu alındıktan sonra iade talebi açılır.
+
+Cihazın sorduğu işlem numarası satış fişinde yazan numaradır. Destek kayıtlarındaki TX ile başlayan numara destek sisteminin kendi kayıt numarasıdır; fişte ve cihazda geçmez, cihaza girilecek ya da cihazın önereceği numara olarak işyerine verilmez. Fiş elde yoksa bu numara destek hattından öğrenilemez; işyeri iptali cihazda yapamıyorsa destek kaydı açılır.
 
 **İade:** Gün sonu alındıktan sonra yapılır. Tam ya da kısmi olabilir. Tutar, işlemin yapıldığı karta geri gönderilir; karta yansıması kartın bankasına göre birkaç iş günü sürebilir.
 
