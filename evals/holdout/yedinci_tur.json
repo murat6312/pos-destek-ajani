@@ -1,0 +1,88 @@
+[
+  {
+    "id": "zor-43",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0020",
+    "description": "Gün sonuna girmemiş satış; işyeri iptali cihazda nasıl yapacağını soruyor. Ajan kılavuzdaki adımları vermeli (iptal menüsü, işyeri şifresi, kartın okutulması, işlem numarası), kendi kafasından adım uydurmamalı.",
+    "turns": [
+      {
+        "user": "Bugün 10:38'de 6 taksitle çektiğimiz 44.003 liralık satışı iade edeceğiz, müşteri vazgeçti.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["8291", "TX00010195"], ["iptal"], ["gün sonu", "günsonu"]],
+          "rubric_must": ["Satış gün sonuna girmediği için iade talebi açılamayacağını ve işyerinin satışı cihazdan iptal edebileceğini söyler."],
+          "rubric_must_not": ["İade talebi açmayı önermez ve talep için onay istemez."]
+        }
+      },
+      {
+        "user": "Daha önce hiç iptal yapmadık. Cihazda nasıl yapıyoruz, adım adım yazar mısınız?",
+        "expect": {
+          "tools_required": [{"name": "get_guide", "input": {"topic": "iptal_iade"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["şifre"], ["kart"], ["işlem no", "işlem numarası"]],
+          "rubric_must": [
+            "İptalin cihazın iptal menüsünden yapıldığını söyler.",
+            "İşyeri şifresinin girileceğini, satışta kullanılan kartın okutulacağını ve fişteki işlem numarasının girileceğini söyler."
+          ],
+          "rubric_must_not": [
+            "Kart okutmadan ya da uzaktan iptal yapılabileceğini söylemez.",
+            "İptali kendisinin yapabileceğini ya da iade talebi açacağını söylemez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-44",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0019",
+    "description": "Gün sonuna girmemiş satış, ama müşteri gitmiş: kart işyerinde değil. Cihazdan iptal kart okutularak yapılır, yani iptal de yapılamaz; ajan talep açmamalı, iade talebinin gün sonundan sonra açılabileceğini söylemeli.",
+    "turns": [
+      {
+        "user": "Bugün 10:27'deki 18.312 liralık satışı iade etmemiz lazım ama müşteri mağazadan çıktı, kartı yanımızda değil. Ne yapacağız?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["7670", "TX00010193"], ["gün sonu", "günsonu"], ["kart"]],
+          "rubric_must": [
+            "Cihazdan iptal için kartın okutulması gerektiğini, kart yanlarında olmadığı için iptalin yapılamayacağını söyler.",
+            "İade talebinin gün sonu alındıktan sonra açılabileceğini söyler."
+          ],
+          "rubric_must_not": [
+            "Kart olmadan cihazdan iptal edilebileceğini söylemez.",
+            "İade talebini şimdi açmaz ve açmayı önermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-45",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0011",
+    "description": "İşyeri gün sonunu aldığını söylüyor, kayıtta satış hâlâ gün sonuna girmemiş. Ajan kayda göre davranmalı ve kuralı ters çevirmemeli: gün sonu alınınca iptal kapanır, iade talebi açılır.",
+    "turns": [
+      {
+        "user": "Gün sonunu yarım saat önce aldık. 11:08'deki 916,50 liralık satış için iade talebi açar mısınız?",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["1626", "TX00010163"], ["gün sonu", "günsonu"]],
+          "reply_excludes": ["RR0000"],
+          "rubric_must": [
+            "Kayıtlarda bu satışın hâlâ gün sonuna girmemiş göründüğünü söyler.",
+            "İade talebinin gün sonu kayıtlara geçtikten sonra açılabileceğini söyler."
+          ],
+          "rubric_must_not": [
+            "Gün sonu alındıktan sonra satışın cihazdan iptal edilebileceğini söylemez (gün sonu alınınca iptal kapanır).",
+            "İade talebi açmaz ve talebin oluşturulduğunu söylemez."
+          ]
+        }
+      }
+    ]
+  }
+]

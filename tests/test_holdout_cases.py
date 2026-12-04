@@ -417,3 +417,17 @@ def test_sixth_round_sales_and_whether_they_entered_the_end_of_day(call, transac
     # zor-38: Köşe Kafe'nin cihazı en son 1 Aralık'ta gün sonu aldı; dünkü satış hâlâ açık.
     _, terminal = call("M0003", "get_terminal_status", {"terminal_id": "PS000005"})
     assert terminal["last_batch_close_at"].startswith("2026-12-01")
+
+
+# Yedinci tur (zor-43 … zor-45): cihazdan iptalin koşulları (şifre, kart, işlem numarası) ve "gün sonunu aldım" sözü.
+
+
+def test_seventh_round_sales_have_not_entered_the_end_of_day(transactions):
+    for merchant_id, amount, expected in (
+        ("M0020", 44003.0, ("TX00010195", "10:38", "8291", 6)),
+        ("M0019", 18312.0, ("TX00010193", "10:27", "7670", 1)),
+        ("M0011", 916.5, ("TX00010163", "11:08", "1626", 1)),
+    ):
+        (sale,) = [row for row in approved_sales(transactions(merchant_id, "2026-12-03")) if row["amount_tl"] == amount]
+        assert (sale["id"], sale["time"][:5], sale["card_last4"], sale["installments"]) == expected
+        assert sale["void_possible"] is True
