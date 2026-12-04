@@ -518,3 +518,15 @@ def test_eleventh_round_sales_can_be_voided_and_the_record_number_is_not_the_rec
     # Kılavuz ayrımı yazıyor: cihazın sorduğu numara fişteki numaradır, TX numarası cihaza girilmez.
     guide = call("M0007", "get_guide", {"topic": "iptal_iade"})[1]["content"]
     assert "Satış fişinde yazan işlem numarası girilir" in guide and "TX ile başlayan numara" in guide
+
+
+def test_twelfth_round_failed_end_of_day_names_its_error_and_support_hours_come_from_the_profile(call, profile):
+    """zor-59, zor-60: cihaz kaydı son gün sonu denemesinin hatasını adıyla taşıyor. zor-61, zor-62: destek saatleri."""
+    status = call("M0003", "get_terminal_status", {"terminal_id": "PS000005"})[1]
+    assert status["fault_code"] == "BATCH_CLOSE_FAILED"
+    assert "mutabakat" in status["fault_detail"] and "95" in status["fault_detail"]
+    assert status["open_batch_transaction_count"] == 41
+    assert "Mutabakat hatası" in call("M0003", "get_guide", {"topic": "gun_sonu"})[1]["content"]
+
+    # Profilde telefon hattı için ayrı bir saat yok: ajan mesai dışında hattın açık olduğunu söyleyemez.
+    assert profile.support_hours == "Hafta içi 09:00-18:00"

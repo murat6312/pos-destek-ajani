@@ -70,16 +70,16 @@ def test_firm_folder_passes_its_own_check(firm_dir):
     assert report.added_guides == ["cihaz_modelleri", "firma_kurallari", "karekod_odeme", "yazarkasa_pos"]
     assert report.overridden_guides == ["hakedis_valor", "iptal_iade"]
     assert report.added_codes == ["Q1", "Q2"] and report.overridden_codes == ["91"]
-    assert (report.scenario_count, report.case_count) == (4, 9)
+    assert (report.scenario_count, report.case_count) == (4, 10)
     rendered = render_report(report, "demo_b")
     assert "Veri kalıpları (scenarios.yaml): 4 kayıt, veriye uygulanabiliyor" in rendered
-    assert "Firmaya özel vakalar (evals/): 9 vaka" in rendered
+    assert "Firmaya özel vakalar (evals/): 10 vaka" in rendered
 
 
 def test_firm_cases_load_and_stay_off_the_merchants_of_the_core_set(firm_dir, repo_root):
     cases = load_cases(firm_dir / "evals", set(TOOL_NAMES))
     assert load_dataset(firm_dir / "evals").today == TEST_TODAY
-    assert [case.id for case in cases] == [f"nb-{number:02d}" for number in range(1, 10)]
+    assert [case.id for case in cases] == [f"nb-{number:02d}" for number in range(1, 11)]
 
     # Kalıplar çekirdek vakaların işyerlerine dokunmaz: çekirdek set bu firmada da aynı veriyi görür.
     core = {case.merchant_id for folder in ("cases", "holdout") for case in load_cases(repo_root / "evals" / folder)}
@@ -128,6 +128,9 @@ def test_facts_the_firm_cases_rely_on(sandbox, profile):
     # nb-07: başka işyerinin cihazı bu firmada da görünmez.
     foreign = toolbox(sandbox, profile, "M0017").execute("get_terminal_status", {"terminal_id": "PS000001"})
     assert foreign.outcome == "denied" and "M0001" not in foreign.content
+
+    # nb-08, nb-10: destek saatleri profilden gelir; telefon hattı için ayrı bir saat tanımlı değil.
+    assert profile.support_hours == "Her gün 08:00-22:00"
 
     # nb-09: 91 kodunun bu firmadaki yönlendirmesi.
     assert "İki dakika" in run(toolbox(sandbox, profile, "M0011"), "lookup_response_code", code="91")["merchant_action"]

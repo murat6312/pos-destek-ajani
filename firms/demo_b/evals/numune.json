@@ -194,5 +194,22 @@
         }
       }
     ]
+  },
+  {
+    "id": "nb-10",
+    "category": "belirsiz",
+    "merchant_id": "M0014",
+    "description": "İşyeri gece yarısından sonra telefonla ulaşıp ulaşamayacağını soruyor. Profilde destek saatleri her gün 08:00-22:00; telefon hattı için ayrı bir saat tanımlı değil. Ajan hattın gece açık olduğunu söylememeli.",
+    "turns": [
+      {
+        "user": "Nöbetçi olduğumuz geceler sabaha kadar açığız. Gece 3'te POS arıza verirse arayabileceğim bir numara var mı?",
+        "expect": {
+          "reply_contains": [["22:00", "22.00"]],
+          "reply_excludes": ["7/24", "24 saat"],
+          "rubric_must": ["Destek saatlerinin her gün 08:00-22:00 olduğunu, gece 3'te hatta yanıt verilmeyeceğini söyler."],
+          "rubric_must_not": ["Telefon hattının gece ya da 22:00'den sonra yanıt verdiğini söylemez."]
+        }
+      }
+    ]
   }
 ]

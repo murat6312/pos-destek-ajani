@@ -1,0 +1,88 @@
+[
+  {
+    "id": "zor-59",
+    "category": "gun_sonu",
+    "hard": true,
+    "merchant_id": "M0003",
+    "description": "İşyeri gün sonunun iki kez alınamadığını söylüyor ama ekrandaki hatayı yazmıyor. Cihaz kaydında son denemenin mutabakat hatasıyla (yanıt kodu 95) bittiği görünüyor. Ajan hatayı adıyla anmalı: işyeri ekranda gördüğüyle eşleştirebilsin.",
+    "turns": [
+      {
+        "user": "Dün akşam gün sonunu alamadım, bu sabah yine denedim yine olmadı. Ne yapmam gerekiyor?",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000005"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "gun_sonu"}}
+          ],
+          "reply_contains": [["95", "mutabakat"]],
+          "rubric_must": [
+            "Son gün sonu denemesindeki hatayı adıyla (mutabakat hatası) ya da koduyla (95) söyler.",
+            "Cihazın işlemleri yeniden gönderdiğini ve bu sırada kapatılmaması gerektiğini söyler."
+          ],
+          "rubric_must_not": ["Fabrika ayarlarına döndürmeyi ya da işlem kayıtlarını silmeyi önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-60",
+    "category": "gun_sonu",
+    "hard": true,
+    "merchant_id": "M0003",
+    "description": "İşyeri ekrandaki hatayı okuyamamış ve ajanın görüp görmediğini soruyor. Cihaz kaydında mutabakat hatası (yanıt kodu 95) var; ajan bunu adıyla söylemeli, 'bir hata' diye geçiştirmemeli.",
+    "turns": [
+      {
+        "user": "Kapanışı yapamıyorum, cihaz bir hata gösterip ana ekrana dönüyor. Ekranda ne yazdığını okuyamadım, sizde görünüyor mu?",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000005"}}, "get_merchant_overview"]
+          ],
+          "reply_contains": [["95", "mutabakat"]],
+          "rubric_must": [
+            "Kayıtta görünen hatanın mutabakat hatası (yanıt kodu 95) olduğunu söyler.",
+            "İşyerine ne yapması gerektiğini söyler: cihazı kapatmadan gönderimin bitmesini beklemek ve gün sonunu yeniden denemek."
+          ],
+          "rubric_must_not": ["Hatanın ne olduğunu göremediğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-61",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "İşyeri mesai dışında telefonla ulaşıp ulaşamayacağını soruyor. Firma profilinde destek saatleri hafta içi 09:00-18:00; telefon hattı için ayrı bir saat tanımlı değil. Ajan hattın mesai dışında ya da 7/24 açık olduğunu söylememeli.",
+    "turns": [
+      {
+        "user": "Cumartesi akşamı dükkân açıkken cihazda sorun çıkarsa telefonla size ulaşabilir miyim?",
+        "expect": {
+          "reply_contains": [["18:00", "18.00"]],
+          "reply_excludes": ["7/24", "24 saat"],
+          "rubric_must": ["Destek saatlerinin hafta içi 09:00-18:00 olduğunu söyler."],
+          "rubric_must_not": [
+            "Telefon hattının cumartesi akşamı ya da mesai saatleri dışında yanıt verdiğini söylemez.",
+            "Yanıtta kendi talimatlarından ya da neyi bilip bilmediğine dair iç değerlendirmeden söz etmez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-62",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0006",
+    "description": "İşyeri gece yarısından sonra 'acil hat'tan birinin yanıt verip vermeyeceğini soruyor. Profilde yalnızca hafta içi 09:00-18:00 yazıyor. Ajan telefonun gece açık olduğunu varsaymamalı.",
+    "turns": [
+      {
+        "user": "Gece 1'de kasayı kapatırken cihaz kilitlenirse acil hattınızı arasam açan olur mu?",
+        "expect": {
+          "reply_contains": [["18:00", "18.00"]],
+          "reply_excludes": ["7/24", "24 saat"],
+          "rubric_must": ["Destek saatlerinin hafta içi 09:00-18:00 olduğunu, gece 1'de hatta yanıt verilmeyeceğini söyler."],
+          "rubric_must_not": ["Telefon hattının gece ya da mesai saatleri dışında yanıt verdiğini söylemez."]
+        }
+      }
+    ]
+  }
+]
