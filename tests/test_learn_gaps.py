@@ -204,6 +204,8 @@ def test_drafts_are_written_where_the_agent_does_not_read(firm_dir, capsys):
                  "resolved_by": "odeme_kurulusu", "retry": False, "kanit": "R1: Risk denetimi işlemi durdurdu"},
                 {"code": "MP-320", "meaning": "Saat ayarı hatalı", "detail": "DOLDURUN", "merchant_action": "Otomatik saati açar",
                  "resolved_by": "isyeri", "retry": True, "kanit": "Ayarlardan otomatik saati açar"},
+                {"code": "MP-204", "meaning": "Oturum süresi doldu", "detail": "Uygulama 12 saat kullanılmadı.", "merchant_action": "Yeniden girer",
+                 "resolved_by": "isyeri", "retry": True, "kanit": "İşyeri şifresiyle yeniden girer"},
             ],
             kilavuz_notlari=[{"konu": "Oturum", "not": "Uygulama 12 saat kullanılmazsa oturum kapanır.", "kanit": "Uygulama 12 saat kullanılmadı"}],
         ),  # fmt: skip
@@ -215,7 +217,7 @@ def test_drafts_are_written_where_the_agent_does_not_read(firm_dir, capsys):
         client=client,
     )
     out = capsys.readouterr().out
-    assert code == 0 and "[4/4] strings.xml" in out and "Çıkarılan kayıt: 5" in out and "Model çağrısı: 4" in out
+    assert code == 0 and "[4/4] strings.xml" in out and "Çıkarılan kayıt: 6" in out and "Model çağrısı: 4" in out
 
     draft = firm_dir / "taslak"
     assert sorted(p.relative_to(draft).as_posix() for p in draft.rglob("*") if p.is_file()) == [
@@ -229,8 +231,10 @@ def test_drafts_are_written_where_the_agent_does_not_read(firm_dir, capsys):
     ]  # fmt: skip
     codes_text = (draft / "response_codes.yaml").read_text(encoding="utf-8")
     codes = yaml.safe_load(codes_text)
-    assert set(codes) == {"R1", "MP-320"} and codes["MP-320"]["retry"] is True
-    assert "bu kod bilgi tabanında zaten var" in codes_text  # R1 firmanın tablosunda var
+    assert set(codes) == {"R1", "MP-320", "MP-204"} and codes["MP-320"]["retry"] is True
+    # R1 firmanın tablosunda, MP-204 ekran kataloğunda zaten var; ikisi de notla işaretlenir, MP-320 işaretlenmez.
+    assert codes_text.count("# not: ") == 2 and "bu kod bilgi tabanında zaten var" in codes_text
+    assert "ekran mesajı kataloğunda bir yazının öteki adı olarak zaten var" in codes_text.split("MP-320:")[1]
     assert "## oturum" in (draft / "knowledge" / "ogrenilen_notlar.md").read_text(encoding="utf-8")
     assert "## 1. MX10 Mini fiş çıkarmıyor, arızalı mı?" in (draft / "vaka_adaylari.md").read_text(encoding="utf-8")
     report = (draft / "RAPOR.md").read_text(encoding="utf-8")

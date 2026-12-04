@@ -5,7 +5,7 @@ Bu dosya `posagent firm learn` çıktısıdır; ajan okumaz. Notları gözden ge
 
 ## fiş tekrarı
 
-- Fiş Tekrarı menüsünde Son işlem ve Son gün sonu seçenekleri vardır.
+- Fiş Tekrarı ile son işlemin ya da son gün sonunun fişi yeniden basılabilir.
   (kaynak: strings.xml; kanıt: "reprint_options: Son gün sonu")
 
 ## gün sonu
@@ -13,7 +13,7 @@ Bu dosya `posagent firm learn` çıktısıdır; ajan okumaz. Notları gözden ge
 - Gün sonu, uygulamadaki İşlemler sekmesinden alınır.
   (kaynak: hata_kodlari.md; kanıt: "| MP-702 | GÜN SONU BEKLEYEN İŞLEM VAR | Gün sonu alınmamış satış var | İşlemler sekmesinden gün sonu alır | İşyeri |")
 - Gün sonu alınmadan satışlar ödemeye girmez.
-  (kaynak: strings.xml; kanıt: "Kod: MP-702. Gün sonu alınmadan satışlarınız ödemeye girmez.")
+  (kaynak: strings.xml; kanıt: "warn_mp702_body: Kod: MP-702. Gün sonu alınmadan satışlarınız ödemeye girmez.")
 
 ## güncelleme
 
@@ -24,15 +24,10 @@ Bu dosya `posagent firm learn` çıktısıdır; ajan okumaz. Notları gözden ge
 
 - Günlük limitin kalıcı artırılması talebi risk ekibine iletilir ve 3 iş günü içinde dönüş yapılır.
   (kaynak: destek_kayitlari.csv; kanıt: "Talep risk ekibine iletildi, 3 iş günü içinde dönüş.")
-- Günlük ciro sınırının artırılması için destek kaydı açtırılması gerekir.
+- Günlük ciro sınırının artırılması için destek kaydı açtırmak gerekir.
   (kaynak: hata_kodlari.md; kanıt: "| MP-610 | GÜNLÜK İŞLEM LİMİTİ AŞILDI | Günlük ciro sınırı doldu | Sınır artışı için destek kaydı açtırır | Misal Ödeme |")
 - Günlük ciro sınırı gece yarısı sıfırlanır.
-  (kaynak: strings.xml; kanıt: "Günlük ciro sınırınıza ulaştınız. Sınır gece yarısı sıfırlanır.")
-
-## hakediş paneli
-
-- Panel kullanıcısının yetkisi eksikse ödemeler panelde görünmez; yetki tanımlanınca görünür.
-  (kaynak: destek_kayitlari.csv; kanıt: "Panel kullanıcı yetkisi eksikti, tanımlandı.")
+  (kaynak: strings.xml; kanıt: "err_mp610_body: Kod: MP-610. Günlük ciro sınırınıza ulaştınız. Sınır gece yarısı sıfırlanır.")
 
 ## kağıt uyarısı
 
@@ -44,24 +39,24 @@ Bu dosya `posagent firm learn` çıktısıdır; ajan okumaz. Notları gözden ge
 - MX10 Mini modelinde yazıcı yoktur, fiş müşteriye SMS ile gider.
   (kaynak: destek_kayitlari.csv; kanıt: "MX10 Mini'de yazıcı yok. Fiş SMS ile gidiyor.")
 
-## oturum süresi
+## oturum
 
-- Uygulama 12 saat kullanılmazsa oturum kapanır ve işyeri şifresiyle yeniden giriş gerekir.
+- Uygulama 12 saat kullanılmazsa oturum kapanır ve işyeri şifresiyle yeniden girmek gerekir.
   (kaynak: hata_kodlari.md; kanıt: "| MP-204 | OTURUM SÜRESİ DOLDU | Uygulama 12 saat kullanılmadı | İşyeri şifresiyle yeniden girer | İşyeri |")
 
 ## uygulama kilidi
 
-- Şifre üç kez yanlış girildiğinde uygulama kilitlenir ve kilit kimlik doğrulamasından sonra kaldırılır.
+- Şifre üç kez yanlış girildiğinde uygulama kilitlenir; kilit kimlik doğrulaması sonrası kaldırılır.
   (kaynak: destek_kayitlari.csv; kanıt: "Uygulama kilitlendi, şifreyi üç kez yanlış girmiş.")
 
 ## yazıcı
 
-- Kağıt bitince kağıt takılıp fiş Fiş Tekrarı ile basılır; satış yeniden yapılmaz.
+- Kağıt bittiğinde satış yeniden yapılmaz; kağıt takılıp fiş Fiş Tekrarı ile basılır.
   (kaynak: hata_kodlari.md; kanıt: "| MP-501 | YAZICI KAĞIDI BİTTİ | Kağıt yok ya da kapak açık | Kağıt takar, Fiş Tekrarı ile fişi basar; satışı yeniden yapmaz | İşyeri |")
 
 ## şifre kilidi
 
-- Şifre üç kez hatalı girilirse uygulama kilitlenir ve kilidi yalnızca destek ekibi kaldırır.
+- Şifre üç kez hatalı girilince uygulama kilitlenir ve kilidi yalnızca destek ekibi kaldırır.
   (kaynak: hata_kodlari.md; kanıt: "| MP-205 | UYGULAMA KİLİTLENDİ | Şifre üç kez hatalı girildi | Destek kaydı açtırır; kilidi destek ekibi kaldırır | Misal Ödeme |")
-- Şifre üç kez hatalı girilirse uygulama kilitlenir ve kilit destek ekibince kaldırılır.
-  (kaynak: strings.xml; kanıt: "Şifre üç kez hatalı girildi. Kilidin kaldırılması için destek ekibine başvurunuz.")
+- İşyeri şifresi üç kez hatalı girilirse uygulama kilitlenir ve kilit ancak destek ekibince kaldırılır.
+  (kaynak: strings.xml; kanıt: "err_mp205_body: Kod: MP-205. Şifre üç kez hatalı girildi. Kilidin kaldırılması için destek ekibine başvurunuz.")

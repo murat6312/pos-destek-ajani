@@ -240,8 +240,8 @@ def test_disabled_tool_rule_points_at_the_firms_own_route(profile):
     assert "soru sormadan ve başka bir araca geçmeden" in prompt
 
 
-def test_partly_remembered_screen_text_gets_candidates_not_a_meaning(profile, seeded_db_path):
-    """Yazının bir parçası anlam vermeye yetmez; araç yalnızca 'bu mu?' diye sorulacak yazıları döndürür."""
+def test_partly_remembered_screen_text_gets_unconfirmed_candidates(profile, seeded_db_path):
+    """Yazının bir parçası eşleşme sayılmaz; araç aday kayıtları 'kesin değil' uyarısıyla döndürür."""
     box = toolbox(profile, firm_adapter(profile, seeded_db_path))
 
     for said, expected in (
@@ -250,13 +250,15 @@ def test_partly_remembered_screen_text_gets_candidates_not_a_meaning(profile, se
         ("kilitlendi mi ne", ["UYGULAMA KİLİTLENDİ"]),
     ):
         outcome, output = run(box, "lookup_screen_message", text=said)
-        assert outcome == "ok" and output["found"] is False and output["similar_screen_texts"] == expected
-        assert "meaning" not in json.dumps(output) and "tahmin etme" in output["message"]
+        assert outcome == "ok" and output["found"] is False and "matches" not in output
+        assert [match["screen_text"] for match in output["possible_matches"]] == expected
+        # Aday kaydın tamamı döner: model eksik kalan anlamı genel kılavuzdan tamamlamasın.
+        assert output["possible_matches"][0]["merchant_action"] and "kesin değil" in output["message"]
 
     # Yalnızca her yazıda geçebilecek sözcükleri paylaşan aktarım için aday da çıkmaz.
     for vague in ("işlem yapılamıyor", "ekranda hata var", "cihaz uyarı veriyor"):
         output = run(box, "lookup_screen_message", text=vague)[1]
-        assert output["found"] is False and "similar_screen_texts" not in output
+        assert output["found"] is False and "possible_matches" not in output
 
     # Aday yazıyla yeniden arayınca kayıt bulunur.
     assert run(box, "lookup_screen_message", text="GÜNCELLEME GEREKLİ")[1]["matches"][0]["resolved_by"] == "isyeri"

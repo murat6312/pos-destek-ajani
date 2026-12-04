@@ -60,9 +60,11 @@ UNKNOWN_SCREEN_MESSAGE = (
     "aynen yazmasını iste ya da destek kaydı aç."
 )
 SIMILAR_SCREEN_MESSAGES = (
-    "Bu yazı katalogda bu haliyle yok, ama aşağıdaki ekran yazılarına benziyor. Anlamını tahmin etme. "
-    "İşyerine ekrandaki yazının bunlardan biri olup olmadığını sor. Beklemesin diye, benzeyen yazıyla yeniden "
-    "arayıp ne yapılacağını 'ekranda ... yazıyorsa' diye koşullu olarak da anlatabilirsin."
+    "Bu yazı katalogda bu haliyle yok. Aşağıdaki kayıtlar yalnızca bir sözcüğünü paylaşıyor; işyerinin gördüğü "
+    "yazının bunlardan biri olduğu kesin değil. Kaydın anlamını kesinmiş gibi söyleme, eksik kalan yeri kılavuzdan "
+    "ya da tahminle tamamlama. İşyeri beklemesin diye kayıttaki anlamı ve yapılacak şeyi 'ekranda ... yazıyorsa' "
+    "diye koşullu anlat ve ekrandaki yazının bu olup olmadığını sor. İşyerinin anlattığı durum kayıtla uyuşmuyorsa "
+    "kaydı kullanma: yazının katalogda tanımlı olmadığını söyle ve ekrandaki yazıyı aynen yazmasını iste."
 )
 TOOL_DISABLED = (
     "Bu araç bu firmada kapalı. İşyerine bu bilgiyi göremediğini söyle. Konunun kılavuzunda (get_guide) firma "
@@ -473,7 +475,7 @@ class ToolBox:
                 "text": query,
                 "found": False,
                 "message": SIMILAR_SCREEN_MESSAGES,
-                "similar_screen_texts": [message.text for message in similar],
+                "possible_matches": [_screen_view(message) for message in similar],
             }
         return {"text": query, "found": False, "message": UNKNOWN_SCREEN_MESSAGE}
 

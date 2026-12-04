@@ -72,8 +72,12 @@ Güvenlik için üç kural kodda uygulanır:
   asıl dosyaya taşıdıktan sonra ajanın bilgisine girer.
 
 Örnek çıktı depoda durur: `firms/demo_c/kaynak/` (ham malzeme) ve `firms/demo_c/taslak/` (çıkan
-taslak). O koşuda dört dosyadan 33 kayıt çıktı; firmanın kataloğunda zaten olan 21 yazı atlandı,
-katalogda eksik bırakılmış iki yazı bulundu.
+taslak). O koşuda dört dosyadan 44 kayıt çıktı (4 ekran yazısı, 12 kod, 14 kılavuz notu, 14 vaka
+adayı); firmanın kataloğunda zaten olan 20 yazı atlandı, katalogda bilerek eksik bırakılmış iki yazı
+(SIM KART BULUNAMADI, SAAT AYARI HATALI) bulundu. On iki kodun onu firmanın zaten bildiği kodlardı;
+taslak bunları "zaten var" notuyla işaretledi, işaretsiz kalan ikisi (MP-103, MP-320) eksik iki
+yazının kodlarıdır. Koşu 0,34 dolar tuttu. Modelin çıkardığı kayıt sayısı koşudan koşuya değişir
+(aynı malzemeden daha önce 33 ve 43 kayıt çıktı); eksik iki yazı üç koşuda da bulundu.
 
 ### 4. Bilgiyi yerleştirin
 

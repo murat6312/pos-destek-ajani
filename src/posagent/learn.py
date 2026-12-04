@@ -422,9 +422,14 @@ def write_drafts(result: LearnResult, firm_dir: Path, profile: FirmProfile) -> P
     (draft / "screen_messages.yaml").write_text(screens, encoding="utf-8")
 
     codes = header
+    screen_names = {normalize(phrase) for message in profile.screen_messages for phrase in (message.text, *message.aliases)}
     for item in result.response_codes:
         code = str(item["code"]).strip().upper()
-        note = "# not: bu kod bilgi tabanında zaten var; firmaya özgü bir fark yoksa taşımayın\n" if code in profile.response_codes else ""
+        note = ""
+        if code in profile.response_codes:
+            note = "# not: bu kod bilgi tabanında zaten var; firmaya özgü bir fark yoksa taşımayın\n"
+        elif normalize(code) in screen_names:
+            note = "# not: bu kod ekran mesajı kataloğunda bir yazının öteki adı olarak zaten var; ayrıca taşımayın\n"
         fields = {key: item[key] for key in ("meaning", "detail", "merchant_action", "resolved_by", "retry")}
         codes += _comment(item) + note + _dump({code: fields}) + "\n"
     (draft / "response_codes.yaml").write_text(codes, encoding="utf-8")

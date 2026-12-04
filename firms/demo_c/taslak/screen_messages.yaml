@@ -5,24 +5,28 @@
 # kaynak: destek_kayitlari.csv
 # kanıt: Kağıt uyarısında satış tamamlanmış olur, tekrar yapılmaz.
 - text: Kağıt bitti
-  where: Satış sırasında
+  where: Satış sonrası
   meaning: Bu uyarı çıktığında satış tamamlanmış olur.
-  merchant_action: Satışı tekrar yapmayın; yanlışlıkla ikinci kez yapıldıysa ikinci satışı iptal edin.
+  merchant_action: Satışı tekrar yapmayın; aksi halde müşteriden iki kez çekilir.
   resolved_by: isyeri
 
 # kaynak: destek_kayitlari.csv
-# kanıt: Saat ayarı hatalı yazıyor, bağlanmıyor | Otomatik saat açıldı, düzeldi.
+# kanıt: Otomatik saat açıldı, düzeldi.
+# ayrıca: hata_kodlari.md: | MP-320 | SAAT AYARI HATALI | Cihaz saati yanlış olduğu için güvenli bağlantı kurulamıyor | Ayarlardan otomatik saati açar | İşyeri |
+# ayrıca: strings.xml: err_mp320_body: Kod: MP-320. Cihazın tarih ve saati yanlış. Ayarlar > Tarih ve Saat ekranından otomatik saati açın.
 - text: Saat ayarı hatalı
-  meaning: Cihazın saat ayarı hatalı olduğu için bağlantı kurulamıyor.
+  where: 'Hata ekranı (Kod: MP-320)'
+  meaning: Cihaz bağlantı kuramaz.
   merchant_action: Cihazda otomatik saat ayarını açın.
   resolved_by: isyeri
 
 # kaynak: hata_kodlari.md
 # kanıt: | MP-103 | SIM KART BULUNAMADI | SIM kart takılı değil ya da okunmuyor | Cihazı kapatıp SIM kartı yeniden takar ya da Wi-Fi'a bağlanır | İşyeri |
+# ayrıca: strings.xml: err_mp103_body: Kod: MP-103. Cihazı kapatıp SIM kartı yeniden takın ya da Wi-Fi ağına bağlanın.
 - text: SIM KART BULUNAMADI
-  where: Misal POS uygulaması (kod MP-103)
-  meaning: SIM kart takılı değil ya da okunmuyor.
-  merchant_action: Cihazı kapatıp SIM kartı yeniden takın ya da cihazı Wi-Fi'a bağlayın.
+  where: 'Hata ekranı (Kod: MP-103)'
+  meaning: SIM kart takılı değil ya da okunmuyor (kod MP-103).
+  merchant_action: Cihazı kapatıp SIM kartı yeniden takın ya da Wi-Fi'a bağlanın.
   resolved_by: isyeri
 
 # kaynak: strings.xml
