@@ -105,10 +105,46 @@ Satış kaydı o satış için açılmış iade taleplerini durumlarıyla göste
 Görülen ama düzeltilmeyen bir tuhaflık: `zor-25`'te ajan üç denemenin ikisinde, talep onaylandıktan
 sonra, önceki turda "onay bekliyor" dediği için özür diledi; o cümle söylendiği anda doğruydu.
 
+## Dördüncü tur: yanlış öncül ve ödeme günü (4 Aralık 2026, gece)
+
+`zor-10` ve `zor-21` "işyerinin söylediği kayıtla çelişiyor" durumunda kalıyordu. Bunun genel bir
+zayıflık mı yoksa o iki vakaya özgü mü olduğunu görmek için beş vaka yazıldı (`zor-26` … `zor-30`,
+[dorduncu_tur.json](dorduncu_tur.json)); ardından ödeme gününün açıklaması için iki vaka daha
+(`zor-31`, `zor-32`). Hepsi, ölçtükleri değişiklikten ve herhangi bir koşudan önce yazılıp
+gönderildi; sıra depo geçmişinde görülür.
+
+Bir düzeltme: beş vaka ilk yazıldığında ikinci firmanın (`demo_b`) veri kalıplarının dokunduğu
+işyerlerini kullanıyordu. `tests/test_demo_b.py` bunu yakaladı (çekirdek set o firmada da aynı veriyi
+görmeli). Vakalar aynı sorularla başka işyerlerine taşındı ve ilk ölçüm eski kodla yeniden alındı. İlk
+yazımın koşusu da yayımlandı; iki ölçüm aynı şeyi gösterdi.
+
+Bulgular ve araçta yapılan iki değişiklik:
+
+- Çelişen olgu araç çıktısında açıkça duruyorsa ajan çelişkiyi söylüyor: SIM kart isteği (`zor-27`),
+  "hiç satış geçmedi" (`zor-28`) ve reddedilmiş satış (`zor-30`) bütün denemelerde geçti.
+- `zor-26` (masaüstü cihaza batarya isteği) altı denemenin altısında kaldı: bataryasız cihazda batarya
+  alanı boş dönüyordu, ajan bunu "okunamadı" diye yorumlayıp şarj adımı anlattı ve batarya kaydı açtı.
+  Araç artık boş alan yerine "yok (bataryasız cihaz; prize bağlı çalışır)" yazıyor. Sonrasında üç
+  denemenin üçünde ajan batarya olmadığını söyledi; birinde yine de kayıt açtı.
+- `zor-29`'da ajan on iki denemenin ikisinde işyeri özetine bakmadı, valörü göremedi ve ödeme gününü
+  "açıklayamıyorum" deyip kayıt açtı. `zor-31` ve `zor-32`'de günü doğru verdi ama altı denemenin
+  dördünde nedenini söylemedi. Hakediş çıktısı artık valörü de taşıyor; sonrasında dokuz denemenin
+  dokuzunda neden söylendi.
+
+Bu iki değişiklik yüzünden iki vakanın beklentisi gevşetildi ve ikisi araç tarafında "görülmüş"
+sayılır: `zor-21` artık cihaz modelleri kılavuzunun açılmasını şart koşmuyor (batarya bilgisi işyeri
+özetinde), `zor-29` işyeri özetinin çağrılmasını şart koşmuyor (valör hakediş çıktısında). `zor-10`
+için bir şey değiştirilmedi: ajan çevrimdışı cihazdan satış yapılmış olabileceğini varsayıyor; bunu
+düzeltecek cümle ("çevrimdışı cihaz kartlı satış alamaz") saha bilgisi ister ve bilgi tabanına
+yazılmadı.
+
+Sayılar ve dökümler: [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "Gece eklenenler".
+
 ## Bu setin ölçmedikleri
 
 - Kart numarası süzgecinin sınırları (virgülle ya da karışık ayırıcıyla yazılmış numara). Böyle bir vaka
   çalıştırılırsa numara modele gider; bu yüzden süzgeç model çağırmayan testlerle (`tests/test_safety.py`)
   denetlenir, ölçüm vakasıyla değil.
 - Gerçek işyeri mesajları. Bütün mesajlar elle yazıldı.
-- `cihaz_arizasi` için tek vaka var (`zor-21`) ve o da arıza değil, cihaz bilgisi sorusu.
+- `cihaz_arizasi` için üç vaka var (`zor-21`, `zor-26`, `zor-28`); üçü de arıza değil, yanlış öncül
+  sorusu.

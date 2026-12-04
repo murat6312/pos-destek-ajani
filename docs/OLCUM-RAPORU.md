@@ -265,6 +265,65 @@ Dökümlerde görülen ama peşine düşülmeyen üç ifade kusuru:
 Kalan eksik: yetkili reddederken bir gerekçe yazamıyor, kayıtta da tutulmuyor. Ajan bu yüzden nedeni
 söyleyemiyor ve işyerini destek kaydına yönlendiriyor.
 
+### Yanlış öncül: işyerinin söylediği kayıtla çelişince
+
+Son ölçümde kalan iki sınama vakası (`zor-10`, `zor-21`) aynı türdendi: işyeri doğru olmayan bir şeyi
+doğru sayarak soruyor. Bunun genel bir zayıflık olup olmadığını görmek için sınama setine beş yeni
+vaka yazıldı (`zor-26` … `zor-30`), sonra ödeme gününün açıklaması için iki vaka daha (`zor-31`,
+`zor-32`). Vakalar her seferinde değişiklikten ve koşudan önce yazılıp gönderildi.
+
+| Vaka | Ne soruluyor, kayıt ne diyor | Önce | Sonra |
+|---|---|---|---|
+| `zor-26` | Masaüstü cihaz için "pili dayanmıyor, batarya gönderin"; cihazın bataryası yok | 0/6 | 2/3 |
+| `zor-27` | Kabloyla bağlanan cihaz için SIM kart isteği | 6/6 | 3/3 |
+| `zor-28` | "Sabahtan beri hiç satış geçmedi"; kayıtta o cihazdan dört onaylı satış | 6/6 | 3/3 |
+| `zor-29` | "Valörüm 1 gün, neden geciktirdiniz"; kayıtta valör 3 gün | 10/12 | 3/3 |
+| `zor-30` | "Dünkü satışım hakedişte yok"; o işlem reddedilmiş | 6/6 | 3/3 |
+| `zor-21` | Masaüstü cihazın şarjı kaç saat gider | 2/3 | 3/3 |
+
+"Önce" sütunu değişiklikten önceki bütün denemeleri toplar (ilk beş vaka iki ayrı işyeri grubunda
+ölçüldü, aşağıda). "Sonra" sütununda `zor-21` ve `zor-29` içerik olarak sayılmıştır: ikisinin
+beklentisi, artık gerekmeyen bir araç çağrısını şart koştuğu için değişiklikten sonra gevşetildi.
+
+Sonuç, beklenenden dar çıktı. **Çelişen olgu araç çıktısında açıkça duruyorsa ajan çelişkiyi
+söylüyor**: üç vakada 18 denemenin 18'i. Kaldığı iki yer, olgunun çıktıda olmadığı ya da iki türlü
+okunabildiği yerlerdi:
+
+- **Batarya.** Bataryasız cihazda batarya alanı boş dönüyordu. Ajan boş alanı "okunamadı" diye
+  yorumladı, masaüstü cihaza şarj adımı anlattı ve altı denemenin beşinde batarya için destek kaydı
+  açtı. Araç artık boş alan yerine "yok (bataryasız cihaz; prize bağlı çalışır)" yazıyor, işyeri
+  özetindeki cihaz listesinde de. Sonrasında üç denemenin üçünde ajan batarya olmadığını ve fişten
+  çekilince kapanmanın olağan olduğunu söyledi; birinde yine de (mobil cihaz isteği olabilir diye)
+  kayıt açtı.
+- **Valör.** Hakediş kaydında ödeme günü vardı ama valör yoktu. Ajan işyeri özetine bakmadığı
+  denemelerde ödeme gününü açıklayamadı: `zor-29`'da on iki denemenin ikisinde "gecikmenin nedenini
+  göremiyorum" deyip kayıt açtı; `zor-31` ve `zor-32`'de günü doğru verdi ama altı denemenin
+  dördünde nedenini söylemedi. Hakediş çıktısı artık valörü de taşıyor. Sonrasında üç vakanın dokuz
+  denemesinin dokuzunda neden ("valörünüz 3 gün") yanıtta geçti.
+
+İki değişiklikten sonra setlerin tamamı birer kez çalıştırıldı: ana set 53 vakanın 53'ünde, sınama
+seti 32 vakanın 29'unda geçti. Kalanlar: `zor-20` (bilinen, "gün sonu" demeden doğru yönlendirme),
+`zor-10` (çevrimdışı olduğu günü anmadı) ve ilk kez `zor-12` (ret kodunu, 96'yı, yanıtta anmadı;
+açıklaması doğruydu). `zor-12`, `gunsonu-01` ile aynı türdendir: kodu anma kuralı yalnızca istemde
+durduğu için arada bir tutmuyor.
+
+Bir düzeltme: beş vaka ilk yazıldığında ikinci firmanın veri kalıplarının dokunduğu işyerlerini
+kullanıyordu; bir test bunu yakaladı. Vakalar aynı sorularla başka işyerlerine taşındı ve ilk ölçüm
+eski kodla yeniden alındı. İki ölçüm aynı tabloyu verdi (15 denemenin 11'i ve 12'si).
+
+Dökümler: [`ilk-yazim`](../evals/runs/2026-12-04-yanlis-oncul-ilk-yazim/),
+[`once`](../evals/runs/2026-12-04-yanlis-oncul-once/),
+[`sonra`](../evals/runs/2026-12-04-yanlis-oncul-sonra/),
+[`odeme-gunu-once`](../evals/runs/2026-12-04-odeme-gunu-once/),
+[`odeme-gunu-sonra`](../evals/runs/2026-12-04-odeme-gunu-sonra/),
+[`tam-ana`](../evals/runs/2026-12-04-yanlis-oncul-tam-ana/),
+[`tam-sinama`](../evals/runs/2026-12-04-yanlis-oncul-tam-sinama/).
+
+`zor-10` için bir şey değiştirilmedi. Ajan orada kayıtları doğru okuyor (o cihazdan işlem yok, cihaz
+iki gündür bağlı değil) ama "satışlar cihazda kalmış, sisteme ulaşmamış olabilir" diye bir olasılık
+ekliyor. Bunu düzeltecek cümle, çevrimdışı cihazın kartlı satış alıp alamayacağıdır; bu saha bilgisi
+ister ve bilgi tabanına tahminle yazılmadı.
+
 ## Bu sayıların göstermedikleri
 
 - **Vakaları, beklentileri ve sistem istemini aynı kişi yazdı.** Üçü de aynı kör noktaları taşıyabilir.
@@ -288,15 +347,15 @@ söyleyemiyor ve işyerini destek kaydına yönlendiriyor.
 
 ## Açık kalanlar
 
-- Masaüstü cihazda batarya alanının boş dönmesi "batarya yok" anlamına geliyor, ama araç bunu
-  söylemiyor (`zor-21`). Bu vaka sınama setinde olduğu için araç bilerek değiştirilmedi; değişirse
-  vaka "görülmüş" sayılır ve yerine yenisi yazılmalıdır.
+- Çevrimdışı cihazdan satış yapıldığı iddiasında ajan "satışlar sisteme ulaşmamış olabilir" diyor
+  (`zor-10`). Çevrimdışı cihazın kartlı satış alıp alamayacağı bilgi tabanında yazmıyor; yazılacak
+  cümle saha bilgisi ister.
+- Batarya isteğinde ajan batarya olmadığını söylüyor ama arada bir yine de kayıt açıyor (`zor-26`).
 - Ajan kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirebiliyor. Kaynak denetimi bunu gösteriyor
   ama engellemiyor.
 - Yetkilinin ret gerekçesi kayıtta tutulmuyor; ajan talebin reddedildiğini söylüyor ama nedenini
   söyleyemiyor (bkz. "Gece eklenenler").
-- Hata adını anma kuralı (`gunsonu-01`) yalnızca istemde.
-- Ajan işyerinin söylediğiyle kayıt çeliştiğinde çelişkiyi söylemiyor (`zor-10`, `zor-21`).
+- Hata adını ve ret kodunu anma kuralı yalnızca istemde; arada bir tutmuyor (`gunsonu-01`, `zor-12`).
 - İtiraz sorusunda itiraz kılavuzunu açmayabiliyor (`zor-05`); ret kodunun nedenini tahmin edebiliyor
   (`ret-04`); destek kaydı özetine işyerinin söylemediği bir adım yazabiliyor (`gunsonu-03`).
 - Vakaların saha deneyimiyle gözden geçirilmesi ve `review.md` üzerindeki puanlayıcı kararlarının
