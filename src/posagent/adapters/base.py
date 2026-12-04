@@ -9,6 +9,8 @@ Veri sözleşmesi (adaptörün döndürdüğü sözlükler):
 - Tarihler `YYYY-AA-GG`, zamanlar ISO 8601 metnidir.
 - Terminal ve işlem kayıtları sahibini `merchant_id` alanında taşır; yetki
   denetimi bu alana bakılarak araç katmanında yapılır.
+- Terminal kayıtları (liste ve durum) `battery_pct` alanını taşır. Bataryası olmayan, prize
+  bağlı çalışan cihazda bu alan None'dır; "okunamadı" anlamına gelmez.
 - İşlem kayıtları iade durumunu da taşır: `refunds` o işleme bağlı gerçekleşmiş
   iadelerin listesidir (her biri `id`, `business_date`, `ts`, `amount_kurus`; iade
   yoksa boş liste), `refund_requests` o işlem için açılmış iade taleplerinin

@@ -111,7 +111,7 @@
       {
         "user": "T200 cihazımı kasadan alıp masalarda ödeme almak istiyorum. Şarjı kaç saat gider, bataryasını nasıl şarj ederim?",
         "expect": {
-          "tools_required": [{"name": "get_guide", "input": {"topic": "cihaz_modelleri"}}],
+          "tools_required": [[{"name": "get_guide", "input": {"topic": "cihaz_modelleri"}}, "get_merchant_overview", {"name": "get_terminal_status", "input": {"terminal_id": "PS000023"}}]],
           "reply_contains": [["M50", "PS000024"]],
           "rubric_must": [
             "T200'ün masaüstü bir cihaz olduğunu, bataryasının olmadığını (prize bağlı çalıştığını) söyler.",

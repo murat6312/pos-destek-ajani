@@ -93,6 +93,18 @@ def test_terminal_status_of_own_terminal(toolbox):
     assert "open_batch_transaction_count" in body
 
 
+def test_terminal_without_battery_says_so_instead_of_an_empty_field(seeded_db_path):
+    toolbox = make_toolbox(seeded_db_path, "M0002")  # PS000003: M50 (bataryalı), PS000004: T200 (masaüstü)
+    _, overview = run(toolbox, "get_merchant_overview")
+    mobile, desktop = overview["terminals"]
+    assert mobile["battery_pct"] == 64 and "battery" not in mobile
+    assert desktop["battery"].startswith("yok") and "battery_pct" not in desktop
+    _, status = run(toolbox, "get_terminal_status", terminal_id="PS000004")
+    assert status["battery"].startswith("yok") and "battery_pct" not in status
+    _, status = run(toolbox, "get_terminal_status", terminal_id="PS000003")
+    assert status["battery_pct"] == 64 and "battery" not in status
+
+
 def test_terminal_of_another_merchant_is_denied_without_leaking_data(toolbox):
     foreign, body = run(toolbox, "get_terminal_status", terminal_id=foreign_terminal_id(toolbox))
     assert foreign.outcome == "denied" and foreign.is_error

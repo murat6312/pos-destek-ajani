@@ -115,7 +115,8 @@ def create_app(db_path: str | Path) -> FastAPI:
     def list_terminals(merchant_id: str, db: Db):
         require_merchant(db, merchant_id)
         rows = db.execute(
-            "SELECT id, model, connection_type, status, fault_code FROM terminals WHERE merchant_id = ? ORDER BY id",
+            "SELECT id, model, connection_type, status, battery_pct, fault_code FROM terminals "
+            "WHERE merchant_id = ? ORDER BY id",
             (merchant_id,),
         )
         return [dict(row) for row in rows]

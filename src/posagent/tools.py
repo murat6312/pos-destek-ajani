@@ -88,6 +88,16 @@ def _money_in_tl(row: dict, *, drop: tuple[str, ...] = ()) -> dict:
     return out
 
 
+def _terminal_view(row: dict) -> dict:
+    """Bataryasız cihazda batarya alanı boş gelir. Model boş alanı "okunamadı" diye yorumlayıp masaüstü
+    cihaz için şarj adımı anlattı ve batarya kaydı açtı; bu yüzden durum açıkça yazılır."""
+    if row["battery_pct"] is not None:
+        return row
+    view = {key: value for key, value in row.items() if key != "battery_pct"}
+    view["battery"] = "yok (bataryasız cihaz; prize bağlı çalışır, fişten çekilince kapanır)"
+    return view
+
+
 def _transaction_view(row: dict) -> dict:
     view = {
         "id": row["id"],
@@ -288,11 +298,11 @@ class ToolBox:
                 "settlement_delay_days": merchant["settlement_delay_days"],
                 "monthly_terminal_fee_tl": _tl(merchant["monthly_terminal_fee_kurus"]),
             },
-            "terminals": self.adapter.list_terminals(self.merchant_id),
+            "terminals": [_terminal_view(row) for row in self.adapter.list_terminals(self.merchant_id)],
         }
 
     def _get_terminal_status(self, tool_input: dict) -> dict:
-        return self._own_terminal(_text(tool_input, "terminal_id").upper())
+        return _terminal_view(self._own_terminal(_text(tool_input, "terminal_id").upper()))
 
     def _list_transactions(self, tool_input: dict) -> dict:
         on = _date(tool_input, "date")
@@ -441,7 +451,7 @@ class ToolBox:
             tool(
                 "get_merchant_overview",
                 "Oturumdaki işyerinin bilgilerini getirir: komisyon oranları, valör (ödemenin kaç gün sonra "
-                "yapıldığı), aylık cihaz bedeli ve terminallerin listesi (numara, model, durum, varsa arıza kodu). "
+                "yapıldığı), aylık cihaz bedeli ve terminallerin listesi (numara, model, bağlantı türü, durum, batarya, varsa arıza kodu). "
                 "Kullanıcı terminal numarası vermediyse ya da komisyon/valör soruyorsa bunu çağır.",
                 {},
                 [],
@@ -449,7 +459,8 @@ class ToolBox:
             tool(
                 "get_terminal_status",
                 "Bir terminalin anlık durumunu getirir: çevrimiçi olup olmadığı, son görülme zamanı, sinyal ve "
-                "batarya düzeyi, yazılım sürümü, son gün sonu zamanı, kapatılmayı bekleyen işlem sayısı, arıza "
+                "batarya düzeyi (bataryasız cihazda 'yok' yazar), yazılım sürümü, son gün sonu zamanı, kapatılmayı "
+                "bekleyen işlem sayısı, arıza "
                 "kodu ve açıklaması. 'İşlem alamıyorum', 'gün sonu alamıyorum' gibi cihaz sorunlarında kullan.",
                 {"terminal_id": terminal},
                 ["terminal_id"],
