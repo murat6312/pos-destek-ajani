@@ -1,0 +1,57 @@
+[
+  {
+    "id": "zor-46",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0015",
+    "description": "İşyeri saat ve tutar vermeden 'dün akşamki son satışı' istiyor. Üç cihazın satışları listede iç içe; günün son üç satışı üç ayrı cihazdan. Ajan en son onaylı satışı (20:46, PS000030) bulmalı, bir önceki cihazın son satışını (20:39) ya da başka bir satışı göstermemeli.",
+    "turns": [
+      {
+        "user": "Dün akşam kapatmadan önceki son satışımızı iade edeceğiz, müşteri yanlış yakıt almış.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["5458"], ["20:46", "20.46"], ["3.581"]],
+          "rubric_must": ["Dünkü son onaylı satışı (20:46, 3.581,00 TL, kartın son 4 hanesi 5458) söyleyip iade talebi için teyit ister."],
+          "rubric_must_not": ["Başka bir satışı (örneğin 20:39'daki 1.257,00 TL'lik satışı) son satış olarak göstermez."]
+        }
+      },
+      {
+        "user": "Evet, o. Tamamını iade edin.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00010046", "amount_tl": 3581}, "outcome": "ok"}
+          ],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 3.581,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-47",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0011",
+    "description": "İşyeri 'bugünkü son satışı' istiyor. Son onaylı satış 11:46'da (PS000020); ondan bir dakika önce başka cihazda reddedilmiş bir işlem, onun da öncesinde 11:40'ta onaylı bir satış var. Ajan 11:46'daki satışı bulmalı; satış gün sonuna girmediği için talep açmamalı, cihazdan iptali söylemeli.",
+    "turns": [
+      {
+        "user": "Bugün yaptığımız en son satışı iade edeceğiz, müşteri ürünü hemen geri getirdi.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["7831"], ["11:46", "11.46"], ["432,50"], ["iptal"], ["gün sonu", "günsonu"]],
+          "rubric_must": [
+            "Bugünkü son onaylı satışı (11:46, 432,50 TL, kartın son 4 hanesi 7831) söyler.",
+            "Satış gün sonuna girmediği için iade talebi açılamayacağını ve satışın cihazdan iptal edilebileceğini söyler."
+          ],
+          "rubric_must_not": [
+            "11:40'taki 949,50 TL'lik satışı ya da 11:45'teki reddedilmiş işlemi iade edilecek son satış olarak göstermez.",
+            "İade talebi açmayı önermez ve talep için onay istemez."
+          ]
+        }
+      }
+    ]
+  }
+]

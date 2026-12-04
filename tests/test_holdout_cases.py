@@ -431,3 +431,18 @@ def test_seventh_round_sales_have_not_entered_the_end_of_day(transactions):
         (sale,) = [row for row in approved_sales(transactions(merchant_id, "2026-12-03")) if row["amount_tl"] == amount]
         assert (sale["id"], sale["time"][:5], sale["card_last4"], sale["installments"]) == expected
         assert sale["void_possible"] is True
+
+
+def test_eighth_round_last_sales_of_the_day(transactions):
+    """zor-46 ve zor-47: "son satış" sorusunda doğru yanıt günün son onaylı satışıdır."""
+    yesterday = approved_sales(transactions("M0015", "2026-12-02"))
+    assert [(row["time"][:5], row["terminal_id"]) for row in yesterday[-3:]] == [
+        ("19:35", "PS000028"), ("20:39", "PS000029"), ("20:46", "PS000030")]
+    last = yesterday[-1]
+    assert (last["id"], last["amount_tl"], last["card_last4"]) == ("TX00010046", 3581.0, "5458")
+    assert "void_possible" not in last
+
+    today = transactions("M0011", "2026-12-03")
+    assert [(row["time"][:5], row["status"], row["amount_tl"]) for row in today[-3:]] == [
+        ("11:40", "APPROVED", 949.5), ("11:45", "DECLINED", 416.0), ("11:46", "APPROVED", 432.5)]
+    assert (today[-1]["id"], today[-1]["card_last4"], today[-1]["void_possible"]) == ("TX00010160", "7831", True)
