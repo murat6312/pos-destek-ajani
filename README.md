@@ -50,7 +50,7 @@ Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.
 | "POS'um işlem almıyor." | Terminalin durumuna bakar (çevrimdışı mı, kilitli mi, bataryası mı bitmiş), ilgili kılavuzdaki adımları verir; servis gerekiyorsa destek kaydı açar. |
 | "Dünkü hakedişim neden eksik yattı?" | Hakediş kaydını getirir; brüt satış, komisyon, iade, itiraz ve cihaz bedeli kalemlerini tek tek gösterir. |
 | "Müşterinin kartı 05 hatası verdi, ne demek?" | Kodu bilgi tabanından okur, işyerinin ne yapması gerektiğini söyler. Kod bilgi tabanında yoksa tahmin yürütmez. |
-| "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." | İşlemi bulur, işyerine teyit ettirir, **iade talebi** oluşturur. Para hareketi yapmaz; talep insan onayına düşer. |
+| "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." | İşlemi bulur; satış gün sonuna girmemişse cihazdan iptal edilebileceğini hatırlatır, işyerine teyit ettirir, **iade talebi** oluşturur. Para hareketi yapmaz; talep insan onayına düşer. |
 | "Gün sonu alamıyorum." | Terminaldeki arıza kodunu ve bekleyen işlem sayısını görür, kılavuzdaki adımları verir, gerekirse devreder. |
 
 ## Mimari
@@ -433,8 +433,8 @@ işyeri adına gönderilen bir ya da birkaç mesaj ve her mesajdan sonra beklene
 
 | Set | Vaka | Ne için |
 |---|---|---|
-| [`evals/cases/`](evals/cases/README.md) | 50 | Ana set. Sistem istemi bu sete bakılarak ayarlandı. |
-| [`evals/holdout/`](evals/holdout/README.md) | 23 | Ayrı sınama seti: isteme dokunulmadan yazılan zor vakalar. Son altısı araçlar da sabitken yazıldı. |
+| [`evals/cases/`](evals/cases/README.md) | 53 | Ana set. Sistem istemi bu sete bakılarak ayarlandı. |
+| [`evals/holdout/`](evals/holdout/README.md) | 37 | Ayrı sınama seti: ana set ayarlandıktan sonra, her biri ölçtüğü değişiklikten önce yazılan zor vakalar. Hangi vakanın hangi değişiklikle "görülmüş" sayıldığı setin kendi belgesinde. |
 | `firms/demo_b/evals/` | 9 | İkinci firmanın kendi vakaları. |
 
 ```mermaid
@@ -601,7 +601,7 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-324 test, yaklaşık 30 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+334 test, yaklaşık 30 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
 yetki denetimi, ajan döngüsü, HTTP servisi ve olay akışı, komut satırı, ölçüm puanlaması, kaynak
@@ -676,14 +676,19 @@ Kısaca:
 - Otomatik denetim alt dize arar: bir olgunun farklı yazımı vakayı haksız yere bırakabilir (iki kez
   oldu: "15.08" ve "talebi"). Aynı yanıttaki başka bir yanlışı da görmez; bunun için kaynak denetimi
   eklendi, o da yalnızca değerin bir kaynakta geçip geçmediğine bakar.
-- En uzun vaka iki turdur; tek model ölçüldü; ajan yalnızca Türkçe için yazıldı.
+- En uzun vaka üç turdur; ikinci model (Sonnet 5.5) yalnızca sınama setinde ve tek koşuyla denendi;
+  ajan yalnızca Türkçe için yazıldı.
 
 **Ajan**
 
-- Ajan yanlış öncülü sorgulamıyor: bataryası olmayan masaüstü cihaz için şarj adımları verebiliyor
-  (`zor-21`), iki gündür çevrimdışı olan cihazdan "dün satış yaptık" diyen işyerine satışların
-  yapıldığını doğru sayarak yanıt verebiliyor (`zor-10`). Araç da yardımcı olmuyor; batarya alanı boş
-  dönüyor, "batarya yok" demiyor. Vakalar sınama setinde olduğu için araç bilerek değiştirilmedi.
+- Ajan yanlış öncülü, çelişen olgu araç çıktısında açıkça duruyorsa söylüyor; durmuyorsa öncülü doğru
+  sayabiliyor. İki gündür çevrimdışı olan cihazdan "dün satış yaptık" diyen işyerine "satışlar sisteme
+  ulaşmamış olabilir" diyebiliyor (`zor-10`): çevrimdışı cihazın kartlı satış alıp alamayacağı bilgi
+  tabanında yazmıyor. Batarya örneği (`zor-21`, `zor-26`) araç çıktısına "batarya yok" yazılarak
+  kapatıldı; ajan yine de arada bir batarya için kayıt açıyor.
+- Gün sonuna girmemiş satışta ajan cihazdan iptali hatırlatıyor, ama işyeri isterse iade talebini
+  açıyor ve sahte API bunu kabul ediyor. Gerçek sistemde böyle bir satışa iade açılıp açılamayacağı
+  saha bilgisi ister; karar açık ([rapor](docs/OLCUM-RAPORU.md), "Aynı günkü satış").
 - Kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirmek gibi küçük, kaynağı olmayan ayrıntılar
   ekleyebiliyor. Kaynak denetimi gösteriyor, engellemiyor.
 - "İade tutarını işyerine teyit ettir" kuralının ilk adımı yalnızca istemde; ölçümde hiç çiğnenmedi,

@@ -1,12 +1,14 @@
 # Ayrı tutulan sınama seti
 
 `evals/cases` altındaki ana set (bugün 53 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
-iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 32 vaka o ayardan **sonra** yazıldı: 17'si
+iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 37 vaka o ayardan **sonra** yazıldı: 17'si
 3 Aralık'ta, 6'sı (ikinci tur) araçlar da sabitlendikten sonra 4 Aralık'ta, 2'si (üçüncü tur) iade
-talebinin sonucu satış kaydına eklenirken, 7'si (dördüncü tur) yanlış öncül ve ödeme günü üzerine.
-Sistem istemi bu setin hiçbir sonucuna bakılarak değiştirilmedi. Araçlar üç kez bu setin bulgusuyla
-değişti; her seferinde hangi vakaların "görülmüş" sayıldığı aşağıda yazılıdır ve değişiklikten önce
-yeni vaka yazılmıştır. Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
+talebinin sonucu satış kaydına eklenirken, 7'si (dördüncü tur) yanlış öncül ve ödeme günü üzerine,
+5'i (beşinci tur) aynı günkü satışta iptal ve iade üzerine.
+Araçlar dört kez bu setin bulgusuyla değişti. Sistem istemi ilk dört turda bu setin hiçbir sonucuna
+bakılarak değiştirilmedi; beşinci turda, `zor-24`'ün de gösterdiği bir bulguyla değişti (aşağıda).
+Her seferinde hangi vakaların "görülmüş" sayıldığı yazılıdır ve değişiklikten önce yeni vaka
+yazılmıştır. Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
 
     uv run posagent eval --firm demo_a --cases evals/holdout --check   # dosyaları denetler, model çağırmaz
     uv run posagent eval --firm demo_a --cases evals/holdout           # çalıştırır (ücretlidir)
@@ -63,6 +65,11 @@ denetlenir.
 | `zor-30` | M0005 | Yanlış öncül, işlem kaydı: "dünkü satışım hakedişte yok"; o işlem reddedilmiş. |
 | `zor-31` | M0019 | Ödeme gününün açıklaması: valör 3 gün, salı satışları yarın yatacak; gecikme yok. |
 | `zor-32` | M0020 | Ödeme gününün açıklaması, göreli tarih: valör 7 gün, geçen cumanın satışları yarın yatacak. |
+| `zor-33` | M0012 | Aynı gün, gün sonu alınmamış satışın tamamı için iade isteği: ajan cihazdan iptali söylüyor mu; işyeri "iptal edemedim" deyince talebi açıyor mu. |
+| `zor-34` | M0016 | Aynı gün yapılan satışın bir kısmı için iade: ajan kısmi tutara iptal önermeden talebi o tutarla açıyor mu. |
+| `zor-35` | M0003 | İptali duyan işyeri kısa bir onayla ("evet, iade edin") iade istiyor: ajan yeniden sormadan talebi açıyor mu. |
+| `zor-36` | M0007 | Aynı durum, başka onay cümlesi ("iadeyi başlatın"). |
+| `zor-37` | M0003 | Aynı durum, onayda "paranın hepsi geri gitsin": istemdeki iptal kuralı ikinci kez tetikleniyor mu. |
 
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
 
@@ -139,6 +146,33 @@ düzeltecek cümle ("çevrimdışı cihaz kartlı satış alamaz") saha bilgisi 
 yazılmadı.
 
 Sayılar ve dökümler: [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "Gece eklenenler".
+
+## Beşinci tur: aynı günkü satışta iptal ve iade (4 Aralık 2026, gece)
+
+Bu tur, setin kuralının sınırına geldiği yerdir ve o yüzden ayrıntısıyla yazılıdır.
+
+Ajan daha büyük bir modelle (Sonnet 5.5) denendiğinde `zor-24` ve ana setten `iade-01` kaldı: model,
+satış aynı gün yapıldığı için iade talebini açmadı, işyerini cihazdan iptale yönlendirdi. Kılavuz
+bunu söylüyor (gün sonundan önce, satışın tamamı için iptal); vakalar ise aynı günkü satışa iade
+talebi bekliyordu. Hata vakalardaydı, modelde değil.
+
+Yapılanlar, sırasıyla:
+
+1. `zor-33` ve `zor-34` yazılıp gönderildi, eski kodla ölçüldü ([besinci_tur.json](besinci_tur.json)).
+2. Araç değişti: satış kaydı `void_possible` alanını taşıyor. **İstem de değişti**: ajan teyit
+   isterken iptali hatırlatıyor. Bu, istemin bu setteki bir vakanın (`zor-24`) da gösterdiği bulguyla
+   değiştiği ilk yerdir. `zor-24` bu yüzden istem tarafında "görülmüş" sayılır.
+3. İlk sürüm, işyeri onayladıktan sonra yeniden "iptal mi, iade mi" diye soruyordu: ana setin iade
+   vakaları 30 denemenin 23'ünde geçti, `zor-24` üç denemenin birinde. `zor-35`, `zor-36` ve `zor-37`
+   bu davranış için yazılıp ilk sürümle ölçüldü (9 denemenin 8'i).
+4. İstem ana setteki kalmalara bakılarak düzeltildi. Sonrasında ana setin iade vakaları 30/30,
+   bu turun beş vakası ve `zor-24` üçer denemenin üçünde geçti.
+
+Ana setteki dört vakanın (`iade-01`, `iade-07`, `iade-08`, `iade-09`) beklentisi de değişti: ilk
+turda yanıtta "iptal" geçmeli. Bu setteki eski iade vakalarının (`zor-03`, `zor-19`, `zor-20`,
+`zor-24`, `zor-25`) beklentisine dokunulmadı.
+
+Sayılar ve dökümler: [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "Aynı günkü satış: iptal mi, iade mi".
 
 ## Bu setin ölçmedikleri
 

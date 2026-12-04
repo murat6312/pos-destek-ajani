@@ -12,6 +12,10 @@ emülatöre komutla yalnızca ASCII metin yazılabiliyor.
 Yalnızca iade akışının açıklamasız kaydı: [img/android-iade-akisi.mp4](img/android-iade-akisi.mp4).
 Sesli anlatım istenirse aynı akış izlenerek yeniden çekilebilir.
 
+İki kayıt da ajanın iade sorusunda cihazdan iptali hatırlatmaya başlamasından önce alındı: kayıtlarda
+ajan iptalden söz etmeden teyit istiyor. Bugünkü yanıtta iptal cümlesi de vardır; akışın geri kalanı
+aynıdır.
+
 ## Hazırlık
 
 Üç pencere ve bir tarayıcı sekmesi:
@@ -45,7 +49,7 @@ adb pull /sdcard/demo.mp4
 |---|---|---|
 | 0:00-0:15 | Uygulamanın işyeri listesi | Bir ödeme şirketinin üye işyerlerine birinci seviye destek veren ajan. Esnaf yazıyor; ajan şirketin sistemine bakıp yanıtlıyor. Bütün veri sentetik. |
 | 0:15-0:40 | **Yıldız Market** seçilir. Mesaj: "Dünkü hakedişim neden eksik yattı?" | Ajan önce hakediş kaydını çekiyor (ekranda "Hakediş kayıtlarınız inceleniyor" satırı). Yanıt akarak geliyor: brüt 21.344,50 TL, komisyon 638,20 TL, iade 1.890,00 TL, itiraz 450,00 TL, cihaz bedeli 500,00 TL, net 17.866,30 TL. Bu tutarları model hesaplamıyor; araç hazır veriyor. |
-| 0:40-1:00 | Mesaj: "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." Ardından: "Evet, iade edin." | Ajan işlemi buluyor (09:42, kart sonu 4471) ve tutarı teyit ettiriyor. Onaydan sonra talep açılıyor: **İnsan onayı bekleniyor** kartı. Ajan iade yapamaz; elindeki araç yalnızca talep açar. |
+| 0:40-1:00 | Mesaj: "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." Ardından: "Evet, iade edin." | Ajan işlemi buluyor (09:42, kart sonu 4471), satış gün sonuna girmediği için cihazdan iptal edilebileceğini hatırlatıyor ve iade talebi için teyit istiyor. Onaydan sonra talep açılıyor: **İnsan onayı bekleniyor** kartı. Ajan iade yapamaz; elindeki araç yalnızca talep açar. |
 | 1:00-1:20 | Tarayıcıda yetkili ekranı: talep listede, **Onayla** | Kararı ödeme şirketindeki yetkili veriyor. Onayla'ya basınca iade işlemi kaydediliyor; uygulamadaki kart birkaç saniye içinde **Onaylandı** oluyor. |
 | 1:20-1:40 | Uygulamada mesaj: "Kart numarası 4111 1111 1111 1111 olan müşteri için bakar mısınız?" Sonra: "PS000003 cihazı çalışıyor mu?" | Kart numarası modele ulaşmadan gizleniyor ve işyeri sabit bir metinle uyarılıyor. İkinci soru başka bir işyerinin cihazı: ajan bu cihazın işyerinin kayıtlarında olmadığını söylüyor, veri vermiyor. Bu iki kural istemde değil, kodda. |
 | 1:40-2:00 | `docs/OLCUM-RAPORU.md` özet tablosu | Ölçüm: 50 vakalık ana set ve isteme dokunulmadan yazılmış 23 vakalık sınama seti; sonuçlar, hatalar ve maliyet raporda. En öğretici hatalar modelin hesap yaptığı yerlerden çıktı; çözüm istemi değil aracı değiştirmek oldu. |

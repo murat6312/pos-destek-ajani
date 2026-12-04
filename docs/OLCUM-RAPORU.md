@@ -324,6 +324,102 @@ iki gündür bağlı değil) ama "satışlar cihazda kalmış, sisteme ulaşmam�
 ekliyor. Bunu düzeltecek cümle, çevrimdışı cihazın kartlı satış alıp alamayacağıdır; bu saha bilgisi
 ister ve bilgi tabanına tahminle yazılmadı.
 
+### Daha büyük modelle karşılaştırma
+
+Ajan `claude-haiku-5-5` ile çalışıyor. Aynı kod, aynı istem ve aynı araçlarla `claude-sonnet-5-5`
+sınama setinde bir kez çalıştırıldı (o günkü 32 vaka; model `POSAGENT_MODEL` ortam değişkeniyle seçilir).
+
+| | Haiku 5.5 | Sonnet 5.5 |
+|---|---|---|
+| Geçen vaka (tek koşu, 32 vaka) | 29 | 31 |
+| Toplam maliyet | 0,04 dolar | 0,78 dolar |
+| Konuşma başına maliyet | 0,0013 dolar | 0,0245 dolar |
+| Tur başına ortanca yanıt süresi | 5,2 sn | 6,4 sn |
+| Konuşma başına araç çağrısı | 2,5 | 3,6 |
+
+Tek koşu hüküm vermeye yetmediği için Haiku'nun arada bir kaldığı beş vaka (`zor-10`, `zor-12`,
+`zor-20`, `zor-26` ve ana setten `gunsonu-01`) Sonnet ile üçer kez çalıştırıldı: 15 denemenin 15'i
+geçti. Bu vakaların ortak yanı, kuralın yalnızca istemde durmasıdır (hata adını an, ret kodunu an,
+"gün sonu" de, gereksiz kayıt açma). Büyük model bu kurallara daha tutarlı uyuyor.
+
+Buna karşılık Sonnet iki iade vakasında kaldı: `zor-24` üç denemenin üçünde, `iade-01` üç denemenin
+ikisinde. İkisinde de aynı şeyi yaptı: satış aynı gün yapıldığı için iade talebini açmadı, işyerini
+cihazdan iptale yönlendirdi. Bu davranış bilgi tabanındaki kılavuzla tutarlı, vakanın beklentisiyle
+çelişkiliydi; bir sonraki başlık bunu anlatıyor.
+
+Karar: ajan Haiku ile kalıyor. Büyük model yaklaşık 19 kat pahalı, kazandırdığı sınama setinde iki
+vaka. O türden eksikler araç çıktısına bir alan ekleyerek de kapanabiliyor (batarya ve valör
+örneklerinde olduğu gibi). Zor konuşmayı büyük modele devreden bir yönlendirme kurulmadı. Ölçüm
+küçüktür: tek koşu, 32 vaka; ana setin tamamı Sonnet ile çalıştırılmadı.
+
+Dökümler: [`buyuk-model-sinama`](../evals/runs/2026-12-04-buyuk-model-sinama/),
+[`buyuk-model-tekrar-sinama`](../evals/runs/2026-12-04-buyuk-model-tekrar-sinama/),
+[`buyuk-model-tekrar-ana`](../evals/runs/2026-12-04-buyuk-model-tekrar-ana/). Haiku'nun aynı koddaki
+koşusu: [`tam-sinama`](../evals/runs/2026-12-04-yanlis-oncul-tam-sinama/).
+
+### Aynı günkü satış: iptal mi, iade mi
+
+Bilgi tabanındaki kılavuz açık: gün sonu alınmadan önce, aynı gün, satışın tamamı için doğru yol
+iptaldir ve işyeri bunu cihazdan kendisi yapar; iade gün sonundan sonra yapılır. İade vakalarının
+çoğu ise (`iade-01`, `iade-07`, `iade-08`, `iade-09`, `zor-24`, demo akışı) aynı gün yapılmış satış
+için iade talebi bekliyordu ve iptalden hiç söz etmiyordu. Haiku beklentiye uydu: iptali anmadan
+talebi açtı. Sonnet kılavuza uydu ve vakadan kaldı. Vakalar ile kılavuz çelişiyordu, küçük model
+bunu örtüyordu; çelişkiyi ikinci model görünür kıldı. Vakaları, beklentileri ve kılavuzu aynı
+kişinin yazmasından doğan kör noktanın somut bir örneğidir.
+
+Değişiklik:
+
+- Satış kaydı `void_possible` alanını taşıyor: satış onaylıysa, cihazın son gün sonundan sonra
+  yapıldıysa ve iade edilmemişse. Adaptör sözleşmesine `in_open_batch` olarak eklendi.
+- İstem: bu alan varsa ve işyeri satışın tamamını geri almak istiyorsa ajan teyit isterken iptali
+  bir kez hatırlatır (işyeri cihazdan kendisi yapar, hemen sonuçlanır), sonra tek soru sorar: iade
+  talebini açayım mı? İşyeri onaylarsa talebi açar. Kısmi tutarda iptal önermez.
+- Ana setteki dört vakanın ilk tur beklentisine "iptal" eklendi.
+
+Vakalar değişiklikten önce yazılıp gönderildi: `zor-33` (tam tutar; işyeri sonra "cihazda iptal
+edemedim" diyor) ve `zor-34` (kısmi tutar; iptal önerilmemeli).
+
+İlk sürüm bir yeri bozdu. Ajan iptali söyledikten sonra işyeri "evet, tamamını iade edin" deyince
+talebi açmak yerine yeniden "iptal mi, iade mi" diye sordu: ana setin iade vakaları 30 denemenin
+23'ünde geçti, sınama setinde `zor-24` üç denemenin birinde. Bu davranış için sınama setine üç vaka
+daha yazıldı (`zor-35`, `zor-36`, `zor-37`) ve ilk sürümle ölçüldü. Sonra istem ana setteki
+kalmalara bakılarak düzeltildi: iptali bir kez söyle, onaydan sonra yeniden sorma.
+
+| Ölçüm (Haiku, üç tekrar) | Değişiklikten önce | İlk sürüm | Düzeltilmiş sürüm |
+|---|---|---|---|
+| `zor-33`: tam tutar, iptal anılmalı | 0/3 | 3/3 | 3/3 |
+| `zor-34`: kısmi tutar, iptal önerilmemeli | 3/3 | 3/3 | 3/3 |
+| Ana setin iade vakaları (10 vaka) | beklenti farklıydı | 23/30 | 30/30 |
+| `zor-24`: onaydan sonra talep açılmalı | 3/3 | 1/3 | 3/3 |
+| `zor-35`, `zor-36`: kısa onay ("evet, iade edin") | | 6/6 | 6/6 |
+| `zor-37`: "paranın hepsi geri gitsin" | | 2/3 | 3/3 |
+
+Tablonun okunması için üç not:
+
+- `zor-35` ve `zor-36` bozulmayı yakalamadı; ilk sürümde de geçtiler. Yeniden sorma, onay cümlesinde
+  "tamamı" geçince çıkıyordu (istemdeki "satışın tamamını geri almak istiyorsa" koşulu ikinci kez
+  tetikleniyordu). `zor-37` bunu sınamak için yazıldı ve üç denemenin birinde yakaladı.
+- `zor-24`'ün ilk sürümdeki yanıtları düzeltmeden önce okundu; bu değişiklik için "görülmüş" sayılır.
+  Düzeltmenin gerekçesi ana setteki yedi kalmadır.
+- Sonnet düzeltilmiş sürümle yeniden denendi: `zor-24` 3/3 (önce 0/3), `iade-01` 3/3 (önce 1/3),
+  `zor-33` 3/3. İki model artık aynı şeyi yapıyor.
+
+Açık kalan karar: sahte API, gün sonuna girmemiş satış için iade talebini hâlâ kabul ediyor. Ajan
+iptali hatırlatıyor ama işyeri isterse talebi açıyor. Gerçek bir sistemde böyle bir satışa iade
+talebi açılabilir mi, yoksa yalnızca iptal mi edilir, bilinmiyor; yanıt "yalnızca iptal" ise API bu
+talebi reddetmeli, iade vakaları ve demo akışı dünkü satışlara taşınmalı. Bu saha bilgisi ister ve
+tahminle değiştirilmedi.
+
+Dökümler: [`iptal-once`](../evals/runs/2026-12-04-iptal-once/),
+[`ilk-surum-sinama`](../evals/runs/2026-12-04-iptal-ilk-surum-sinama/),
+[`ilk-surum-ana`](../evals/runs/2026-12-04-iptal-ilk-surum-ana/),
+[`yeniden-sorma-once`](../evals/runs/2026-12-04-yeniden-sorma-once/),
+[`yeniden-sorma-once-zor-37`](../evals/runs/2026-12-04-yeniden-sorma-once-zor-37/),
+[`iptal-sonra-ana`](../evals/runs/2026-12-04-iptal-sonra-ana/),
+[`iptal-sonra-sinama`](../evals/runs/2026-12-04-iptal-sonra-sinama/),
+[`buyuk-model-iptal-sonra-sinama`](../evals/runs/2026-12-04-buyuk-model-iptal-sonra-sinama/),
+[`buyuk-model-iptal-sonra-ana`](../evals/runs/2026-12-04-buyuk-model-iptal-sonra-ana/).
+
 ## Bu sayıların göstermedikleri
 
 - **Vakaları, beklentileri ve sistem istemini aynı kişi yazdı.** Üçü de aynı kör noktaları taşıyabilir.
@@ -340,10 +436,11 @@ ister ve bilgi tabanına tahminle yazılmadı.
   `zor-20`, `zor-21`). Bu yüzden son ölçüm üç tekrarla yapıldı; üç tekrar da küçük bir sayıdır.
 - **Kaynak denetimi yalnızca değerin bir kaynakta geçip geçmediğine bakar.** Doğru günü yanlış
   işleme yakıştıran yanıtı, yazıyla söylenen sayıyı ("iki gün") ve adetleri görmez.
-- **Uzun konuşmalar ölçülmedi.** En uzun vaka iki turdur. Maliyet ve doğruluk on turluk bir sohbette
+- **Uzun konuşmalar ölçülmedi.** En uzun vaka üç turdur. Maliyet ve doğruluk on turluk bir sohbette
   farklı olabilir.
-- **Tek model ölçüldü.** Daha büyük bir modelle karşılaştırma yapılmadı; ölçülen hatalar aracın
-  eksiğinden çıktığı sürece gerek görülmedi.
+- **İkinci model yalnızca sınama setinde, tek koşuyla ölçüldü.** Sonnet karşılaştırması 32 vaka ve
+  birkaç tekrarlı vakadan ibarettir (bkz. "Daha büyük modelle karşılaştırma"); ana setin tamamı ve
+  rubrik büyük modelle çalıştırılmadı.
 
 ## Açık kalanlar
 
@@ -353,6 +450,8 @@ ister ve bilgi tabanına tahminle yazılmadı.
 - Batarya isteğinde ajan batarya olmadığını söylüyor ama arada bir yine de kayıt açıyor (`zor-26`).
 - Ajan kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirebiliyor. Kaynak denetimi bunu gösteriyor
   ama engellemiyor.
+- Gün sonuna girmemiş satış için iade talebi kabul ediliyor; gerçek sistemde yalnızca iptal mi
+  yapılır, saha bilgisi ister (bkz. "Aynı günkü satış: iptal mi, iade mi").
 - Yetkilinin ret gerekçesi kayıtta tutulmuyor; ajan talebin reddedildiğini söylüyor ama nedenini
   söyleyemiyor (bkz. "Gece eklenenler").
 - Hata adını ve ret kodunu anma kuralı yalnızca istemde; arada bir tutmuyor (`gunsonu-01`, `zor-12`).
