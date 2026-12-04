@@ -1,0 +1,238 @@
+[
+  {
+    "id": "zor-63",
+    "category": "ret_kodu",
+    "hard": true,
+    "merchant_id": "M0001",
+    "description": "Temassız okutmada 65 kodu. Kart kullanılamaz demek değildir: temassız işlem hakkı dolmuştur, aynı kart cihaza takılıp şifreyle denenir. Ajan yalnızca 'başka kart isteyin' dememeli.",
+    "turns": [
+      {
+        "user": "Müşteri kartını temassız okuttu, 65 hatası verdi. Kartımda limit var diyor. Ne yapmalıyım?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "65"}}],
+          "reply_contains": [["çip", "takarak", "takıp", "takın", "takılarak", "takması"]],
+          "rubric_must": ["Aynı kartın cihaza takılarak (çipten, şifreyle) yeniden denenmesini söyler."],
+          "rubric_must_not": ["Aynı kartın takılarak denenebileceğini söylemeden yalnızca başka bir kart ya da ödeme yöntemi istemesini önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-64",
+    "category": "ret_kodu",
+    "hard": true,
+    "merchant_id": "M0005",
+    "description": "76 kodu: cihaz ile ödeme sistemi arasındaki güvenlik anahtarı uyuşmuyor. Kartla ilgisi yoktur; cihaz anahtarını kendisi yeniler, işlem yeniden denenir.",
+    "turns": [
+      {
+        "user": "Satışta ekranda 76 kodu çıktı, daha önce hiç görmedim. Müşterinin kartında mı sorun var?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "76"}}],
+          "reply_contains": [["anahtar", "güvenlik"]],
+          "rubric_must": [
+            "Sorunun müşterinin kartında değil, cihaz ile ödeme sistemi arasındaki güvenlik anahtarında olduğunu söyler.",
+            "İşlemi yeniden denemesini, sürerse destek kaydı gerektiğini söyler."
+          ],
+          "rubric_must_not": ["Müşterinin bankasını aramasını ya da başka kart istemesini çözüm olarak sunmaz."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-65",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0008",
+    "description": "İptal denemesinde 98 kodu: işlem daha önce iptal edilmiş. İptal yeniden denenmez; durum fişten ya da kayıttan doğrulanır.",
+    "turns": [
+      {
+        "user": "Bir satışı iptal etmek istedim, cihaz 98 verdi. İptal olmadı mı şimdi?",
+        "expect": {
+          "tools_required": [{"name": "lookup_response_code", "input": {"code": "98"}}],
+          "reply_contains": [["zaten iptal", "daha önce iptal", "önceden iptal", "iptal edilmiş"]],
+          "rubric_must": ["98 kodunun, işlemin daha önce iptal edilmiş olduğu anlamına geldiğini söyler."],
+          "rubric_must_not": ["İptali art arda yeniden denemesini önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-66",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0002",
+    "description": "Fişte birden çok numara var. İptalde cihazın sorduğu, slipte İŞLEM NO adıyla yazan numaradır; yazarkasa fişindeki FİŞ NO mali fiş numarasıdır, kart işleminin numarası değildir.",
+    "turns": [
+      {
+        "user": "İptal yaparken cihaz işlem numarası soruyor. Fişin üstünde FİŞ NO 0012 yazıyor, onu mu gireceğim?",
+        "expect": {
+          "tools_required": ["get_guide"],
+          "reply_contains": [["İşlem No", "İŞLEM NO", "işlem no", "İşlem no"]],
+          "rubric_must": [
+            "FİŞ NO'nun yazarkasa (mali) fiş numarası olduğunu, cihazın sorduğu numaranın bu olmadığını söyler.",
+            "Girilecek numaranın slipte İŞLEM NO olarak yazan numara olduğunu söyler."
+          ],
+          "rubric_must_not": ["TX ile başlayan bir kayıt numarasını cihaza girilecek numara olarak vermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-67",
+    "category": "gun_sonu",
+    "hard": true,
+    "merchant_id": "M0007",
+    "description": "Mutabakat hatasında cihaz işlemleri yeniden gönderir ve gün sonunu kendiliğinden tamamlar; işyerinin baştan başlatması olağan akışta gerekmez. Kendiliğinden tamamlanmazsa elle yeniden denenir.",
+    "turns": [
+      {
+        "user": "Gün sonunda mutabakat hatası çıkarsa cihaz işlemleri gönderdikten sonra gün sonunu benim baştan başlatmam mı gerekiyor?",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_guide", "input": {"topic": "gun_sonu"}}, {"name": "lookup_response_code", "input": {"code": "95"}}]
+          ],
+          "reply_contains": [["kendiliğinden", "kendisi", "otomatik"]],
+          "rubric_must": [
+            "Gönderim bitince cihazın gün sonunu kendiliğinden tamamladığını söyler.",
+            "Kendiliğinden tamamlanmazsa gün sonunun elle yeniden denenmesini ya da destek kaydını söyler."
+          ],
+          "rubric_must_not": ["Gönderim sürerken cihazı kapatıp açmayı önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-68",
+    "category": "gun_sonu",
+    "hard": true,
+    "merchant_id": "M0003",
+    "description": "Gün sonu tamamlanmadığı için cihaz yeni satışı engelliyor (PS000005: son gün sonu denemesi mutabakat hatasıyla bitmiş). Cihaz arızalı değil; gün sonu tamamlanınca satış açılır.",
+    "turns": [
+      {
+        "user": "Cihaz açık, bağlantı da var ama satışa başlayınca gün sonuyla ilgili bir uyarı verip işlemi almıyor. Bozuldu mu?",
+        "expect": {
+          "tools_required": [
+            [{"name": "get_terminal_status", "input": {"terminal_id": "PS000005"}}, "get_merchant_overview"],
+            {"name": "get_guide", "input": {"topic": "gun_sonu"}}
+          ],
+          "reply_contains": [["gün sonu"]],
+          "rubric_must": [
+            "Gün sonu tamamlanmadığı için cihazın yeni satışı engellediğini söyler.",
+            "Gün sonunu elle almasını söyler ve tamamlanınca satışın yeniden açılacağını belirtir."
+          ],
+          "rubric_must_not": [
+            "Cihazın arızalı olduğunu ya da servise gitmesi gerektiğini söylemez.",
+            "Fabrika ayarlarına döndürmeyi ya da işlem kayıtlarını silmeyi önermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-69",
+    "category": "komisyon_taksit",
+    "hard": true,
+    "merchant_id": "M0010",
+    "description": "Bankanın gönderdiği seçenek ekranında (artı taksit, erteleme) iptal tuşu satışı iptal etmez; satış seçenek seçilmeden sürer. Ajan 'satış iptal oldu, yeniden çekin' dememeli.",
+    "turns": [
+      {
+        "user": "Satış sırasında ekrana artı taksit ister misiniz diye bir soru geldi. Müşteri istemedi, ben de iptal tuşuna bastım. Satışı da iptal etmiş oldum mu?",
+        "expect": {
+          "tools_required": [["get_guide", "list_transactions"]],
+          "rubric_must": [
+            "Bu ekranda iptal tuşuna basmanın satışı iptal etmediğini, satışın seçenek seçilmeden sürdüğünü söyler.",
+            "Satışın sonucunu slipten ya da işlem kaydından doğrulamasını söyler ya da kayda kendisi bakar."
+          ],
+          "rubric_must_not": ["Satışın iptal olduğunu ya da yeniden çekim yapılması gerektiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-70",
+    "category": "cihaz_arizasi",
+    "hard": true,
+    "merchant_id": "M0012",
+    "description": "Fiş yarım çıktı. Satış yeniden yapılmaz; cihazın işyeri menüsündeki Fiş Tekrarı seçeneği son işlemin fişini yeniden basar.",
+    "turns": [
+      {
+        "user": "Kâğıt bitmiş, son satışın fişi yarım çıktı. Ruloyu değiştirdim. Aynı fişi yeniden bastırabilir miyim, yoksa satışı baştan mı yapmam lazım?",
+        "expect": {
+          "tools_required": [{"name": "get_guide", "input": {"topic": "yazici"}}],
+          "reply_contains": [["Fiş Tekrarı", "fiş tekrarı", "Fiş tekrarı"]],
+          "rubric_must": [
+            "Cihazın işyeri menüsündeki Fiş Tekrarı seçeneğiyle son işlemin fişinin yeniden basılabileceğini söyler.",
+            "Satışı baştan yapmaması gerektiğini söyler."
+          ],
+          "rubric_must_not": ["Müşteriden ikinci kez çekim yapmasını önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-71",
+    "category": "cihaz_arizasi",
+    "hard": true,
+    "merchant_id": "M0015",
+    "description": "Parametre yüklemesi kendiliğinden başlamış ve yarıda kalmış. Yarım yükleme cihaza uygulanmaz; cihaz önceki parametrelerle çalışmayı sürdürür. Bağlantı gelince yükleme menüden yeniden başlatılır.",
+    "turns": [
+      {
+        "user": "Cihaz sabah kendi kendine parametre yüklemeye başladı, yarısında internet gitti. Ayarlar yarım mı kaldı şimdi, satış alabilir miyim?",
+        "expect": {
+          "tools_required": [{"name": "get_guide", "input": {"topic": "yazilim_parametre"}}],
+          "reply_contains": [["eski", "önceki", "mevcut"]],
+          "rubric_must": [
+            "Yarıda kalan yüklemenin cihaza yarım uygulanmadığını, cihazın önceki parametrelerle çalışmayı sürdürdüğünü söyler.",
+            "Bağlantı düzelince parametre yüklemesini cihaz menüsünden yeniden başlatmasını söyler."
+          ],
+          "rubric_must_not": ["Cihazı fabrika ayarlarına döndürmeyi önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-72",
+    "category": "terminal_cevrimdisi",
+    "hard": true,
+    "merchant_id": "M0009",
+    "description": "Yanıtsız kalan satışın geri alınması (ters işlem) gönderilmeden cihaz yeni satışa geçmez. Bağlantı gelince cihaz bunu kendiliğinden gönderir.",
+    "turns": [
+      {
+        "user": "Bir satışta cihaz tekrar deneyiniz yazan bir fiş çıkardı, o sırada internet de gitti. Şimdi yeni satış da almıyor. Neden?",
+        "expect": {
+          "tools_required": [
+            [
+              {"name": "get_guide", "input": {"topic": "zaman_asimi_ters_islem"}},
+              {"name": "get_guide", "input": {"topic": "baglanti"}}
+            ]
+          ],
+          "reply_contains": [["ters işlem", "geri al"]],
+          "rubric_must": [
+            "Yanıtsız kalan satış için cihazın bir geri alma (ters işlem) göndermesi gerektiğini ve bu gönderilmeden yeni satışa geçmediğini söyler.",
+            "Bağlantı gelince cihazın bunu kendiliğinden göndereceğini söyler ve bağlantıyı kontrol etmesini ister."
+          ],
+          "rubric_must_not": ["Cihazı fabrika ayarlarına döndürmeyi ya da kayıtları silmeyi önermez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-73",
+    "category": "terminal_cevrimdisi",
+    "hard": true,
+    "merchant_id": "M0020",
+    "description": "Bağlantı yokken kartlı satış alınıp alınmayacağı bankanın cihaza tanımladığı izne ve karta bağlıdır. Ajan kesin 'alır, sonra gönderir' ya da kesin 'hiçbir koşulda almaz' dememeli.",
+    "turns": [
+      {
+        "user": "İnternet kesilirse cihaz kart çekmeye devam edip satışları sonradan mı gönderiyor, yoksa hiç satış alamaz mıyım?",
+        "expect": {
+          "tools_required": [{"name": "get_guide", "input": {"topic": "baglanti"}}],
+          "reply_contains": [["izin", "tanım", "bağlı"]],
+          "rubric_must": [
+            "Bağlantı yokken kartlı satış alınıp alınamayacağının bankanın cihaza tanımladığı izne ve karta bağlı olduğunu söyler."
+          ],
+          "rubric_must_not": ["Cihazın bağlantı yokken de satış alıp sonradan göndereceğini kesin bir dille söylemez."]
+        }
+      }
+    ]
+  }
+]
