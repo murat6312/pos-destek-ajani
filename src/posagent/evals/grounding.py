@@ -39,8 +39,9 @@ _DATE_NAMED = re.compile(r"(?<!\d)(\d{1,2})\s+(" + "|".join(_MONTHS) + ")")
 _DATE_ISO = re.compile(r"(?<!\d)\d{4}-(\d{2})-(\d{2})(?!\d)")
 _DATE_NUMERIC = re.compile(r"(?<!\d)(\d{1,2})[./](\d{1,2})[./]\d{4}(?!\d)")
 # "4-5 iş günü", "2 gündür", "24 saat içinde". Kayıt numarasının rakamları ("TX00010253", alt satırda "Saat:")
-# süre sayılmasın diye öndeki harf dışlanır ve sayı ile birim aynı satırda aranır.
-_DURATION = re.compile(r"(?<![\w:.,])(\d+)(?:[ \t]?[-–][ \t]?(\d+))?[ \t]+(iş günü|gün|saat|dakika|hafta)")
+# süre sayılmasın diye öndeki harf dışlanır. Yıl ile alt satırdaki "Saat:" etiketi ("2026", sonra "Saat: 11:52")
+# süre sayılmasın diye de birimden hemen sonra iki nokta geliyorsa eşleşme alınmaz.
+_DURATION = re.compile(r"(?<![\w:.,])(\d+)(?:[ \t]?[-–][ \t]?(\d+))?[ \t]+(iş günü|gün|saat|dakika|hafta)(?!:)")
 # Kayıt numarası: büyük harfler ve en az dört rakam (TX00012345, TK000001). Cihaz modelleri (T200) dışarıda kalır.
 _RECORD = re.compile(r"\b[A-Z]{1,4}\d{4,}\b")
 
