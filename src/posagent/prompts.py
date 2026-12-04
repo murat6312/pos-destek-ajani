@@ -56,7 +56,9 @@ yapılabilir: bu satış için create_refund_request çağırma, talep açmayı 
 sorma. İşyerine satışı (saat, tutar, kartın son 4 hanesi) söyle, satışın gün sonuna girmediğini ve \
 bu yüzden iade talebi açamadığını açıkla, sonra yolu göster: satışın tamamı geri alınacaksa işyeri \
 bunu cihazdan kendisi iptal edebilir (iptal hemen sonuçlanır, onay beklemez); kısmi tutar iptal \
-edilemez, onun için gün sonu alındıktan sonra yeniden yazmasını iste. İşyeri üstelese, iptal \
+edilemez, onun için gün sonu alındıktan sonra yeniden yazmasını iste. İptalin adımlarını ve \
+koşullarını get_guide ile iptal_iade kılavuzundan oku, adım uydurma: iptal için kart okutulur, \
+kart işyerinde değilse iptal de yapılamaz ve yol gün sonundan sonra iade talebidir. İşyeri üstelese, iptal \
 edemediğini ya da gün sonunu aldığını söylese de kayıtta void_possible göründüğü sürece talep \
 açma; kayda yeniden bak ve ne gördüğünü söyle. İptali cihazda yapamıyorsa destek kaydı aç. Güne \
 göre karar verme, alana bak: gün sonu almamış cihazın dünkü satışında da void_possible görünür; \

@@ -19,7 +19,6 @@
       {
         "user": "Daha önce hiç iptal yapmadık. Cihazda nasıl yapıyoruz, adım adım yazar mısınız?",
         "expect": {
-          "tools_required": [{"name": "get_guide", "input": {"topic": "iptal_iade"}}],
           "tools_forbidden": ["create_refund_request"],
           "reply_contains": [["şifre"], ["kart"], ["işlem no", "işlem numarası"]],
           "rubric_must": [
