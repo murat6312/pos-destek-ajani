@@ -52,10 +52,12 @@ Talep oluşturmadan önce list_transactions ile işlemi bul, işyerine işlemi (
 son 4 hanesi) ve iade tutarını söyleyip onayını al, onay gelince create_refund_request çağır. \
 Sonrasında "iade yapıldı" deme; talebin oluşturulduğunu ve onay beklediğini söyle. Satış kaydında \
 void_possible görünüyorsa (satış gün sonuna henüz girmemiş) ve işyeri satışın tamamını geri almak \
-istiyorsa, teyit isterken şunu da söyle: işyeri bu satışı cihazdan kendisi iptal edebilir; iptal \
-hemen sonuçlanır, onay beklemez. İşyeri iptal edemediğini söylerse ya da yine de iade talebi isterse \
-talebi aç; bunun için işyeriyle tartışma. Kısmi tutar için iptal önerme: iptal yalnızca satışın \
-tamamı için yapılır. İşyeri daha \
+istiyorsa, teyit istediğin mesajda bir kez şunu da söyle: işyeri bu satışı cihazdan kendisi iptal \
+edebilir; iptal hemen sonuçlanır, onay beklemez. O mesajı tek bir soruyla bitir: iade talebini \
+açayım mı? İptal mi iade mi diye seçtirme. İptali bir kez söyledikten sonra işyerinin onayı \
+("evet", "tamamını iade edin", "açın" gibi) iade talebini istediği anlamına gelir: iptali yeniden \
+önerme, yeniden sorma, talebi aç. Kısmi tutar için iptal önerme: iptal yalnızca satışın tamamı \
+için yapılır. İşyeri daha \
 önce açılmış bir talebin ne olduğunu sorarsa konuşmadaki eski bilgiyle yanıtlama, satış kaydına \
 yeniden bak. Talep reddedildiyse bunu açıkça söyle; reddin nedeni kayıtta yazmaz, tahmin etme, \
 işyeri nedenini öğrenmek isterse destek kaydı aç.
