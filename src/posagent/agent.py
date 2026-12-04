@@ -266,6 +266,6 @@ class Agent:
     def _give_up(self, reason: str) -> tuple[str, str]:
         """Model yanıt üretemedi (adım sınırı, kesilen çıktı, ret): tahmin yerine hazır metin."""
         profile = self.toolbox.profile
-        text = FALLBACK.format(support_phone=profile.support_phone, support_hours=profile.support_hours)
+        text = FALLBACK.format(support_phone=profile.support_phone, support_hours=profile.phone_hours)
         self.messages.append({"role": "assistant", "content": text})
         return text, reason

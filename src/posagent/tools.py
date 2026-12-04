@@ -22,6 +22,7 @@ from .adapters.base import TmsAdapter, TmsError
 from .audit import AuditLog
 from .firm import FirmProfile
 from .safety import mask_card_numbers
+from .screen import find_screen_messages
 
 TOOL_NAMES = (
     "get_merchant_overview",
@@ -30,6 +31,7 @@ TOOL_NAMES = (
     "get_transaction",
     "list_settlements",
     "lookup_response_code",
+    "lookup_screen_message",
     "get_guide",
     "create_ticket",
     "create_refund_request",
@@ -51,6 +53,13 @@ UNKNOWN_CODE = (
     "Bu kod bilgi tabanında yok. Anlamını tahmin etme; işyerine kodun tanımlı olmadığını "
     "söyle ve gerekiyorsa destek kaydı aç."
 )
+
+
+UNKNOWN_SCREEN_MESSAGE = (
+    "Bu yazı firmanın ekran mesajı kataloğunda yok. Anlamını tahmin etme; işyerinden ekrandaki yazıyı "
+    "aynen yazmasını iste ya da destek kaydı aç."
+)
+TOOL_DISABLED = "Bu araç bu firmada kapalı. İşyerine bu bilgiyi göremediğini söyle ve gerekiyorsa destek kaydı aç."
 
 
 @dataclass(frozen=True)
@@ -88,13 +97,19 @@ def _money_in_tl(row: dict, *, drop: tuple[str, ...] = ()) -> dict:
     return out
 
 
-def _terminal_view(row: dict) -> dict:
+def _terminal_view(row: dict, codes: dict[str, dict]) -> dict:
     """Bataryasız cihazda batarya alanı boş gelir. Model boş alanı "okunamadı" diye yorumlayıp masaüstü
-    cihaz için şarj adımı anlattı ve batarya kaydı açtı; bu yüzden durum açıkça yazılır."""
-    if row["battery_pct"] is not None:
-        return row
-    view = {key: value for key, value in row.items() if key != "battery_pct"}
-    view["battery"] = "yok (bataryasız cihaz; prize bağlı çalışır, fişten çekilince kapanır)"
+    cihaz için şarj adımı anlattı ve batarya kaydı açtı; bu yüzden durum açıkça yazılır.
+
+    Cihazın ekranda gösterdiği yanıt kodu serbest metnin içinde kalınca model onu iç ayrıntı sayıp
+    işyerine söylemedi (ölçümde on denemenin ikisi üçü); kod ve adı ayrı bir alanda verilir."""
+    view = {key: value for key, value in row.items() if key != "fault_response_code"}
+    if view["battery_pct"] is None:
+        del view["battery_pct"]
+        view["battery"] = "yok (bataryasız cihaz; prize bağlı çalışır, fişten çekilince kapanır)"
+    code = row.get("fault_response_code")
+    if code:
+        view["screen_error"] = {"response_code": code, "name": (codes.get(code) or {}).get("meaning")}
     return view
 
 
@@ -221,6 +236,7 @@ class ToolBox:
             "get_transaction": self._get_transaction,
             "list_settlements": self._list_settlements,
             "lookup_response_code": self._lookup_response_code,
+            "lookup_screen_message": self._lookup_screen_message,
             "get_guide": self._get_guide,
             "create_ticket": self._create_ticket,
             "create_refund_request": self._create_refund_request,
@@ -235,15 +251,21 @@ class ToolBox:
     def execute(self, name: str, tool_input: dict) -> ToolResult:
         started = time.perf_counter()
         error = None
+        missed = False
         try:
             handler = self._handlers.get(name)
-            if handler is None:
+            if handler is None or (name == "lookup_screen_message" and not self.profile.screen_messages):
                 raise _Rejected("invalid", f"'{name}' adında bir araç yok.")
+            if name in self.profile.disabled_tools:
+                raise _Rejected("invalid", TOOL_DISABLED)
             if not isinstance(tool_input, dict):
                 raise _Rejected("invalid", "Araç girdisi bir nesne olmalı.")
             # Kart numarası araç girdisinde de taşınmaz (destek kaydı özeti, iade nedeni vb.).
             tool_input = {k: mask_card_numbers(v)[0] if isinstance(v, str) else v for k, v in tool_input.items()}
-            result = ToolResult(json.dumps(handler(tool_input), ensure_ascii=False))
+            output = handler(tool_input)
+            # Bilgi tabanında karşılığı bulunmayan arama: firmanın eksik bilgisini gösterir (bkz. gaps.py).
+            missed = output.get("found") is False
+            result = ToolResult(json.dumps(output, ensure_ascii=False))
         except _Rejected as rejected:
             error = rejected.message
             result = ToolResult(json.dumps({"error": error}, ensure_ascii=False), outcome=rejected.outcome)
@@ -259,8 +281,12 @@ class ToolBox:
             outcome=result.outcome,
             duration_ms=round((time.perf_counter() - started) * 1000),
             **({"error": error} if error else {}),
+            **({"missed": True} if missed else {}),
         )
         return result
+
+    def _enabled(self, name: str) -> bool:
+        return name not in self.profile.disabled_tools
 
     # ---------------------------------------------------------- yetki denetimi
 
@@ -301,11 +327,14 @@ class ToolBox:
                 "settlement_delay_days": merchant["settlement_delay_days"],
                 "monthly_terminal_fee_tl": _tl(merchant["monthly_terminal_fee_kurus"]),
             },
-            "terminals": [_terminal_view(row) for row in self.adapter.list_terminals(self.merchant_id)],
+            "terminals": [
+                _terminal_view(row, self.profile.response_codes) for row in self.adapter.list_terminals(self.merchant_id)
+            ],
         }
 
     def _get_terminal_status(self, tool_input: dict) -> dict:
-        return _terminal_view(self._own_terminal(_text(tool_input, "terminal_id").upper()))
+        row = self._own_terminal(_text(tool_input, "terminal_id").upper())
+        return _terminal_view(row, self.profile.response_codes)
 
     def _list_transactions(self, tool_input: dict) -> dict:
         on = _date(tool_input, "date")
@@ -315,7 +344,7 @@ class ToolBox:
             self._own_terminal(terminal_id)
         rows = self.adapter.list_transactions(self.merchant_id, on, terminal_id)
         sales = [row for row in rows if row["type"] == "SALE" and row["status"] == "APPROVED"]
-        return {
+        view = {
             "date": on.isoformat(),
             "count": len(rows),
             "totals": {
@@ -328,9 +357,12 @@ class ToolBox:
             # "Son satışı iade edin" denince model satırlardan seçerken arada bir önceki satışı aldı
             # (ölçümde 28 denemenin 2'si); son onaylı satışı araç verir.
             "last_approved_sale": _transaction_view(max(sales, key=lambda row: row["ts"])) if sales else None,
-            "day_settlement": self._day_settlement(on) if sales else None,
-            "transactions": [_transaction_view(row) for row in rows],
         }
+        # Hakediş kayıtları kapalıysa alan hiç dönmez: boş alan "kayıt yok" diye okunurdu.
+        if self._enabled("list_settlements"):
+            view["day_settlement"] = self._day_settlement(on) if sales else None
+        view["transactions"] = [_transaction_view(row) for row in rows]
+        return view
 
     def _day_settlement(self, on: date) -> dict | None:
         """Günün satışlarının hakediş kaydı. Ödeme günü kayıttan okunur; model valörü tarihe eklemez."""
@@ -380,6 +412,27 @@ class ToolBox:
         if entry is None:
             return {"code": code, "found": False, "message": UNKNOWN_CODE}
         return {"code": code, "found": True, **entry}
+
+    def _lookup_screen_message(self, tool_input: dict) -> dict:
+        query = _text(tool_input, "text", min_length=2)
+        matches = find_screen_messages(self.profile.screen_messages, query)
+        if not matches:
+            return {"text": query, "found": False, "message": UNKNOWN_SCREEN_MESSAGE}
+        return {
+            "text": query,
+            "found": True,
+            # En çok benzeyen önce. Birden çok kayıt varsa hangisinin ekrandakiyle aynı olduğunu işyerine sor.
+            "matches": [
+                {
+                    "screen_text": match.text,
+                    **({"where": match.where} if match.where else {}),
+                    "meaning": match.meaning,
+                    "merchant_action": match.merchant_action,
+                    "resolved_by": match.resolved_by,
+                }
+                for match in matches
+            ],
+        }
 
     def _get_guide(self, tool_input: dict) -> dict:
         topic = _text(tool_input, "topic")
@@ -460,7 +513,7 @@ class ToolBox:
             schema = {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
             return {"name": name, "description": description, "input_schema": schema}
 
-        return [
+        tools = [
             tool(
                 "get_merchant_overview",
                 "Oturumdaki işyerinin bilgilerini getirir: komisyon oranları, valör (ödemenin kaç gün sonra "
@@ -474,7 +527,10 @@ class ToolBox:
                 "Bir terminalin anlık durumunu getirir: çevrimiçi olup olmadığı, son görülme zamanı, sinyal ve "
                 "batarya düzeyi (bataryasız cihazda 'yok' yazar), yazılım sürümü, son gün sonu zamanı, kapatılmayı "
                 "bekleyen işlem sayısı, arıza "
-                "kodu ve açıklaması. 'İşlem alamıyorum', 'gün sonu alamıyorum' gibi cihaz sorunlarında kullan.",
+                "kodu ve açıklaması. 'İşlem alamıyorum', 'gün sonu alamıyorum' gibi cihaz sorunlarında kullan. "
+                "screen_error alanı varsa cihazın ekranında son gösterdiği hatadır: yanıt kodu (response_code) ve "
+                "adı (name). İşyeri bunu ekranda görmüştür; yanıtında bu kodu ve adı an ki ekrandakiyle "
+                "eşleştirebilsin, sonra ne demek olduğunu açıkla.",
                 {"terminal_id": terminal},
                 ["terminal_id"],
             ),
@@ -603,3 +659,17 @@ class ToolBox:
                 ["transaction_id", "amount_tl", "reason"],
             ),
         ]
+        if self.profile.screen_messages:
+            tools.append(
+                tool(
+                    "lookup_screen_message",
+                    "Cihazın ya da uygulamanın ekranında çıkan bir yazının anlamını ve işyerinin ne yapması "
+                    "gerektiğini firmanın ekran mesajı kataloğundan getirir. İşyeri ekranda gördüğü yazıyı aktardığında "
+                    "kullan; yazıyı işyerinin yazdığı haliyle ver, arama yazım farklarına dayanıklıdır. Birden çok "
+                    "kayıt dönerse hangisinin ekrandakiyle aynı olduğunu işyerine sor. Katalogda yoksa tahmin yürütme. "
+                    "İki haneli yanıt kodları için bunu değil lookup_response_code aracını kullan.",
+                    {"text": {"type": "string", "description": "Ekranda görülen yazı, işyerinin aktardığı haliyle"}},
+                    ["text"],
+                )
+            )
+        return [entry for entry in tools if self._enabled(entry["name"])]

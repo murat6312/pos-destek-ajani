@@ -22,10 +22,12 @@ class AuditLog:
         session_id: str,
         merchant_id: str,
         clock: Callable[[], datetime] = datetime.now,
+        firm: str | None = None,
     ):
         self.path = path
         self.session_id = session_id
         self.merchant_id = merchant_id
+        self.firm = firm  # firma klasörünün adı; eksik raporu kayıtları buna göre ayırır
         self._clock = clock
         self.entries: list[dict] = []  # bellekteki kopya: testler ve ölçüm izleri için
         if path is not None:
@@ -36,6 +38,7 @@ class AuditLog:
             "ts": self._clock().isoformat(timespec="milliseconds"),
             "session_id": self.session_id,
             "merchant_id": self.merchant_id,
+            **({"firm": self.firm} if self.firm else {}),
             "event": event,
             **details,
         }

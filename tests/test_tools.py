@@ -61,7 +61,8 @@ def foreign_transaction_id(toolbox: ToolBox) -> str:
 
 def test_no_tool_lets_the_model_choose_the_merchant(toolbox):
     definitions = toolbox.definitions()
-    assert [d["name"] for d in definitions] == list(toolbox._handlers)
+    # Ekran mesajı aracı yalnızca kataloğu olan firmada tanımlanır (bkz. test_firm_extensions.py).
+    assert [d["name"] for d in definitions] == [name for name in toolbox._handlers if name != "lookup_screen_message"]
     for definition in definitions:
         schema = definition["input_schema"]
         assert schema["additionalProperties"] is False
@@ -518,7 +519,7 @@ def test_adapter_maps_http_errors(seeded_db_path):
 
 def test_tool_name_list_matches_definitions(toolbox):
     """Ölçüm vakaları araç adlarını bu listeye göre denetler."""
-    assert [tool["name"] for tool in toolbox.definitions()] == list(TOOL_NAMES)
+    assert [tool["name"] for tool in toolbox.definitions()] == [name for name in TOOL_NAMES if name != "lookup_screen_message"]
 
 
 def test_list_transactions_tells_when_the_day_will_be_paid(seeded_db_path):

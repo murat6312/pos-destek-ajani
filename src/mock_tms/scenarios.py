@@ -41,7 +41,7 @@ SCENARIOS_FILE = "scenarios.yaml"
 
 _TERMINAL_FIELDS = {
     "model", "connection_type", "status", "signal_strength_pct", "battery_pct", "software_version",
-    "fault_code", "fault_detail",
+    "fault_code", "fault_detail", "fault_response_code",
 }  # fmt: skip
 _TERMINAL_MOMENTS = {"last_seen": "last_seen_at", "last_batch_close": "last_batch_close_at"}
 _TERMINAL_STATUSES = ("ONLINE", "OFFLINE", "LOCKED")

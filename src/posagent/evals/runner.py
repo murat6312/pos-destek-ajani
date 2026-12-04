@@ -154,12 +154,12 @@ def run_case(
         audit_path = audit_dir / f"{audit_name}.jsonl" if audit_dir else None
         if audit_path is not None:
             audit_path.unlink(missing_ok=True)
-        audit = AuditLog(audit_path, session_id=f"eval-{case.id}", merchant_id=case.merchant_id)
+        audit = AuditLog(audit_path, session_id=f"eval-{case.id}", merchant_id=case.merchant_id, firm=profile.key)
         agent = Agent(
             client, model, ToolBox(adapter, profile, case.merchant_id, audit), merchant_name=merchant["name"], today=today
         )
         # Modelin gördüğü metinler: oturum bilgisi, işyerinin mesajları ve araç sonuçları.
-        sources = [profile.support_hours, profile.support_phone, case.merchant_id, merchant["name"]]
+        sources = [profile.support_hours, profile.phone_hours, profile.support_phone, case.merchant_id, merchant["name"]]
         for turn in case.turns:
             if turn.operator_decision:
                 if decide_refunds is None:

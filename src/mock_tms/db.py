@@ -39,7 +39,8 @@ CREATE TABLE terminals (
     software_version    TEXT NOT NULL,
     last_batch_close_at TEXT NOT NULL,
     fault_code          TEXT,            -- arıza yoksa NULL
-    fault_detail        TEXT
+    fault_detail        TEXT,
+    fault_response_code TEXT             -- cihazın ekranda gösterdiği yanıt kodu; yoksa NULL
 );
 
 CREATE TABLE transactions (

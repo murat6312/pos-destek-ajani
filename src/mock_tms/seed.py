@@ -182,6 +182,7 @@ def _make_terminals(rng: random.Random, merchants: list[dict], today: date, now:
                     "last_batch_close_at": batch_close.isoformat(),
                     "fault_code": None,
                     "fault_detail": None,
+                    "fault_response_code": None,
                 }
             )
     return terminals
@@ -211,6 +212,7 @@ def _plant_faults(terminals: list[dict], today: date) -> None:
     t.update(
         last_batch_close_at=at(2, 22, 5), fault_code="BATCH_CLOSE_FAILED",
         fault_detail="Son gün sonu denemesinde mutabakat tutmadı (yanıt kodu 95). Toplu gönderim bekliyor.",
+        fault_response_code="95",
     )
     t = terminal("M0004", 0)
     t.update(fault_code="PRINTER_PAPER_OUT", fault_detail="Yazıcı kağıt algılamıyor: rulo bitmiş ya da ters takılmış olabilir.")

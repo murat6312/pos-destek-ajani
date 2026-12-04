@@ -90,7 +90,7 @@ def chat(args, *, client=None, adapter=None) -> int:
 
     session_id = f"{datetime.now():%Y%m%d-%H%M%S}-{args.merchant}"
     audit_path = Path(args.audit_dir) / f"{session_id}.jsonl"
-    audit = AuditLog(audit_path, session_id=session_id, merchant_id=args.merchant)
+    audit = AuditLog(audit_path, session_id=session_id, merchant_id=args.merchant, firm=profile.key)
     toolbox = ToolBox(adapter, profile, args.merchant, audit)
     agent = Agent(client, settings.model, toolbox, merchant_name=merchant["name"], today=args.today or date.today())
 

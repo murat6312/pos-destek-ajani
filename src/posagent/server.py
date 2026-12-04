@@ -57,6 +57,7 @@ TOOL_LABELS = {
     "get_transaction": "İşlem kaydına bakılıyor",
     "list_settlements": "Hakediş kayıtlarınız inceleniyor",
     "lookup_response_code": "Yanıt kodunun anlamına bakılıyor",
+    "lookup_screen_message": "Ekrandaki yazının anlamına bakılıyor",
     "get_guide": "Kılavuza bakılıyor",
     "create_ticket": "Destek kaydı açılıyor",
     "create_refund_request": "İade talebi oluşturuluyor",
@@ -131,11 +132,31 @@ def create_app(
                 raise HTTPException(404, "Kayıt bulunamadı") from None
             raise HTTPException(503, "Terminal yönetim sistemine ulaşılamadı") from None
 
+    def firm_view() -> dict:
+        """İstemcinin firmaya göre değişen yüzü: ad, destek bilgileri ve görünüm. Boş alanlar istemcinin varsayılanıdır."""
+        branding = profile.branding
+        return {
+            "name": profile.name,
+            "support_phone": profile.support_phone,
+            "support_hours": profile.support_hours,
+            "support_phone_hours": profile.phone_hours,
+            "branding": {
+                "primary_color": branding.primary_color,
+                "welcome": branding.welcome,
+                "quick_replies": list(branding.quick_replies),
+            },
+        }
+
     api = APIRouter(prefix="/api", dependencies=[Depends(require_token)])
 
     @app.get("/health")
     def health():
         return {"status": "ok", "firm": profile.name, "model": model}
+
+    @api.get("/firm")
+    def firm():
+        """Oturum açılmadan önce de gerekir: istemci açılış ekranını firmanın adı ve rengiyle çizer."""
+        return firm_view()
 
     @api.get("/merchants")
     def demo_merchants():
@@ -149,7 +170,10 @@ def create_app(
         merchant = tms(adapter.get_merchant, merchant_id)
         session_id = f"{datetime.now():%Y%m%d-%H%M%S}-{merchant_id}-{secrets.token_hex(8)}"
         audit = AuditLog(
-            audit_dir / f"{session_id}.jsonl" if audit_dir else None, session_id=session_id, merchant_id=merchant_id
+            audit_dir / f"{session_id}.jsonl" if audit_dir else None,
+            session_id=session_id,
+            merchant_id=merchant_id,
+            firm=profile.key,
         )
         agent = Agent(
             client,
@@ -165,7 +189,7 @@ def create_app(
         return {
             "session_id": session_id,
             "merchant": {"id": merchant_id, "name": merchant["name"]},
-            "firm": {"name": profile.name, "support_phone": profile.support_phone, "support_hours": profile.support_hours},
+            "firm": firm_view(),
         }
 
     @api.post("/sessions/{session_id}/messages")

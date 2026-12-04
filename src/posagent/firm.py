@@ -4,18 +4,35 @@ Bilgi iki katmandan okunur:
 1. Çekirdek (bu paketin knowledge/ klasörü): her firmada geçerli genel bilgi.
 2. Firma klasörü (firms/<ad>/): firmaya özel ekler. Aynı adlı kayıt çekirdektekini ezer.
 
-Bir firmayı özelleştirmek kod değişikliği gerektirmez; firma klasörüne dosya eklenir.
+Bir firmayı özelleştirmek çekirdekte kod değişikliği gerektirmez; firma klasörüne dosya eklenir:
+
+    profile.yaml           ad, destek bilgileri, sistem adresi, isteğe bağlı ayarlar
+    knowledge/*.md         kılavuzlar
+    response_codes.yaml    yanıt kodları
+    screen_messages.yaml   cihazın ve uygulamanın ekran yazıları (bkz. screen.py)
+    adapter.py             firmanın sistemini ajanın beklediği arayüze çeviren sınıf (bkz. adapters/loader.py)
 """
 
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 
+from .screen import ScreenMessage, load_screen_messages
+
 CORE_KNOWLEDGE_DIR = Path(__file__).parent / "knowledge"
+ADAPTER_FILE = "adapter.py"
 
 _CODE_FIELDS = ("meaning", "detail", "merchant_action", "resolved_by", "retry")
 _PROFILE_FIELDS = ("name", "support_phone", "support_hours", "tms_base_url")
+# Firmanın sisteminde karşılığı olmayabilecek araçlar. Diğerleri (işyeri bilgisi, bilgi tabanı,
+# destek kaydı) olmadan ajan birinci seviye desteği veremez; kapatılamaz.
+OPTIONAL_TOOLS = ("get_terminal_status", "list_transactions", "get_transaction", "list_settlements", "create_refund_request")
+_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+MAX_QUICK_REPLIES = 6
+MAX_QUICK_REPLY_CHARS = 60
+MAX_WELCOME_CHARS = 300
 
 
 @dataclass(frozen=True)
@@ -23,6 +40,15 @@ class Guide:
     topic: str  # dosya adı (uzantısız); araç çağrısında kullanılan anahtar
     title: str
     body: str
+
+
+@dataclass(frozen=True)
+class Branding:
+    """İstemcinin (mobil uygulama) firmaya göre değişen görünümü. Boş alanlar istemcinin varsayılanıdır."""
+
+    primary_color: str = ""  # "#RRGGBB"
+    welcome: str = ""  # sohbet açılınca gösterilen karşılama metni
+    quick_replies: tuple[str, ...] = ()  # tek dokunuşla gönderilen hazır sorular
 
 
 @dataclass(frozen=True)
@@ -36,6 +62,16 @@ class FirmProfile:
     guides: dict[str, Guide]
     # Yalnızca demo: oturum açma ekranı yerine istemcide listelenen örnek işyerleri.
     demo_merchants: tuple[str, ...] = ()
+    # Telefon hattının yanıt verdiği saatler; boşsa destek ekibinin çalışma saatleriyle aynıdır.
+    support_phone_hours: str = ""
+    disabled_tools: tuple[str, ...] = ()
+    screen_messages: tuple[ScreenMessage, ...] = ()
+    branding: Branding = field(default_factory=Branding)
+    adapter_path: Path | None = None  # firma klasöründe adapter.py varsa yolu
+
+    @property
+    def phone_hours(self) -> str:
+        return self.support_phone_hours or self.support_hours
 
 
 def _read_response_codes(path: Path) -> dict[str, dict]:
@@ -74,6 +110,31 @@ def load_guides(firm_dir: Path | None = None) -> dict[str, Guide]:
     return guides
 
 
+def _read_branding(data, where: Path) -> Branding:
+    if data is None:
+        return Branding()
+    if not isinstance(data, dict):
+        raise ValueError(f"{where}: 'branding' altında primary_color, welcome, quick_replies alanları olmalı")
+    unknown = set(data) - {"primary_color", "welcome", "quick_replies"}
+    if unknown:
+        raise ValueError(f"{where}: 'branding' altında bilinmeyen alan: {', '.join(sorted(unknown))}")
+    color = str(data.get("primary_color") or "")
+    if color and not _COLOR.fullmatch(color):
+        raise ValueError(f"{where}: 'primary_color' \"#RRGGBB\" biçiminde ve tırnak içinde olmalı")
+    welcome = str(data.get("welcome") or "").strip()
+    if len(welcome) > MAX_WELCOME_CHARS:
+        raise ValueError(f"{where}: 'welcome' en fazla {MAX_WELCOME_CHARS} karakter olabilir")
+    replies = data.get("quick_replies") or []
+    if not isinstance(replies, list) or not all(isinstance(reply, str) and reply.strip() for reply in replies):
+        raise ValueError(f"{where}: 'quick_replies' boş olmayan metinlerden oluşan bir liste olmalı")
+    if len(replies) > MAX_QUICK_REPLIES or any(len(reply) > MAX_QUICK_REPLY_CHARS for reply in replies):
+        raise ValueError(
+            f"{where}: 'quick_replies' en fazla {MAX_QUICK_REPLIES} soru içerebilir; her biri en fazla "
+            f"{MAX_QUICK_REPLY_CHARS} karakter"
+        )
+    return Branding(primary_color=color, welcome=welcome, quick_replies=tuple(reply.strip() for reply in replies))
+
+
 def load_profile(firm_dir: Path) -> FirmProfile:
     profile_path = firm_dir / "profile.yaml"
     if not profile_path.exists():
@@ -82,6 +143,10 @@ def load_profile(firm_dir: Path) -> FirmProfile:
     missing = [field for field in _PROFILE_FIELDS if not data.get(field)]
     if missing:
         raise ValueError(f"{profile_path}: eksik alan: {', '.join(missing)}")
+    disabled = data.get("disabled_tools") or []
+    if not isinstance(disabled, list) or set(disabled) - set(OPTIONAL_TOOLS):
+        raise ValueError(f"{profile_path}: 'disabled_tools' yalnızca şunları içerebilir: {', '.join(OPTIONAL_TOOLS)}")
+    adapter_path = firm_dir / ADAPTER_FILE
     return FirmProfile(
         key=firm_dir.name,
         name=data["name"],
@@ -91,4 +156,9 @@ def load_profile(firm_dir: Path) -> FirmProfile:
         response_codes=load_response_codes(firm_dir),
         guides=load_guides(firm_dir),
         demo_merchants=tuple(data.get("demo_merchants") or ()),
+        support_phone_hours=str(data.get("support_phone_hours") or ""),
+        disabled_tools=tuple(disabled),
+        screen_messages=load_screen_messages(firm_dir),
+        branding=_read_branding(data.get("branding"), profile_path),
+        adapter_path=adapter_path if adapter_path.exists() else None,
     )
