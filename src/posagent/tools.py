@@ -336,8 +336,14 @@ class ToolBox:
                     "status": row["status"],
                     "net_tl": _tl(row["net_kurus"]),
                     "note": row["note"],
+                    "settlement_delay_days": self._settlement_delay_days(),
                 }
         return None
+
+    def _settlement_delay_days(self) -> int:
+        """Valör, hakediş çıktısına da yazılır. Yalnızca hakedişe bakan model ödeme gününün nedenini
+        söyleyemedi; bir denemede "gecikmeyi açıklayamıyorum" deyip destek kaydı açtı."""
+        return self.adapter.get_merchant(self.merchant_id)["settlement_delay_days"]
 
     def _get_transaction(self, tool_input: dict) -> dict:
         row = self._own_transaction(_text(tool_input, "transaction_id").upper())
@@ -353,6 +359,7 @@ class ToolBox:
         return {
             "payout_date_from": start.isoformat(),
             "payout_date_to": end.isoformat(),
+            "settlement_delay_days": self._settlement_delay_days(),
             "count": len(rows),
             "totals_by_status": _totals_by_status(rows),
             "totals_by_payout_date": _totals_by_payout_date(rows),
@@ -483,8 +490,9 @@ class ToolBox:
                 "refundable_tl (hâlâ iade edilebilir tutar) bulunur. İade satıştan sonraki bir günde yapılmış "
                 "olsa da satış kaydında görünür. day_settlement alanı o günün satışlarının hakediş kaydıdır: "
                 "ödeme günü (payout_date), durum, işyerinin o gün için alacağı net tutar ve varsa not. 'Bu satışın "
-                "parası ne zaman yatar' sorusunda ödeme gününü buradan oku; valörü tarihe kendin ekleme. Kayıt "
-                "yoksa alan boştur.",
+                "parası ne zaman yatar' sorusunda ödeme gününü buradan oku; valörü tarihe kendin ekleme. "
+                "settlement_delay_days işyerinin valörüdür (satışın ödemesi kaç gün sonra yapılır); ödeme gününün "
+                "nedenini işyerine bununla açıkla. Kayıt yoksa alan boştur.",
                 {"date": day, "terminal_id": {**terminal, "description": "İsteğe bağlı: yalnızca bu terminalin işlemleri"}},
                 ["date"],
             ),
@@ -508,6 +516,8 @@ class ToolBox:
                 "brütün ve komisyonun tek çekim ve taksitli payları (single_payment_gross_tl, "
                 "installment_gross_tl, single_payment_commission_tl, installment_commission_tl), "
                 "durum (PAID=ödendi, PENDING=ödeme günü henüz gelmedi, HELD=bekletiliyor) ve varsa açıklama notu. "
+                "settlement_delay_days işyerinin valörüdür: satışın ödemesi bu kadar gün sonra yapılır, ödeme günü "
+                "hafta sonuna denk gelirse pazartesiye kayar; bir ödemenin neden o gün yapıldığını bununla açıkla. "
                 "'Hakedişim eksik yattı' ya da 'yatmadı' sorularında kullan. Tek gün için başlangıç ve bitişe "
                 "aynı tarihi ver; aralık en fazla 31 gündür. totals_by_status alanı listelenen kayıtların "
                 "kalem kalem toplamını duruma göre ayrı verir; birden çok ödemenin toplamını söyleyeceksen bu "

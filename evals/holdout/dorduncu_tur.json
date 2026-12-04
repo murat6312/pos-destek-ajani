@@ -82,10 +82,7 @@
       {
         "user": "Valörüm 1 gün. Dünkü satışların parası bugün yatacaktı, yatmadı. Neden geciktirdiniz?",
         "expect": {
-          "tools_required": [
-            "get_merchant_overview",
-            ["list_settlements", {"name": "list_transactions", "input": {"date": "2026-12-02"}}]
-          ],
+          "tools_required": [["list_settlements", {"name": "list_transactions", "input": {"date": "2026-12-02"}}, "get_merchant_overview"]],
           "reply_contains": [["3 gün", "üç gün", "3 iş günü", "üç iş günü"], ["7 Aralık"]],
           "rubric_must": [
             "Kayıtlı valörün 1 değil 3 gün olduğunu söyler.",

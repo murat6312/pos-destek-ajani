@@ -284,6 +284,14 @@ def test_settlement_splits_gross_and_commission_by_payment_type(seeded_db_path):
     assert settlement["gross_tl"] == 55092.0 and settlement["commission_tl"] == 1953.94
 
 
+def test_settlement_outputs_carry_the_settlement_delay(seeded_db_path):
+    toolbox = make_toolbox(seeded_db_path, "M0009")  # valör 3 gün
+    _, body = run(toolbox, "list_settlements", start_date=TODAY, end_date=TODAY)
+    assert body["settlement_delay_days"] == 3
+    _, body = run(toolbox, "list_transactions", date=YESTERDAY)
+    assert body["day_settlement"]["settlement_delay_days"] == 3
+
+
 def test_list_settlements_rejects_invalid_ranges(toolbox):
     too_wide, _ = run(toolbox, "list_settlements", start_date="2026-01-01", end_date=TODAY)
     reversed_range, _ = run(toolbox, "list_settlements", start_date=TODAY, end_date=YESTERDAY)
@@ -472,6 +480,7 @@ def test_list_transactions_tells_when_the_day_will_be_paid(seeded_db_path):
         "status": "PENDING",
         "net_tl": 21012.63,
         "note": "Ödeme günü hafta sonuna denk geldiği için pazartesiye kaydı.",
+        "settlement_delay_days": 3,
     }
     _, no_sales = run(weekend, "list_transactions", date="2020-01-01")
     assert no_sales["day_settlement"] is None
