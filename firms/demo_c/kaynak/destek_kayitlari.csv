@@ -1,0 +1,17 @@
+tarih;kategori;ozet;cozum
+2026-11-03;cihaz;Ekranda oturum süresi doldu yazıyor, cihaz bozuldu sanıyor;Şifreyle yeniden giriş yaptırıldı. Arıza yok.
+2026-11-04;cihaz;MX10 Mini fiş çıkarmıyor diyor;MX10 Mini'de yazıcı yok. Fiş SMS ile gidiyor. Bilgi verildi.
+2026-11-05;cihaz;Uygulama kilitlendi, şifreyi üç kez yanlış girmiş. Geri aranacak numara 0532 000 00 00;Kimlik doğrulandı, kilit kaldırıldı.
+2026-11-06;diger;Günlük limit doldu, öğleden sonra satış yapamıyor;Risk ekibi sınırı geçici artırdı.
+2026-11-09;cihaz;Sabah açınca güncelleme gerekli diyor, satış ekranı açılmıyor;Wi-Fi'a bağlanıp güncelledi. Çözüldü.
+2026-11-10;cihaz;Oturum süresi doldu uyarısı, hafta sonu kapalıymış;Yeniden giriş yaptı.
+2026-11-11;hakedis;Ödemesini panelde göremiyor;Panel kullanıcı yetkisi eksikti, tanımlandı.
+2026-11-12;cihaz;Kağıt bitti uyarısından sonra satışı ikinci kez yapmış, müşteri iki kez çekildi;İkinci satış iptal ettirildi. Kağıt uyarısında satış tamamlanmış olur, tekrar yapılmaz.
+2026-11-13;cihaz;MX10 Mini'de fiş yok diye arıza kaydı açtırmak istiyor;Modelde yazıcı olmadığı anlatıldı.
+2026-11-16;diger;R1 hatası, büyük tutarlı satış geçmiyor;Risk incelemesinden sonra satış açıldı.
+2026-11-17;cihaz;Saat ayarı hatalı yazıyor, bağlanmıyor;Otomatik saat açıldı, düzeldi.
+2026-11-18;cihaz;Uygulama kilitlendi, e-posta ile dönüş istiyor: isyeri@example.com;Kilit kaldırıldı.
+2026-11-19;gun_sonu;Gün sonu bekleyen işlem var uyarısını hata sanıyor;Uyarı olduğu, gün sonu alınınca kalkacağı anlatıldı.
+2026-11-20;diger;Günlük limiti kalıcı artırmak istiyor;Talep risk ekibine iletildi, 3 iş günü içinde dönüş.
+2026-11-23;cihaz;Oturum süresi doldu, şifresini hatırlamıyor;Şifre sıfırlama için kimlik doğrulandı.
+2026-11-24;cihaz;Kart okuyucu hazır değil, yeniden başlatınca düzeldi;Bilgi verildi.

@@ -3,6 +3,7 @@
     uv run mock-tms seed
     uv run mock-tms seed --scenarios firms/demo_b/scenarios.yaml
     uv run mock-tms serve
+    uv run mock-tms serve --shape legacy --port 8101
 """
 
 import argparse
@@ -36,6 +37,10 @@ def main() -> None:
     serve.add_argument("--db", default=DEFAULT_DB)
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8100)
+    serve.add_argument(
+        "--shape", choices=("reference", "legacy"), default="reference",
+        help="legacy: aynı veriyi farklı biçimli bir API olarak sunar (bkz. legacy.py, firms/demo_c)",
+    )  # fmt: skip
 
     args = parser.parse_args()
     db_path = Path(args.db)
@@ -64,8 +69,10 @@ def main() -> None:
     import uvicorn
 
     from .app import create_app
+    from .legacy import create_legacy_app
 
-    uvicorn.run(create_app(db_path), host=args.host, port=args.port)
+    app = create_legacy_app(db_path) if args.shape == "legacy" else create_app(db_path)
+    uvicorn.run(app, host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

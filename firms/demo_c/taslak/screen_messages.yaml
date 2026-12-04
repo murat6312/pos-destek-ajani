@@ -1,0 +1,35 @@
+# TASLAK: `posagent firm learn` çıktısı. Ajan bu dosyayı okumaz.
+# Gözden geçirin, DOLDURUN yazan yerleri doldurun, uygun bulduğunuz kayıtları bir üst klasördeki
+# aynı adlı dosyaya taşıyın. Her kaydın üstünde malzemedeki kaynağı ve kanıtı yazar.
+
+# kaynak: destek_kayitlari.csv
+# kanıt: Kağıt uyarısında satış tamamlanmış olur, tekrar yapılmaz.
+- text: Kağıt bitti
+  where: Satış sırasında
+  meaning: Bu uyarı çıktığında satış tamamlanmış olur.
+  merchant_action: Satışı tekrar yapmayın; yanlışlıkla ikinci kez yapıldıysa ikinci satışı iptal edin.
+  resolved_by: isyeri
+
+# kaynak: destek_kayitlari.csv
+# kanıt: Saat ayarı hatalı yazıyor, bağlanmıyor | Otomatik saat açıldı, düzeldi.
+- text: Saat ayarı hatalı
+  meaning: Cihazın saat ayarı hatalı olduğu için bağlantı kurulamıyor.
+  merchant_action: Cihazda otomatik saat ayarını açın.
+  resolved_by: isyeri
+
+# kaynak: hata_kodlari.md
+# kanıt: | MP-103 | SIM KART BULUNAMADI | SIM kart takılı değil ya da okunmuyor | Cihazı kapatıp SIM kartı yeniden takar ya da Wi-Fi'a bağlanır | İşyeri |
+- text: SIM KART BULUNAMADI
+  where: Misal POS uygulaması (kod MP-103)
+  meaning: SIM kart takılı değil ya da okunmuyor.
+  merchant_action: Cihazı kapatıp SIM kartı yeniden takın ya da cihazı Wi-Fi'a bağlayın.
+  resolved_by: isyeri
+
+# kaynak: strings.xml
+# kanıt: info_receipt_sms: Fiş müşterinin telefonuna gönderildi
+- text: Fiş müşterinin telefonuna gönderildi
+  where: Bilgi mesajı
+  meaning: Fiş müşterinin telefonuna gönderildi.
+  merchant_action: DOLDURUN
+  resolved_by: DOLDURUN
+

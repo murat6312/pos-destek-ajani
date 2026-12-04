@@ -1,0 +1,17 @@
+# Ekran mesajı kataloğu: firmanın cihazında ve uygulamasında çıkan yazılar.
+#
+# İşyeri çoğu zaman kodu değil ekrandaki yazıyı aktarır, üstelik yaklaşık hatırlar. Buraya yazılan
+# her kayıt için ajan yazının anlamını ve yapılacak şeyi söyler; katalogda olmayan yazı için tahmin
+# yürütmez. Kayıt yoksa bu dosya boş kalabilir.
+#
+# Kayıtları elle yazmak yerine uygulamanın dil dosyasından taslak çıkarabilirsiniz:
+#     uv run posagent firm learn {{FIRMA_KLASORU}} --from <ham malzeme klasörü>
+#
+# Örnek (baştaki # işaretlerini kaldırıp doldurun):
+#
+# - text: "BAĞLANTI KURULAMADI"            # ekranda çıkan yazı
+#   aliases: ["E-102", "Bağlantı hatası"]  # isteğe bağlı: aynı durumun başka yazılışları, kodu
+#   where: Satış sırasında                 # isteğe bağlı: hangi ekranda ya da akışta çıkar
+#   meaning: Cihaz sunucuya ulaşamadı; ödeme alınmadı.
+#   merchant_action: İnternet bağlantısını kontrol edip yeniden deneyin.
+#   resolved_by: isyeri                    # isyeri | kart_sahibi | kart_bankasi | odeme_kurulusu

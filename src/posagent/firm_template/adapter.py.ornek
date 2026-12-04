@@ -1,0 +1,73 @@
+"""{{FIRMA_ADI}} adaptörü (iskelet).
+
+Firmanın sistemi başvuru API'siyle aynı biçimdeyse bu dosyaya gerek yoktur; silin.
+Farklıysa dosyanın adını `adapter.py` yapın ve aşağıdaki işlevleri firmanın API'sine göre doldurun.
+Her işlev, src/posagent/adapters/base.py dosyasında anlatılan biçimde sözlük döndürür:
+tutarlar kuruş (tam sayı), oranlar baz puan, tarihler YYYY-AA-GG, zamanlar YYYY-AA-GGTSS:DD:SS.
+
+Doldurulmuş bir örnek: firms/demo_c/adapter.py
+
+Yazdıkça deneyin (yalnızca okur; --write-ticket verilmedikçe kayıt açmaz):
+
+    uv run posagent firm check {{FIRMA_KLASORU}} --live --merchant <işyeri no> --date <işlem olan bir gün>
+
+Kurallar:
+- Erişim anahtarı ortam değişkeninden okunur; bu dosyaya ya da profile yazılmaz.
+- Adaptör yetki denetimi yapmaz; kendisine söylenen kaydı getirir. Denetim araç katmanındadır.
+- Bulunamayan kayıt için TmsError(404, ...), ulaşılamayan sistem için TmsError(503, ...) fırlatılır.
+- İade ve destek kaydı uçları insan onayına düşen kayıt oluşturmalı; para hareketi yapan bir uca bağlanmayın.
+- Kart numarasının tamamını döndürmeyin; yalnızca son dört hane.
+"""
+
+import os
+from datetime import date
+
+import httpx
+
+from posagent.adapters.base import TmsError
+
+
+class FirmAdapter:
+    def __init__(self, base_url: str, *, client: httpx.Client | None = None, timeout: float = 10.0):
+        headers = {"Authorization": f"Bearer {os.environ.get('FIRMA_API_KEY', '')}"}
+        self._client = client or httpx.Client(base_url=base_url, timeout=timeout, headers=headers)
+
+    def _request(self, method: str, path: str, **kwargs):
+        try:
+            response = self._client.request(method, path, **kwargs)
+        except httpx.HTTPError as exc:
+            raise TmsError(503, f"Firma sistemine ulaşılamadı ({type(exc).__name__})") from exc
+        if response.status_code >= 400:
+            raise TmsError(response.status_code, response.text)
+        return response.json()
+
+    def get_merchant(self, merchant_id: str) -> dict:
+        raise NotImplementedError  # id, name, sector, city, commission_rate_bps, installment_commission_rate_bps, settlement_delay_days, monthly_terminal_fee_kurus
+
+    def list_terminals(self, merchant_id: str) -> list[dict]:
+        raise NotImplementedError  # her biri: id, model, connection_type, status (ONLINE|OFFLINE|LOCKED), battery_pct, fault_code
+
+    def get_terminal_status(self, terminal_id: str) -> dict:
+        raise NotImplementedError  # liste alanları + merchant_id, last_seen_at, signal_strength_pct, software_version, last_batch_close_at, fault_detail, open_batch_transaction_count; varsa fault_response_code
+
+    def list_transactions(self, merchant_id: str, on: date, terminal_id: str | None = None) -> list[dict]:
+        raise NotImplementedError  # bkz. base.py: işlem alanları, in_open_batch, refunds, refund_requests, pending_refund_kurus
+
+    def get_transaction(self, transaction_id: str) -> dict:
+        raise NotImplementedError
+
+    def list_settlements(self, merchant_id: str, date_from: date, date_to: date) -> list[dict]:
+        raise NotImplementedError  # firma sunmuyorsa profilde disabled_tools: [list_settlements]
+
+    def create_ticket(self, merchant_id: str, *, category: str, summary: str, priority: str, terminal_id: str | None) -> dict:
+        raise NotImplementedError  # id, status, priority (LOW|NORMAL|HIGH)
+
+    def create_refund_request(self, merchant_id: str, *, transaction_id: str, amount_kurus: int, reason: str) -> dict:
+        raise NotImplementedError  # id, status (PENDING_APPROVAL), amount_kurus
+
+    def get_refund_request(self, request_id: str) -> dict:
+        raise NotImplementedError  # id, merchant_id, transaction_id, amount_kurus, status, decided_at
+
+
+def create_adapter(base_url: str, *, client=None) -> FirmAdapter:
+    return FirmAdapter(base_url, client=client)

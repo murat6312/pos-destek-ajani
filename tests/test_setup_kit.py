@@ -19,7 +19,7 @@ def test_init_creates_a_loadable_firm_folder(tmp_path):
     assert firm_dir == tmp_path / "yeni_firma"
     assert {p.relative_to(firm_dir).as_posix() for p in firm_dir.rglob("*") if p.is_file()} == {
         "KURULUM.md", "profile.yaml", "response_codes.yaml", "knowledge/cihaz_modelleri.md", "knowledge/firma_kurallari.md",
-        "scenarios.yaml", "evals/_dataset.json", "evals/ornek.json",
+        "scenarios.yaml", "evals/_dataset.json", "evals/ornek.json", "screen_messages.yaml", "adapter.py.ornek",
     }  # fmt: skip
     assert "posagent firm check yeni_firma" in (firm_dir / "KURULUM.md").read_text(encoding="utf-8")
     assert "{{" not in "".join(p.read_text(encoding="utf-8") for p in firm_dir.rglob("*") if p.is_file())
@@ -28,6 +28,39 @@ def test_init_creates_a_loadable_firm_folder(tmp_path):
     assert profile.name == "Yeni Firma"
     assert profile.guides["cihaz_modelleri"].title == "Yeni Firma cihaz modelleri ve menü yolları"
     assert "05" in profile.response_codes  # çekirdek kodlar gelir; şablon kod dosyası boştur
+    # İsteğe bağlı parçalar açıklama satırı olarak durur; doldurulana kadar hiçbiri etkin değildir.
+    assert profile.screen_messages == () and profile.disabled_tools == () and profile.adapter_path is None
+    assert profile.phone_hours == profile.support_hours and profile.branding.quick_replies == ()
+
+
+def test_adapter_skeleton_becomes_a_working_adapter_file_when_renamed(tmp_path):
+    from posagent.adapters.loader import build_adapter
+
+    firm_dir = init_firm(tmp_path, "yeni_firma", "Yeni Firma")
+    fill(firm_dir)
+    (firm_dir / "adapter.py.ornek").rename(firm_dir / "adapter.py")
+
+    report = check_firm(firm_dir)
+    assert report.ready and report.adapter_error is None
+    assert "Firma adaptörü (adapter.py): var, kurulabiliyor" in render_report(report, "yeni_firma")
+    adapter = build_adapter(report.profile)
+    with pytest.raises(NotImplementedError):  # iskelet: işlevler firmaya göre doldurulacak
+        adapter.get_merchant("M0001")
+
+
+def test_template_optional_settings_load_once_uncommented(tmp_path):
+    firm_dir = init_firm(tmp_path, "yeni_firma", "Yeni Firma")
+    fill(firm_dir)
+    path = firm_dir / "profile.yaml"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("# support_phone_hours:"))
+    optional = [line[2:] for line in lines[start:] if line.startswith(("# support_phone_hours:", "# disabled_tools:", "# branding:", "#   "))]
+    path.write_text(chr(10).join(lines[:start] + optional), encoding="utf-8")
+
+    profile = load_profile(firm_dir)
+    assert profile.phone_hours == "Hafta içi 09:00-18:00"
+    assert profile.disabled_tools == ("list_settlements",)
+    assert profile.branding.primary_color == "#00695C" and len(profile.branding.quick_replies) == 2
 
 
 @pytest.mark.parametrize("key", ["Yeni", "1firma", "yeni-firma", "_private", "a/b", ""])
@@ -79,10 +112,10 @@ def test_check_shows_what_the_firm_adds_and_overrides(tmp_path):
     assert report.added_guides == ["cihaz_modelleri", "firma_kurallari", "z_raporu"]
     assert report.overridden_guides == ["baglanti"]
     assert report.added_codes == ["N7"] and report.overridden_codes == ["58"]
-    assert len(report.core_guides) == 12 and report.core_code_count == 39
+    assert len(report.core_guides) == 12 and report.core_code_count == 54
     text = render_report(report, "yeni_firma")
     assert "Kılavuzlar: 15 (çekirdek 12)" in text and "çekirdektekini değiştiren: baglanti" in text
-    assert "Yanıt kodları: 40 (çekirdek 39)" in text and "firmanın eklediği: N7" in text
+    assert "Yanıt kodları: 55 (çekirdek 54)" in text and "firmanın eklediği: N7" in text
     # Denetimin gösterdiği, ajanın gerçekten yükleyeceği içeriktir.
     profile = load_profile(firm_dir)
     assert profile.guides["baglanti"].title == "Bağlantı (çift SIM)"

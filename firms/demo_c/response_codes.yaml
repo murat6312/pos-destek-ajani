@@ -1,0 +1,17 @@
+# Misal Ödeme'ye özel yanıt kodları (uydurma).
+#
+# R ile başlayan kodlar bu firmanın risk denetimine aittir; çekirdek tabloda yoktur.
+
+"R1":
+  meaning: Risk denetimi işlemi durdurdu
+  detail: Misal Ödeme'nin risk denetimi bu satışı onaya göndermeden durdurdu (örneğin işyerinin olağan tutarlarının çok üstünde bir satış). Kartla ilgili değildir; karttan para çekilmemiştir.
+  merchant_action: Aynı satışı art arda denemeyin. Satış gerçekse destek kaydı açılmalı; risk ekibi inceleyip sınırı açar.
+  resolved_by: odeme_kurulusu
+  retry: false
+
+"R2":
+  meaning: İşyeri hesabı geçici olarak kısıtlı
+  detail: İşyerinin hesabında belge eksiği ya da inceleme nedeniyle geçici kısıtlama var. Hiçbir kartla satış yapılamaz.
+  merchant_action: Destek kaydı açılmalı. Kısıtlamanın nedenini ve kalkması için gerekenleri ilgili ekip bildirir.
+  resolved_by: odeme_kurulusu
+  retry: false

@@ -4,6 +4,8 @@ Ne olur: Terminal, bankadan yanıt alamadan zaman aşımına uğrarsa işlemi ke
 
 Kart sahibi tarafında: Bankası tutarı kısa süreliğine bloke etmiş olabilir. Bu bloke bir çekim değildir; kartın bankasının uygulamasına göre kendiliğinden kalkar. Süre bankaya göre değiştiği için kesin gün sözü verilmez; kart sahibi bankasından takip eder.
 
+**Ters işlem bankaya ulaşana kadar cihaz yeni satışa geçmez.** Bağlantı o anda koptuysa cihaz geri alma kaydını gönderemez; ekranda "tekrar deneyiniz" benzeri bir yazı çıkar ve bunun fişi basılır. Cihaz bağlantı geldikçe kaydı kendiliğinden yeniden gönderir; kayıt ulaşınca satış yeniden açılır. Bu sırada yapılacak şey bağlantıyı düzeltmektir (bkz. bağlantı kılavuzu); cihazı sıfırlamak ya da kayıt silmek gerekmez.
+
 İşyerinin yapacakları:
 
 1. İşlem listesinden işlemin durumuna bakın.

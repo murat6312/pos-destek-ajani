@@ -58,10 +58,9 @@ def _read(path: Path) -> list[dict]:
 def collect(audit_dir: Path, profile: FirmProfile, *, since: date | None = None) -> GapReport:
     """`audit_dir` altındaki (alt klasörler dahil) oturum kayıtlarını `profile` firması için özetler."""
     report = GapReport()
-    for path in sorted(audit_dir.rglob("*.jsonl")):
-        entries = _read(path)
-        if not entries:
-            continue
+    # Oturumlar zaman sırasıyla işlenir: örnek olarak gösterilen yazı ilk görülen haldir.
+    sessions = [entries for entries in map(_read, sorted(audit_dir.rglob("*.jsonl"))) if entries]
+    for entries in sorted(sessions, key=lambda entries: str(entries[0].get("ts", ""))):
         firm = entries[0].get("firm")
         if firm is not None and firm != profile.key:
             continue

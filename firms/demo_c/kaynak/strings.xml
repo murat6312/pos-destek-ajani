@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Misal POS</string>
+    <string name="tab_sale">Satış</string>
+    <string name="tab_transactions">İşlemler</string>
+    <string name="tab_settings">Ayarlar</string>
+    <string name="btn_end_of_day">Gün Sonu</string>
+    <string name="btn_void">İptal Et</string>
+    <string name="btn_reprint">Fiş Tekrarı</string>
+    <string name="btn_update">Güncelle</string>
+    <string name="err_mp101_title">SUNUCU İLE BAĞLANTI KURULAMADI</string>
+    <string name="err_mp101_body">Kod: MP-101. İnternet bağlantınızı kontrol edip yeniden deneyin. Ödeme alınmadı.</string>
+    <string name="err_mp103_title">SIM KART BULUNAMADI</string>
+    <string name="err_mp103_body">Kod: MP-103. Cihazı kapatıp SIM kartı yeniden takın ya da Wi-Fi ağına bağlanın.</string>
+    <string name="err_mp204_title">OTURUM SÜRESİ DOLDU</string>
+    <string name="err_mp204_body">Kod: MP-204. Güvenliğiniz için oturum kapatıldı. İşyeri şifrenizle yeniden giriş yapınız.</string>
+    <string name="err_mp205_title">UYGULAMA KİLİTLENDİ</string>
+    <string name="err_mp205_body">Kod: MP-205. Şifre üç kez hatalı girildi. Kilidin kaldırılması için destek ekibine başvurunuz.</string>
+    <string name="err_mp310_title">GÜNCELLEME GEREKLİ</string>
+    <string name="err_mp310_body">Kod: MP-310. Bu sürüm artık desteklenmiyor. Satışa devam etmek için uygulamanızı güncelleyin.</string>
+    <string name="err_mp320_title">SAAT AYARI HATALI</string>
+    <string name="err_mp320_body">Kod: MP-320. Cihazın tarih ve saati yanlış. Ayarlar &gt; Tarih ve Saat ekranından otomatik saati açın.</string>
+    <string name="err_mp402_title">KART OKUYUCU HAZIR DEĞİL</string>
+    <string name="err_mp402_body">Kod: MP-402. Uygulamayı kapatıp açın. Sorun sürerse cihazı yeniden başlatın.</string>
+    <string name="err_mp501_title">YAZICI KAĞIDI BİTTİ</string>
+    <string name="err_mp501_body">Kod: MP-501. Kağıt takıp kapağı kapatın. Satışınız tamamlandı; fişi Fiş Tekrarı ile basabilirsiniz.</string>
+    <string name="err_mp610_title">GÜNLÜK İŞLEM LİMİTİ AŞILDI</string>
+    <string name="err_mp610_body">Kod: MP-610. Günlük ciro sınırınıza ulaştınız. Sınır gece yarısı sıfırlanır.</string>
+    <string name="warn_mp702_title">GÜN SONU BEKLEYEN İŞLEM VAR</string>
+    <string name="warn_mp702_body">Kod: MP-702. Gün sonu alınmadan satışlarınız ödemeye girmez.</string>
+    <string name="info_receipt_sms">Fiş müşterinin telefonuna gönderildi</string>
+    <string-array name="reprint_options">
+        <item>Son işlem</item>
+        <item>Son gün sonu</item>
+    </string-array>
+</resources>

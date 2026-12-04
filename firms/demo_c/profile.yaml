@@ -1,0 +1,34 @@
+# Üçüncü örnek firma: sistemi başvuru API'sine BENZEMEYEN bir şirkete kurulumu gösterir.
+# "Misal Ödeme" hayali bir ödeme şirketidir; cihaz modeli, ekran yazıları, kodlar, kurallar ve süreler uydurmadır.
+#
+# Diğer örneklerden farkları:
+# - Firmanın API'si farklı biçimde konuşur; adapter.py onu ajanın beklediği arayüze çevirir.
+# - Firma hakediş kayıtlarını sunmuyor; ilgili araç kapalı, ajan bu konuda destek kaydı açar.
+# - Android POS uygulamasının ekran yazıları screen_messages.yaml kataloğunda.
+# - Telefon hattının saatleri yazılı destek saatlerinden farklı.
+# - Mobil istemci firmanın rengi, karşılama metni ve hazır sorularıyla açılır.
+
+name: Misal Ödeme
+support_phone: "0850 222 22 22"
+support_hours: "Hafta içi 08:30-19:00, cumartesi 09:00-14:00"
+support_phone_hours: "Hafta içi 09:00-18:00"
+
+# Firmanın terminal yönetim sisteminin adresi (burada: farklı biçimli sahte API).
+#     uv run mock-tms seed --today 2026-12-03
+#     uv run mock-tms serve --shape legacy --port 8101
+tms_base_url: "http://127.0.0.1:8101/api/v2"
+
+# Firmanın sistemi hakediş (ödeme) kayıtlarını sunmuyor.
+disabled_tools: [list_settlements]
+
+branding:
+  primary_color: "#00695C"
+  welcome: Merhaba, Misal POS destek asistanıyım. Cihazınız, işlemleriniz ya da ekranda gördüğünüz bir uyarı için yazabilirsiniz.
+  quick_replies:
+    - Cihazım işlem almıyor
+    - Ekranda bir uyarı var
+    - Gün sonu alamıyorum
+    - Bir satışı iptal etmek istiyorum
+
+# Yalnızca demo: mobil istemcide oturum açma ekranı yerine listelenen örnek işyerleri.
+demo_merchants: [M0001, M0003, M0005, M0009, M0012]

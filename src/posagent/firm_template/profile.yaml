@@ -8,3 +8,22 @@ support_hours: "DOLDURUN: örn. Hafta içi 09:00-18:00"
 
 # Firmanın terminal yönetim sisteminin adresi. Geliştirme sırasında sahte API kullanılır.
 tms_base_url: "http://127.0.0.1:8100"
+
+# ---------------------------------------------------------------------------------------------
+# İsteğe bağlı ayarlar. Gerekenlerin başındaki # işaretini kaldırın.
+
+# Telefon hattı yazılı destekten farklı saatlerde yanıt veriyorsa:
+# support_phone_hours: "Hafta içi 09:00-18:00"
+
+# Firmanın sistemi bazı verileri sunmuyorsa ilgili araçlar kapatılır; ajan o konuda "göremiyorum" der
+# ve destek kaydı açar. Kapatılabilenler: get_terminal_status, list_transactions, get_transaction,
+# list_settlements, create_refund_request.
+# disabled_tools: [list_settlements]
+
+# Mobil istemcinin firmaya göre değişen görünümü.
+# branding:
+#   primary_color: "#00695C"
+#   welcome: Merhaba, size nasıl yardımcı olabilirim?
+#   quick_replies:
+#     - Cihazım işlem almıyor
+#     - Gün sonu alamıyorum

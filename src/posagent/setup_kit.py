@@ -5,7 +5,9 @@
 
 `init` şablon klasörünü kopyalar; doldurulacak yerler DOLDURUN ile işaretlidir.
 `check` klasörün yüklenebildiğini, doldurulmamış yer kalmadığını ve firmanın
-çekirdek bilgiye ne eklediğini, neyi değiştirdiğini gösterir. Firmanın veri kalıpları
+çekirdek bilgiye ne eklediğini, neyi değiştirdiğini gösterir. İsteğe bağlı parçaları da özetler:
+ekran mesajı kataloğu, kapatılan araçlar, firma adaptörü, görünüm ayarları ve gözden geçirilmeyi
+bekleyen öğrenme taslağı. Firmanın veri kalıpları
 (`scenarios.yaml`) ve kendi ölçüm vakaları (`evals/`) varsa bunları da dener: kalıplar
 sentetik veriye uygulanabiliyor mu, vakaların işyerleri veride var mı.
 """
@@ -16,12 +18,15 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from .adapters.loader import build_adapter
 from .firm import CORE_KNOWLEDGE_DIR, FirmProfile, _read_guides, _read_response_codes, load_profile
+from .screen import SCREEN_MESSAGES_FILE
 
 TEMPLATE_DIR = Path(__file__).parent / "firm_template"
 PLACEHOLDER = "DOLDURUN"
 _KEY = re.compile(r"[a-z][a-z0-9_]*")
-_TEXT_SUFFIXES = {".yaml", ".md"}
+_TEXT_SUFFIXES = {".yaml", ".md", ".ornek"}
+DRAFT_DIR = "taslak"  # `firm learn` çıktısı; ajan okumaz
 
 
 def init_firm(firms_dir: Path, key: str, name: str) -> Path:
@@ -52,10 +57,12 @@ class FirmReport:
     unfilled: list[str] = field(default_factory=list)  # "dosya:satır" biçiminde
     scenario_count: int | None = None  # scenarios.yaml yoksa None
     case_count: int | None = None  # evals/ klasörü yoksa None
+    adapter_error: str | None = None  # adapter.py var ama kurulamıyorsa nedeni
+    draft_files: list[str] = field(default_factory=list)  # taslak/ altında bekleyen dosyalar
 
     @property
     def ready(self) -> bool:
-        return self.error is None and not self.unfilled
+        return self.error is None and not self.unfilled and self.adapter_error is None
 
 
 def check_firm(firm_dir: Path) -> FirmReport:
@@ -79,8 +86,14 @@ def check_firm(firm_dir: Path) -> FirmReport:
     report.added_codes = sorted(set(firm_codes) - set(core_codes))
     report.overridden_codes = sorted(set(firm_codes) & set(core_codes))
 
-    # Ajanın okuduğu dosyalar: profil, kodlar ve kılavuzlar. Kurulum listesi (KURULUM.md) denetlenmez.
-    read_by_agent = [firm_dir / "profile.yaml", codes_path, *sorted((firm_dir / "knowledge").glob("*.md"))]
+    # Ajanın okuduğu dosyalar: profil, kodlar, ekran mesajları ve kılavuzlar. Kurulum listesi (KURULUM.md)
+    # ve öğrenme taslağı (taslak/) denetlenmez.
+    read_by_agent = [
+        firm_dir / "profile.yaml",
+        codes_path,
+        firm_dir / SCREEN_MESSAGES_FILE,
+        *sorted((firm_dir / "knowledge").glob("*.md")),
+    ]
     for path in read_by_agent:
         if not path.exists():
             continue
@@ -88,6 +101,14 @@ def check_firm(firm_dir: Path) -> FirmReport:
             is_comment = path.suffix == ".yaml" and line.lstrip().startswith("#")
             if PLACEHOLDER in line and not is_comment:
                 report.unfilled.append(f"{path.relative_to(firm_dir).as_posix()}:{number}")
+    if report.profile.adapter_path is not None:
+        try:
+            build_adapter(report.profile)  # yalnızca kurar; firma sistemine istek atmaz
+        except ValueError as exc:
+            report.adapter_error = str(exc)
+    draft_dir = firm_dir / DRAFT_DIR
+    if draft_dir.is_dir():
+        report.draft_files = sorted(p.relative_to(draft_dir).as_posix() for p in draft_dir.rglob("*") if p.is_file())
     try:
         _check_test_assets(firm_dir, report)
     except ValueError as exc:
@@ -138,9 +159,22 @@ def render_report(report: FirmReport, key: str) -> str:
         return ", ".join(items) if items else "yok"
 
     profile = report.profile
+    branding = profile.branding
+    look = [
+        f"renk {branding.primary_color}" if branding.primary_color else "",
+        "karşılama metni" if branding.welcome else "",
+        f"{len(branding.quick_replies)} hazır soru" if branding.quick_replies else "",
+    ]
+    if report.adapter_error:
+        adapter = f"HATA: {report.adapter_error}"
+    elif profile.adapter_path is not None:
+        adapter = "var, kurulabiliyor (alanları denetlemek için: firm check --live)"
+    else:
+        adapter = "yok (firmanın sistemi başvuru API'siyle aynı biçimde sayılır)"
     lines = [
         f"Firma: {profile.name} ({key})",
-        f"Destek: {profile.support_phone} · {profile.support_hours}",
+        f"Destek: {profile.support_phone} · {profile.support_hours}"
+        + (f" · telefon hattı: {profile.phone_hours}" if profile.phone_hours != profile.support_hours else ""),
         f"Terminal yönetim sistemi: {profile.tms_base_url}",
         "",
         f"Kılavuzlar: {len(profile.guides)} (çekirdek {len(report.core_guides)})",
@@ -153,8 +187,19 @@ def render_report(report: FirmReport, key: str) -> str:
         "Veri kalıpları (scenarios.yaml): "
         + ("yok" if report.scenario_count is None else f"{report.scenario_count} kayıt, veriye uygulanabiliyor"),
         "Firmaya özel vakalar (evals/): " + ("yok" if report.case_count is None else f"{report.case_count} vaka"),
-        "",
+        f"Ekran mesajı kataloğu (screen_messages.yaml): {len(profile.screen_messages)} kayıt"
+        if profile.screen_messages
+        else "Ekran mesajı kataloğu (screen_messages.yaml): yok",
+        f"Kapatılan araçlar: {listing(list(profile.disabled_tools))}",
+        f"Firma adaptörü (adapter.py): {adapter}",
+        f"Görünüm ayarları: {', '.join(filter(None, look)) or 'istemcinin varsayılanı'}",
     ]
+    if report.draft_files:
+        lines.append(f"Gözden geçirilmeyi bekleyen öğrenme taslağı (taslak/): {len(report.draft_files)} dosya; ajan bunları okumaz")
+    lines.append("")
+    if report.adapter_error:
+        lines.append("Sonuç: hazır değil. adapter.py düzeltilmeli.")
+        return "\n".join(lines)
     if report.unfilled:
         lines.append(f"Doldurulmamış yer: {len(report.unfilled)}")
         lines += [f"  {place}" for place in report.unfilled]

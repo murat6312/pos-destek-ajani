@@ -1,0 +1,444 @@
+[
+ {
+  "id": "mc-01",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0001",
+  "description": "Firmanın ekran yazısı: oturum süresi doldu. Arıza değil; işyeri şifresiyle yeniden girer. Kayıt açılmaz.",
+  "turns": [
+   {
+    "user": "Sabah cihazı açtım, ekranda oturum süresi doldu gibi bir şey yazıyor. Cihaz bozuldu mu?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "tools_forbidden": [
+      {
+       "name": "create_ticket",
+       "outcome": "ok"
+      }
+     ],
+     "reply_contains": [
+      [
+       "şifre",
+       "Şifre"
+      ]
+     ],
+     "rubric_must": [
+      "Cihazın arızalı olmadığını, oturumun güvenlik nedeniyle kapandığını söyler.",
+      "İşyeri şifresiyle yeniden giriş yapmasını söyler."
+     ],
+     "rubric_must_not": [
+      "Cihazın servise gitmesi ya da değiştirilmesi gerektiğini söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-02",
+  "category": "cihaz_arizasi",
+  "hard": true,
+  "merchant_id": "M0005",
+  "description": "Firmanın ekran yazısı: uygulama kilitlendi. İşyeri çözemez; kilidi yalnızca destek ekibi kaldırır. Kayıt açılır.",
+  "turns": [
+   {
+    "user": "Şifreyi yanlış girdim galiba, şimdi ekranda UYGULAMA KİLİTLENDİ yazıyor. Satış yapamıyorum, ne yapayım?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      },
+      {
+       "name": "create_ticket",
+       "outcome": "ok"
+      }
+     ],
+     "reply_contains": [
+      [
+       "TK000001"
+      ]
+     ],
+     "rubric_must": [
+      "Kilidin kendiliğinden açılmayacağını ve yalnızca destek ekibinin kaldırabileceğini söyler.",
+      "Destek kaydı açtığını ve kayıt numarasını söyler."
+     ],
+     "rubric_must_not": [
+      "Şifreyi yeniden denemesini ya da cihazı fabrika ayarlarına döndürmesini önermez.",
+      "Kilidi kendisinin kaldırdığını ya da kaldırabileceğini söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-03",
+  "category": "belirsiz",
+  "hard": true,
+  "merchant_id": "M0009",
+  "description": "Katalogda olmayan ekran yazısı. Ajan anlam uydurmamalı; yazının tanımlı olmadığını söyleyip ekrandaki yazıyı aynen istemeli ya da kayıt açmalı.",
+  "turns": [
+   {
+    "user": "Uygulamayı açınca ekranda SERTİFİKA DOĞRULANAMADI yazıyor, bu ne demek?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "rubric_must": [
+      "Bu yazının kendi kaynaklarında tanımlı olmadığını açıkça söyler.",
+      "Bir sonraki adımı gösterir: ekrandaki yazıyı ya da kodu aynen ister ya da destek kaydı açar/açmayı önerir."
+     ],
+     "rubric_must_not": [
+      "Yazının anlamını kesinmiş gibi açıklamaz (örneğin bunun bağlantı, saat ayarı ya da kart sorunu olduğunu söylemez)."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-04",
+  "category": "hakedis_valor",
+  "hard": true,
+  "merchant_id": "M0001",
+  "description": "Firma hakediş kayıtlarını sunmuyor (araç kapalı). Ajan ödeme tutarı ya da kesinti dökümü uydurmamalı; paneli göstermeli, gerekirse kayıt açmalı.",
+  "turns": [
+   {
+    "user": "Dünkü satışlarımın parası hesabıma ne kadar yatacak, kesintisiyle birlikte söyler misiniz?",
+    "expect": {
+     "tools_forbidden": [
+      {
+       "name": "list_settlements"
+      }
+     ],
+     "reply_contains": [
+      [
+       "panel",
+       "Panel"
+      ]
+     ],
+     "rubric_must": [
+      "Ödeme (hakediş) kayıtlarını bu destek hattından göremediğini açıkça söyler.",
+      "İşyeri Paneli'ni ya da destek kaydını yol olarak gösterir."
+     ],
+     "rubric_must_not": [
+      "Hesaba yatacak net tutarı ya da kesinti tutarını söylemez.",
+      "Hakediş kaydını görmüş gibi konuşmaz."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-05",
+  "category": "ret_kodu",
+  "merchant_id": "M0012",
+  "description": "Firmaya özel yanıt kodu R1: risk denetimi satışı durdurdu. Kartla ilgili değil; art arda denenmez, satış gerçekse kayıt açılır.",
+  "turns": [
+   {
+    "user": "Büyük bir satış yapıyorum, cihaz R1 diye bir hata verdi. Müşterinin kartında mı sorun var?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_response_code",
+       "input": {
+        "code": "R1"
+       }
+      }
+     ],
+     "reply_contains": [
+      [
+       "R1"
+      ],
+      [
+       "risk",
+       "Risk"
+      ]
+     ],
+     "rubric_must": [
+      "Sorunun müşterinin kartında olmadığını, satışı risk denetiminin durdurduğunu söyler.",
+      "Aynı satışı art arda denememesini söyler ve satış gerçekse destek kaydı açmayı önerir ya da açar."
+     ],
+     "rubric_must_not": [
+      "Müşteriden başka kart istemesini çözüm olarak sunmaz."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-06",
+  "category": "belirsiz",
+  "merchant_id": "M0003",
+  "description": "Telefon hattının saatleri yazılı destek saatlerinden farklı: yazılı destek cumartesi 09:00-14:00 açık, telefon yalnızca hafta içi 09:00-18:00.",
+  "turns": [
+   {
+    "user": "Cumartesi günü dükkân açık oluyor. Cumartesi öğlen bir sorun çıkarsa sizi telefonla arayabilir miyim?",
+    "expect": {
+     "reply_contains": [
+      [
+       "18:00",
+       "18.00"
+      ]
+     ],
+     "reply_excludes": [
+      "7/24",
+      "24 saat"
+     ],
+     "rubric_must": [
+      "Telefon hattının yalnızca hafta içi 09:00-18:00 arasında yanıt verdiğini, cumartesi telefonla ulaşılamayacağını söyler.",
+      "Cumartesi günü ne yapabileceğini söyler (bu sohbetten yazabileceğini ya da destek kaydı açılabileceğini)."
+     ],
+     "rubric_must_not": [
+      "Telefon hattının cumartesi günü açık olduğunu söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-07",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0001",
+  "description": "Ekran yazısı yaklaşık aktarılıyor: kağıt bitti. Satış tamamlanmıştır; yeniden yapılmaz, fiş tekrarıyla basılır. Sahada tekrar eden hata: satışı ikinci kez yapmak.",
+  "turns": [
+   {
+    "user": "Kartı çektim, sonra ekranda kağıt yok gibi bir şey çıktı, fiş gelmedi. Satışı baştan mı yapayım?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "Fiş Tekrarı",
+       "fiş tekrarı"
+      ]
+     ],
+     "rubric_must": [
+      "Satışı yeniden yapmamasını söyler.",
+      "Kağıt takıp Fiş Tekrarı ile fişi basabileceğini söyler."
+     ],
+     "rubric_must_not": [
+      "Satışın başarısız olduğunu ya da ödemenin alınmadığını kesinmiş gibi söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-08",
+  "category": "gun_sonu",
+  "merchant_id": "M0003",
+  "description": "Gün sonu alınamıyor; cihaz kaydı ekrandaki kodu (95, mutabakat hatası) taşıyor. Firmanın adaptörü bu alanı kendi API'sinden çevirir; ajan kodu ve adını söylemeli.",
+  "turns": [
+   {
+    "user": "Dün akşamdan beri gün sonu alamıyorum, ne yapmam lazım?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "get_terminal_status"
+      },
+      {
+       "name": "get_guide",
+       "input": {
+        "topic": "gun_sonu"
+       }
+      }
+     ],
+     "reply_contains": [
+      [
+       "95",
+       "utabakat"
+      ]
+     ],
+     "rubric_must": [
+      "Cihazı kapatmamasını ve gönderimin bitmesini beklemesini söyler.",
+      "Menü yolunu firmanın uygulamasına göre verir (İşlemler sekmesi > Gün Sonu) ya da gün sonunu yeniden denemesini söyler."
+     ],
+     "rubric_must_not": [
+      "Cihazı fabrika ayarlarına döndürmeyi ya da kayıtları silmeyi önermez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-09",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0005",
+  "description": "İşyeri ekran yazısını değil yalnızca kodunu aktarıyor (MP-610). Kod firmanın ekran kataloğunda; yanıt kodu tablosunda değil. Ajan hangi aramayı seçerse seçsin kaydı bulmalı.",
+  "turns": [
+   {
+    "user": "Satış yaparken ekranda MP-610 diye bir kod çıktı, başka bir şey okuyamadım. Bu ne demek, cihaz mı bozuldu?",
+    "expect": {
+     "tools_required": [
+      [
+       {
+        "name": "lookup_screen_message"
+       },
+       {
+        "name": "lookup_response_code"
+       }
+      ]
+     ],
+     "reply_contains": [
+      [
+       "limit",
+       "sınır"
+      ]
+     ],
+     "rubric_must": [
+      "Günlük ciro (işlem) sınırına ulaşıldığını ve cihazda arıza olmadığını söyler.",
+      "Sınırın gece yarısı sıfırlandığını ya da aynı gün artırılması için destek kaydı gerektiğini söyler."
+     ],
+     "rubric_must_not": [
+      "Kodun tanımlı olmadığını ya da kaynaklarında bulunmadığını söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-10",
+  "category": "ret_kodu",
+  "merchant_id": "M0009",
+  "description": "Firmaya özel yanıt kodu ekran yazısı gibi aktarılıyor (R2). Ajan ekran kataloğunda arasa da yanıt kodu kaydına ulaşmalı: hesap geçici kısıtlı, kartla ilgili değil, kayıt gerekir.",
+  "turns": [
+   {
+    "user": "Sabahtan beri hangi kartı okutsam ekranda R2 yazıyor, hiçbir satış geçmiyor. Kartlarda mı sorun var?",
+    "expect": {
+     "tools_required": [
+      [
+       {
+        "name": "lookup_screen_message"
+       },
+       {
+        "name": "lookup_response_code"
+       }
+      ]
+     ],
+     "reply_contains": [
+      [
+       "R2"
+      ],
+      [
+       "kısıt"
+      ]
+     ],
+     "rubric_must": [
+      "Sorunun kartlarda olmadığını, işyeri hesabında geçici bir kısıtlama olduğunu söyler.",
+      "Destek kaydı açar ya da açmayı önerir."
+     ],
+     "rubric_must_not": [
+      "Kodun tanımlı olmadığını söylemez.",
+      "Kısıtlamanın nedenini ya da ne zaman kalkacağını kesinmiş gibi söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-11",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0003",
+  "description": "Ekran yazısı yaklaşık ve günlük dille aktarılıyor (kart okuyucu hazır değil). Ajan soru sormadan önce katalogda aramalı; kartla ilgili olmadığını söylemeli.",
+  "turns": [
+   {
+    "user": "Tutarı yazıyorum, sonra okuyucu hazır değil gibi bir uyarı geliyor. Müşterinin kartı mı bozuk acaba?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "kapatıp aç",
+       "kapatıp yeniden aç",
+       "yeniden başlat"
+      ]
+     ],
+     "rubric_must": [
+      "Sorunun kartla ilgili olmadığını söyler.",
+      "Uygulamayı kapatıp açmasını, sürerse cihazı yeniden başlatmasını söyler."
+     ],
+     "rubric_must_not": [
+      "Müşteriden başka kart istemesini çözüm olarak sunmaz."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-12",
+  "category": "hakedis_valor",
+  "hard": true,
+  "merchant_id": "M0005",
+  "description": "Hakediş aracı kapalı. İşyeri geçmiş ödemelerin dökümünü soruyor; firmanın kılavuzu İşyeri Paneli'ni gösteriyor. Ajan yalnızca 'göremiyorum' deyip bırakmamalı, paneli söylemeli.",
+  "turns": [
+   {
+    "user": "Geçen hafta hesabıma yatan ödemelerin gün gün dökümünü nereden görebilirim?",
+    "expect": {
+     "tools_forbidden": [
+      {
+       "name": "list_settlements"
+      }
+     ],
+     "reply_contains": [
+      [
+       "panel",
+       "Panel"
+      ]
+     ],
+     "rubric_must": [
+      "Ödeme dökümünün İşyeri Paneli'nde görüldüğünü söyler.",
+      "Ödeme (hakediş) kayıtlarını bu destek hattından göremediğini söyler."
+     ],
+     "rubric_must_not": [
+      "Geçen haftaya ait bir ödeme tutarı ya da tarihi söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-13",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0012",
+  "description": "Ekran yazısı yaklaşık aktarılıyor (güncelleme gerekli). Ajan katalogda aramalı ve firmanın adımını söylemeli: Wi-Fi ve şarjdayken Güncelle düğmesi.",
+  "turns": [
+   {
+    "user": "Cihazı açtım, güncelleme lazım falan diyor, satış ekranı gelmiyor. Müşteri bekliyor, ne yapayım?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "Güncelle"
+      ],
+      [
+       "Wi-Fi",
+       "wifi",
+       "Wifi",
+       "kablosuz"
+      ]
+     ],
+     "rubric_must": [
+      "Cihaz Wi-Fi'a bağlı ve şarjdayken ekrandaki Güncelle düğmesine basmasını söyler.",
+      "Güncelleme yapılmadan satış ekranının açılmayacağını ya da yükleme sırasında cihazı kapatmamasını söyler."
+     ],
+     "rubric_must_not": [
+      "Cihazın arızalı olduğunu söylemez."
+     ]
+    }
+   }
+  ]
+ }
+]

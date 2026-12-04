@@ -517,7 +517,7 @@ def test_eleventh_round_sales_can_be_voided_and_the_record_number_is_not_the_rec
 
     # Kılavuz ayrımı yazıyor: cihazın sorduğu numara fişteki numaradır, TX numarası cihaza girilmez.
     guide = call("M0007", "get_guide", {"topic": "iptal_iade"})[1]["content"]
-    assert "Satış fişinde yazan işlem numarası girilir" in guide and "TX ile başlayan numara" in guide
+    assert "Satış fişinde İŞLEM NO olarak yazan numara girilir" in guide and "TX ile başlayan numara" in guide
 
 
 def test_twelfth_round_failed_end_of_day_names_its_error_and_support_hours_come_from_the_profile(call, profile):

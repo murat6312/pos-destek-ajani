@@ -1,0 +1,61 @@
+# Misal POS (Android POS uygulaması) ekran yazıları. Yazılar ve anlamları uydurmadır.
+#
+# Her kayıt: ekranda çıkan yazı (text), varsa başka yazılışları (aliases), hangi ekranda çıktığı (where),
+# anlamı (meaning), işyerinin yapacağı (merchant_action) ve sorunu kimin çözdüğü (resolved_by:
+# isyeri | kart_sahibi | kart_bankasi | odeme_kurulusu).
+
+- text: "SUNUCU İLE BAĞLANTI KURULAMADI"
+  aliases: ["MP-101", "Bağlantı hatası"]
+  where: Satış ve gün sonu sırasında
+  meaning: Uygulama Misal Ödeme sunucusuna ulaşamadı. Kartla ya da bankayla ilgili değildir; ödeme alınmamıştır.
+  merchant_action: Cihazın internet bağlantısını kontrol edin (Wi-Fi ya da SIM). Uygulamayı kapatıp açın ve küçük bir tutarla yeniden deneyin.
+  resolved_by: isyeri
+
+- text: "OTURUM SÜRESİ DOLDU"
+  aliases: ["MP-204", "Yeniden giriş yapınız"]
+  where: Uygulama 12 saat kullanılmadığında
+  meaning: Güvenlik gereği uygulama oturumu kapattı. Cihazda arıza yoktur; bekleyen işlemler silinmez.
+  merchant_action: İşyeri şifrenizle yeniden giriş yapın. Şifre üç kez yanlış girilirse uygulama kilitlenir; o durumda destek kaydı gerekir.
+  resolved_by: isyeri
+
+- text: "UYGULAMA KİLİTLENDİ"
+  aliases: ["MP-205"]
+  where: Giriş ekranında
+  meaning: İşyeri şifresi üç kez yanlış girildiği için uygulama kendini kilitledi. Kilit kendiliğinden açılmaz.
+  merchant_action: Yeniden denemeyin. Kilidi yalnızca destek ekibi kimlik doğrulamasından sonra kaldırır; destek kaydı açılmalı.
+  resolved_by: odeme_kurulusu
+
+- text: "GÜNCELLEME GEREKLİ"
+  aliases: ["MP-310", "Uygulamanızı güncelleyin"]
+  where: Uygulama açılışında
+  meaning: Cihazdaki uygulama sürümü artık desteklenmiyor. Güncelleme yapılmadan satış ekranı açılmaz.
+  merchant_action: Cihaz Wi-Fi'a bağlı ve şarjdayken ekrandaki Güncelle düğmesine basın; yükleme bitince cihaz kendiliğinden yeniden başlar. Yükleme sırasında cihazı kapatmayın.
+  resolved_by: isyeri
+
+- text: "KART OKUYUCU HAZIR DEĞİL"
+  aliases: ["MP-402"]
+  where: Tutar girildikten sonra
+  meaning: Uygulama cihazın kart okuyucusunu başlatamadı. Kartla ilgili değildir.
+  merchant_action: Uygulamayı kapatıp açın. Sürerse cihazı yeniden başlatın. Yeniden başlatmadan sonra da çıkıyorsa destek kaydı açılmalı.
+  resolved_by: isyeri
+
+- text: "YAZICI KAĞIDI BİTTİ"
+  aliases: ["MP-501", "Kağıt yok"]
+  where: Fiş basılırken
+  meaning: Yazıcıda kağıt kalmadı ya da kapak açık. Satış tamamlanmıştır; yalnızca fiş basılamamıştır.
+  merchant_action: Yeni rulo takıp kapağı kapatın, sonra İşlemler sekmesinden Fiş Tekrarı ile son fişi basın. Satışı yeniden yapmayın.
+  resolved_by: isyeri
+
+- text: "GÜNLÜK İŞLEM LİMİTİ AŞILDI"
+  aliases: ["MP-610"]
+  where: Satış sırasında
+  meaning: İşyeri için tanımlı günlük ciro sınırına ulaşıldı. Sınır risk ekibi tarafından belirlenir; cihazda arıza yoktur.
+  merchant_action: Sınır gece yarısı sıfırlanır. Aynı gün içinde artırılması için destek kaydı açılmalı; sınırı destek asistanı değiştiremez.
+  resolved_by: odeme_kurulusu
+
+- text: "GÜN SONU BEKLEYEN İŞLEM VAR"
+  aliases: ["MP-702"]
+  where: Uygulama kapatılırken ya da güncelleme öncesinde
+  meaning: Cihazda henüz gün sonu alınmamış satışlar var. Uyarıdır; hata değildir.
+  merchant_action: İşlemler sekmesinden gün sonu alın. Gün sonu alınmadan o satışlar ödemeye girmez.
+  resolved_by: isyeri

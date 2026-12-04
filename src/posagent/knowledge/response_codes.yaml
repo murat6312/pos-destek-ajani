@@ -1,7 +1,7 @@
 # ISO 8583 yanıt kodları (alan 39).
 #
-# Kodlar ve temel anlamları herkese açık standarttan gelir; açıklamalar ve
-# işyerine verilen yönlendirmeler bu proje için yazılmıştır.
+# Kodlar ve temel anlamları herkese açık standarttan ve Türkiye'deki POS uygulamasında yerleşmiş
+# kullanımdan gelir; açıklamalar ve işyerine verilen yönlendirmeler bu proje için yazılmıştır.
 #
 # Bir firma kendi kodlarını ya da farklı yönlendirmelerini firma klasöründeki
 # response_codes.yaml dosyasıyla ekler; aynı koddaki kayıt bu dosyadakini ezer.
@@ -22,6 +22,13 @@
 
 "01":
   meaning: Kartı veren bankaya danışın
+  detail: Kartın bankası işlemi otomatik onaylamadı, kart sahibinin bankasıyla görüşmesini istiyor.
+  merchant_action: Kart sahibi bankasını aramalı. Başka bir kart ya da ödeme yöntemi isteyebilirsiniz. Bu kod tek kartta değil bütün kartlarda çıkıyorsa sorun kartta değil işyeri ya da cihaz tanımındadır; gün sonunu alıp yeniden deneyin, sürerse destek kaydı açılmalı.
+  resolved_by: kart_sahibi
+  retry: false
+
+"02":
+  meaning: Kartı veren bankaya danışın (özel durum)
   detail: Kartın bankası işlemi otomatik onaylamadı, kart sahibinin bankasıyla görüşmesini istiyor.
   merchant_action: Kart sahibi bankasını aramalı. Başka bir kart ya da ödeme yöntemi isteyebilirsiniz.
   resolved_by: kart_sahibi
@@ -60,6 +67,27 @@
   detail: Kartın bankası kartın kullanılmamasını istiyor.
   merchant_action: İşlemi tekrar denemeyin, başka bir ödeme yöntemi isteyin. Müşteriyi suçlamayın; kart sahibi bankasıyla görüşmeli.
   resolved_by: kart_sahibi
+  retry: false
+
+"08":
+  meaning: Kimlik denetimiyle onaylandı
+  detail: Kartın bankası işlemi, kart sahibinin kimliğinin denetlenmesi koşuluyla onayladı.
+  merchant_action: Kart sahibinin kimliğini kartın üzerindeki adla karşılaştırın. Onay fişi çıkmadıysa işlem listesinden durumu kontrol edin.
+  resolved_by: isyeri
+  retry: false
+
+"09":
+  meaning: İstek işleniyor
+  detail: İşlem bankada henüz sonuçlanmadı.
+  merchant_action: Kısa bir süre bekleyin. Yeniden denemeden önce işlem listesinden ilk işlemin onaylanmadığını kontrol edin; sonra bir kez yeniden deneyin.
+  resolved_by: kart_bankasi
+  retry: true
+
+"11":
+  meaning: Onaylandı (özel müşteri)
+  detail: İşlem başarıyla tamamlandı.
+  merchant_action: Yapılacak bir şey yok.
+  resolved_by: isyeri
   retry: false
 
 "12":
@@ -108,6 +136,20 @@
   meaning: Kayıt bulunamadı
   detail: İptal ya da iade edilmek istenen asıl işlem bulunamadı.
   merchant_action: İşlem tarihini, tutarını ve kartı kontrol edin. Asıl işlem listede görünüyorsa destek kaydı açılmalı.
+  resolved_by: odeme_kurulusu
+  retry: false
+
+"28":
+  meaning: Asıl işlem onaylanmamış
+  detail: İptal ya da iade edilmek istenen satış zaten onaylanmamış; geri alınacak bir ödeme yok.
+  merchant_action: İşlem listesinden satışın durumuna bakın. Satış onaylı görünüyorsa destek kaydı açılmalı.
+  resolved_by: odeme_kurulusu
+  retry: false
+
+"29":
+  meaning: Asıl işlem bulunamadı
+  detail: İptal ya da iade edilmek istenen satış banka kayıtlarında bulunamadı.
+  merchant_action: İşlem numarasını, tarihi ve kartı kontrol edin; iptalde fişteki İŞLEM NO girilir. Asıl işlem listede görünüyorsa destek kaydı açılmalı.
   resolved_by: odeme_kurulusu
   retry: false
 
@@ -167,6 +209,20 @@
   resolved_by: kart_sahibi
   retry: false
 
+"52":
+  meaning: Karta bağlı hesap bulunamadı
+  detail: Kartın bağlı olduğu vadesiz hesap bankada bulunamadı ya da bu işleme uygun değil.
+  merchant_action: Başka bir kart ya da ödeme yöntemi isteyin. Kart sahibi bankasıyla görüşmeli.
+  resolved_by: kart_sahibi
+  retry: false
+
+"53":
+  meaning: Karta bağlı hesap bulunamadı
+  detail: Kartın bağlı olduğu hesap bankada bulunamadı ya da bu işleme uygun değil.
+  merchant_action: Başka bir kart ya da ödeme yöntemi isteyin. Kart sahibi bankasıyla görüşmeli.
+  resolved_by: kart_sahibi
+  retry: false
+
 "54":
   meaning: Kartın süresi dolmuş
   detail: Kartın son kullanma tarihi geçmiş.
@@ -218,17 +274,17 @@
 
 "63":
   meaning: Güvenlik ihlali
-  detail: İşlemin güvenlik denetimlerinden biri başarısız oldu. Kart kaynaklı olabileceği gibi terminalin güvenlik anahtarlarıyla da ilgili olabilir.
-  merchant_action: Başka bir kartla deneyin. Farklı kartlarda da oluyorsa terminalle ilgilidir; destek kaydı açılmalı.
+  detail: İşlemin güvenlik doğrulaması başarısız oldu. Çoğunlukla cihazın güvenlik anahtarının bankadakiyle eşleşmemesinden kaynaklanır; kartla ilgili değildir. Cihaz anahtarını kendiliğinden yeniler.
+  merchant_action: İşlemi aynı kartla yeniden deneyin. Farklı kartlarda da sürüyorsa cihazla ilgilidir; destek kaydı açılmalı.
   resolved_by: odeme_kurulusu
-  retry: false
+  retry: true
 
 "65":
-  meaning: İşlem adedi limiti aşıldı
-  detail: Kartla yapılabilecek günlük işlem sayısı doldu.
-  merchant_action: Başka bir kart ya da ödeme yöntemi isteyin.
+  meaning: İşlem adedi limiti aşıldı (temassızda kartı takın)
+  detail: Kartın şifresiz ya da temassız kullanım sınırı doldu; banka işlemin çiple ve şifreyle yapılmasını istiyor. Temassız okutmada ekranda kartın takılmasını isteyen bir yazı çıkar.
+  merchant_action: Aynı kartı cihaza takarak (çiple) ve şifreyle yeniden deneyin. Çiple de reddedilirse kartın günlük işlem sınırı dolmuştur; başka bir kart ya da ödeme yöntemi isteyin.
   resolved_by: kart_sahibi
-  retry: false
+  retry: true
 
 "68":
   meaning: Yanıt geç geldi
@@ -242,6 +298,41 @@
   detail: Şifre çok fazla kez yanlış girildiği için kart şifreli işleme kapandı.
   merchant_action: Başka bir kart ya da ödeme yöntemi isteyin. Kart sahibi blokeyi bankası üzerinden kaldırmalı.
   resolved_by: kart_sahibi
+  retry: false
+
+"76":
+  meaning: Anahtar uyuşmazlığı
+  detail: Cihazın güvenlik anahtarı bankadakiyle eşleşmedi. Kartla ilgili değildir; cihaz anahtarını kendiliğinden yeniler.
+  merchant_action: İşlemi yeniden deneyin. Farklı kartlarda da sürüyorsa destek kaydı açılmalı.
+  resolved_by: odeme_kurulusu
+  retry: true
+
+"77":
+  meaning: İşlem verisi uyuşmuyor
+  detail: Kartın bankası işlemi tamamlamak için gereken bilgiyi göndermedi ya da gönderilen bilgi asıl işlemle uyuşmadı.
+  merchant_action: Kartı cihaza takarak yeniden deneyin. Sürerse başka bir kart isteyin; farklı kartlarda da oluyorsa destek kaydı açılmalı.
+  resolved_by: kart_bankasi
+  retry: true
+
+"78":
+  meaning: Kart şifresi güvenli değil
+  detail: Kartın şifresi bankasınca güvenli bulunmuyor (örneğin hiç belirlenmemiş ya da yenilenmesi gerekiyor).
+  merchant_action: Başka bir kart ya da ödeme yöntemi isteyin. Kart sahibi şifresini bankası üzerinden yenilemeli.
+  resolved_by: kart_sahibi
+  retry: false
+
+"79":
+  meaning: Çip doğrulaması başarısız
+  detail: Kartın çipinin ürettiği doğrulama bilgisi bankada doğrulanamadı. Kart hasarlı ya da geçersiz olabilir.
+  merchant_action: Kartı çıkarıp yeniden takarak bir kez daha deneyin. Sürerse başka bir kart isteyin; farklı kartlarda da oluyorsa destek kaydı açılmalı.
+  resolved_by: kart_sahibi
+  retry: true
+
+"85":
+  meaning: Onaylandı (tutar çekilmeyen işlem)
+  detail: Kart denetimi ya da şifre işlemi gibi tutar çekilmeyen bir işlem başarıyla tamamlandı.
+  merchant_action: Yapılacak bir şey yok. Bir satış bekliyorduysanız işlem listesinden satışın durumunu kontrol edin.
+  resolved_by: isyeri
   retry: false
 
 "91":
@@ -259,9 +350,9 @@
   retry: true
 
 "93":
-  meaning: İşlem mevzuat nedeniyle tamamlanamıyor
-  detail: İşlem yasal bir kısıtlama nedeniyle reddedildi.
-  merchant_action: İşlemi tekrar denemeyin. Kart sahibi bankasıyla görüşmeli.
+  meaning: İşlem tamamlanamıyor (kart bu işleme kapalı)
+  detail: Kartın bankası işlemi bir kısıtlama nedeniyle reddetti. Kart bu işlem türüne kapalı olabilir (örneğin kart sahibi kartını internetten ya da uzaktan alışverişe kapatmış olabilir) ya da işlem yasal bir kısıtlamaya takılmıştır.
+  merchant_action: İşlemi tekrar denemeyin; başka bir kart ya da ödeme yöntemi isteyebilirsiniz. Kısıtlamayı kart sahibi bankası üzerinden kaldırır.
   resolved_by: kart_sahibi
   retry: false
 
@@ -274,8 +365,8 @@
 
 "95":
   meaning: Mutabakat hatası
-  detail: Gün sonunda terminalin toplamları ile banka kayıtları tutmadı. Terminal bu durumda işlemleri tek tek yeniden gönderir (toplu gönderim).
-  merchant_action: Cihazı kapatmadan gönderimin bitmesini bekleyin, ardından gün sonunu yeniden deneyin. Yine olmazsa destek kaydı açılmalı.
+  detail: Gün sonunda terminalin toplamları ile banka kayıtları tutmadı. Terminal bu durumda uyarı verir, işlemleri tek tek yeniden gönderir (toplu gönderim) ve gün sonunu kendisi yeniden dener; çoğu zaman işyerinin ayrıca bir şey yapması gerekmez.
+  merchant_action: Cihazı kapatmadan ve şarjda tutarak gönderimin bitmesini bekleyin; cihaz gün sonunu kendisi tamamlar. Tamamlamazsa gün sonunu elle yeniden deneyin. Yine olmazsa destek kaydı açılmalı.
   resolved_by: odeme_kurulusu
   retry: true
 
@@ -284,4 +375,18 @@
   detail: Banka ya da ödeme sistemi tarafında geçici bir arıza var. Cihazınızda arıza yoktur.
   merchant_action: Birkaç dakika sonra yeniden deneyin. Uzun süre devam ederse destek kaydı açılmalı.
   resolved_by: kart_bankasi
+  retry: true
+
+"98":
+  meaning: İşlem zaten iptal edilmiş
+  detail: İptal edilmek istenen işlem daha önce iptal edilmiş; ikinci kez iptal edilemez.
+  merchant_action: Yeniden denemeyin. İşlem listesinden işlemin iptal edilmiş göründüğünü kontrol edin; ilk iptalin fişi yoksa cihaz menüsünden fiş tekrarı alınabilir.
+  resolved_by: isyeri
+  retry: false
+
+"99":
+  meaning: Banka tanımı hatalı
+  detail: İşlemin gönderildiği banka cihazın tanımlarıyla eşleşmedi. Kartla ilgili değildir; çoğunlukla cihazın parametreleri eksik ya da eskidir.
+  merchant_action: Parametre yüklemesini cihaz menüsünden yeniden başlatıp tekrar deneyin. Sürerse destek kaydı açılmalı.
+  resolved_by: odeme_kurulusu
   retry: true

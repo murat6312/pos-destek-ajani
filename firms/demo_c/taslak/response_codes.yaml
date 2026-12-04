@@ -1,0 +1,24 @@
+# TASLAK: `posagent firm learn` çıktısı. Ajan bu dosyayı okumaz.
+# Gözden geçirin, DOLDURUN yazan yerleri doldurun, uygun bulduğunuz kayıtları bir üst klasördeki
+# aynı adlı dosyaya taşıyın. Her kaydın üstünde malzemedeki kaynağı ve kanıtı yazar.
+
+# kaynak: destek_kayitlari.csv
+# kanıt: R1 hatası, büyük tutarlı satış geçmiyor | Risk incelemesinden sonra satış açıldı.
+# not: bu kod bilgi tabanında zaten var; firmaya özgü bir fark yoksa taşımayın
+R1:
+  meaning: Büyük tutarlı satış geçmiyor.
+  detail: Satış, risk incelemesinden sonra açıldı.
+  merchant_action: Destekle görüşün; risk incelemesi yapılır.
+  resolved_by: odeme_kurulusu
+  retry: false
+
+# kaynak: hata_kodlari.md
+# kanıt: - R2: İşyeri hesabı geçici olarak kısıtlı. Hiçbir kartla satış yapılamaz; destek kaydı gerekir.
+# not: bu kod bilgi tabanında zaten var; firmaya özgü bir fark yoksa taşımayın
+R2:
+  meaning: İşyeri hesabı geçici olarak kısıtlı.
+  detail: Hiçbir kartla satış yapılamaz.
+  merchant_action: Destek kaydı açtırın.
+  resolved_by: odeme_kurulusu
+  retry: false
+

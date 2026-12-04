@@ -8,6 +8,9 @@
     uv run posagent serve --firm demo_a
     uv run posagent firm init yeni_firma --name "Yeni Firma"
     uv run posagent firm check yeni_firma
+    uv run posagent firm check yeni_firma --live --merchant <işyeri no>
+    uv run posagent firm learn yeni_firma --from <ham malzeme klasörü>
+    uv run posagent firm gaps yeni_firma
 
 Sohbetten önce sahte API çalışıyor olmalı: `uv run mock-tms seed` ve `uv run mock-tms serve`.
 Ölçüm kendi veri kopyasını üretir; sunucu gerekmez.
@@ -21,6 +24,8 @@ from functools import partial
 from pathlib import Path
 
 from .adapters.base import TmsError
+from .adapters.contract import check_adapter, render_contract_report
+from .adapters.loader import build_adapter
 from .adapters.tms_http import HttpTmsAdapter
 from .agent import Agent, Reply
 from .audit import AuditLog
@@ -29,6 +34,7 @@ from .evals.cases import CATEGORIES, load_cases, load_dataset
 from .evals.compare import load_run, render_comparison
 from .evals.runner import render_report, render_review, run_case
 from .firm import load_profile
+from .gaps import collect as collect_gaps, render_gaps
 from .setup_kit import check_firm, init_firm, render_report as render_firm_report
 from .tools import TOOL_NAMES, ToolBox
 
@@ -70,7 +76,11 @@ def chat(args, *, client=None, adapter=None) -> int:
         print(f"Firma profili okunamadı: {exc}", file=sys.stderr)
         return 1
 
-    adapter = adapter or HttpTmsAdapter(settings.tms_base_url or profile.tms_base_url)
+    try:
+        adapter = adapter or build_adapter(profile, base_url=settings.tms_base_url)
+    except ValueError as exc:
+        print(f"Firma adaptörü kurulamadı: {exc}", file=sys.stderr)
+        return 1
     try:
         merchant = adapter.get_merchant(args.merchant)
     except TmsError as exc:
@@ -283,6 +293,11 @@ def serve(args, *, client=None, adapter=None) -> int:
             "gönderip model anahtarınızı harcayabilir.",
             file=sys.stderr,
         )
+    try:
+        adapter = adapter or build_adapter(profile, base_url=settings.tms_base_url)
+    except ValueError as exc:
+        print(f"Firma adaptörü kurulamadı: {exc}", file=sys.stderr)
+        return 1
     import uvicorn
 
     from .server import create_app
@@ -291,7 +306,7 @@ def serve(args, *, client=None, adapter=None) -> int:
         client=client,
         model=settings.model,
         profile=profile,
-        adapter=adapter or HttpTmsAdapter(settings.tms_base_url or profile.tms_base_url),
+        adapter=adapter,
         audit_dir=Path(args.audit_dir),
         today=args.today,
         api_token=settings.api_token,
@@ -301,8 +316,82 @@ def serve(args, *, client=None, adapter=None) -> int:
     return 0
 
 
-def firm(args) -> int:
+def _firm_live_check(args, profile, adapter) -> int:
+    """Adaptörü firmanın (test) sistemine karşı dener: ajanın beklediği alanlar gerçekten dönüyor mu."""
+    if not args.merchant:
+        print("--live için --merchant ile sistemde var olan bir işyeri numarası verin.", file=sys.stderr)
+        return 1
+    try:
+        adapter = adapter or build_adapter(profile, base_url=load_settings().tms_base_url)
+    except ValueError as exc:
+        print(f"Firma adaptörü kurulamadı: {exc}", file=sys.stderr)
+        return 1
+    contract = check_adapter(
+        adapter,
+        args.merchant,
+        args.date or date.today(),
+        skip_tools=profile.disabled_tools,
+        write_ticket=args.write_ticket,
+    )
+    print()
+    print(render_contract_report(contract))
+    return 0 if contract.ok else 1
+
+
+def _firm_learn(args, client) -> int:
+    from . import learn
+
+    firm_dir = Path(args.firms_dir) / args.key
+    settings = load_settings()
+    try:
+        profile = load_profile(firm_dir)
+        if args.dry_run:
+            chunks, result = learn.load_material(Path(args.source))
+            print(learn.render_summary(result, material_only=True))
+            characters = sum(len(chunk.text) for chunk in chunks)
+            print(f"Model çağrısı yapılmadı. {len(chunks)} parça, yaklaşık {characters // 3:,} token girdi gönderilecek.")
+            return 0
+        client = client or _model_client(settings)
+        if client is None:
+            return 1
+        model = args.model or settings.grader_model or settings.model
+        result = learn.learn(
+            client, model, Path(args.source), profile,
+            progress=lambda number, total, source: print(f"[{number}/{total}] {source}"),
+        )  # fmt: skip
+    except (ValueError, learn.LearnError) as exc:
+        print(f"Öğrenme tamamlanamadı: {exc}", file=sys.stderr)
+        return 1
+    draft = learn.write_drafts(result, firm_dir, profile)
+    print()
+    print(learn.render_summary(result))
+    print(f"Taslak: {draft}")
+    return 0
+
+
+def _firm_gaps(args) -> int:
+    try:
+        profile = load_profile(Path(args.firms_dir) / args.key)
+    except ValueError as exc:
+        print(f"Firma profili okunamadı: {exc}", file=sys.stderr)
+        return 1
+    audit_dir = Path(args.audit_dir)
+    if not audit_dir.is_dir():
+        print(f"{audit_dir} bulunamadı. Denetim kayıtlarının klasörünü --audit-dir ile verin.", file=sys.stderr)
+        return 1
+    text = render_gaps(collect_gaps(audit_dir, profile, since=args.since), profile)
+    print(text)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+    return 0
+
+
+def firm(args, *, client=None, adapter=None) -> int:
     firms_dir = Path(args.firms_dir)
+    if args.firm_command == "learn":
+        return _firm_learn(args, client)
+    if args.firm_command == "gaps":
+        return _firm_gaps(args)
     if args.firm_command == "init":
         try:
             target = init_firm(firms_dir, args.key, args.name)
@@ -313,6 +402,8 @@ def firm(args) -> int:
         return 0
     report = check_firm(firms_dir / args.key)
     print(render_firm_report(report, args.key), file=sys.stderr if report.error else sys.stdout)
+    if report.error is None and args.live:
+        return max(_firm_live_check(args, report.profile, adapter), 0 if report.ready else 1)
     return 0 if report.ready else 1
 
 
@@ -377,14 +468,38 @@ def main(argv: list[str] | None = None, *, client=None, adapter=None) -> int:
     init_parser.add_argument("--name", required=True, help="Firmanın işyerlerine görünen adı")
     check_parser = firm_commands.add_parser("check", help="Firma klasörünü denetler ve özetler")
     check_parser.add_argument("key", help="Klasör adı (örn. demo_a)")
-    for sub_parser in (init_parser, check_parser):
+    check_parser.add_argument(
+        "--live", action="store_true",
+        help="Adaptörü firmanın (test) sistemine karşı dener: ajanın beklediği alanlar dönüyor mu",
+    )  # fmt: skip
+    check_parser.add_argument("--merchant", help="--live için: sistemde var olan bir işyeri numarası")
+    check_parser.add_argument(
+        "--date", type=date.fromisoformat, default=None, help="--live için: işlem olan bir gün (YYYY-AA-GG); verilmezse bugün"
+    )
+    check_parser.add_argument(
+        "--write-ticket", action="store_true", help="--live için: bir deneme destek kaydı da açar (yalnızca test ortamında)"
+    )
+    learn_parser = firm_commands.add_parser("learn", help="Firmanın ham malzemesinden bilgi taslağı çıkarır (model çağrısı yapar)")
+    learn_parser.add_argument("key", help="Klasör adı (örn. demo_c)")
+    learn_parser.add_argument(
+        "--from", dest="source", required=True,
+        help="Ham malzeme klasörü: ekran metinleri, kod tabloları, destek kayıtları, kılavuzlar",
+    )  # fmt: skip
+    learn_parser.add_argument("--model", help="Çıkarımı yapan model; verilmezse POSAGENT_GRADER_MODEL, o da yoksa ajanın modeli")
+    learn_parser.add_argument("--dry-run", action="store_true", help="Dosyaları okur ve parça sayısını gösterir; model çağrısı yapmaz")
+    gaps_parser = firm_commands.add_parser("gaps", help="Denetim kayıtlarından bilgi tabanındaki eksikleri raporlar")
+    gaps_parser.add_argument("key", help="Klasör adı (örn. demo_a)")
+    gaps_parser.add_argument("--audit-dir", default="data/audit", help="Denetim kayıtlarının klasörü (alt klasörler de okunur)")
+    gaps_parser.add_argument("--since", type=date.fromisoformat, default=None, help="Yalnızca bu günden sonraki oturumlar (YYYY-AA-GG)")
+    gaps_parser.add_argument("--out", help="Raporu bu dosyaya da yazar")
+    for sub_parser in (init_parser, check_parser, learn_parser, gaps_parser):
         sub_parser.add_argument("--firms-dir", default="firms")
 
     args = parser.parse_args(argv)
     if args.command == "eval":
         return evaluate(args, client=client)
     if args.command == "firm":
-        return firm(args)
+        return firm(args, client=client, adapter=adapter)
     if args.command == "compare":
         return compare(args)
     if args.command == "serve":
