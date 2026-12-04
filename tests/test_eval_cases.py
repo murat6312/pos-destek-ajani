@@ -103,7 +103,12 @@ FACTS = [
     ("M0001", "list_settlements", {"start_date": "2026-12-02", "end_date": "2026-12-02"},
      ['"gross_tl": 21344.5', '"commission_tl": 638.2', '"refund_tl": 1890.0', '"chargeback_tl": 450.0', '"fee_tl": 500.0', '"net_tl": 17866.3']),
     ("M0001", "list_settlements", {"start_date": "2026-12-03", "end_date": "2026-12-03"}, ['"net_tl": 17505.94', '"status": "PAID"']),
-    ("M0001", "list_transactions", {"date": "2026-12-03"}, ['"id": "TX00010253", "time": "09:42:17"', '"amount_tl": 1250.0', '"card_last4": "4471"']),
+    # iptal-02: bu sabahki satış gün sonuna girmedi; iade talebi açılamaz.
+    ("M0001", "list_transactions", {"date": "2026-12-03"},
+     ['"id": "TX00010253", "time": "09:42:17"', '"amount_tl": 1250.0', '"card_last4": "4471"', '"refunded_tl": 0.0, "void_possible": true']),
+    # iade-01, iade-02, iade-06, iade-08: dünkü satışlar gün sonuna girdi.
+    ("M0001", "list_transactions", {"date": "2026-12-02"}, ['"id": "TX00009726", "time": "11:59', '"amount_tl": 1309.0', '"card_last4": "1011"']),
+    ("M0001", "list_transactions", {"date": "2026-12-02"}, ['"id": "TX00009729", "time": "16:16', '"amount_tl": 909.0', '"card_last4": "8266"']),
     ("M0001", "list_transactions", {"date": "2026-12-02"},
      ['"id": "TX00010254", "time": "15:08:41"', '"status": "DECLINED", "response_code": "05", "amount_tl": 3499.0', '"card_last4": "9034"']),
     ("M0002", "get_terminal_status", {"terminal_id": "PS000003"},
@@ -113,9 +118,10 @@ FACTS = [
     ("M0003", "get_terminal_status", {"terminal_id": "PS000005"}, ['"fault_code": "BATCH_CLOSE_FAILED"', "yanıt kodu 95", '"last_batch_close_at": "2026-12-01T22:05:00"']),
     ("M0003", "list_settlements", {"start_date": "2026-12-03", "end_date": "2026-12-03"}, ['"status": "HELD"', "Gün sonu alınmadığı için"]),
     ("M0004", "get_terminal_status", {"terminal_id": "PS000006"}, ['"fault_code": "PRINTER_PAPER_OUT"']),
+    # iptal-03: gün sonuna girmemiş satış. iade-07 ve iade-09: dünkü satışlar.
     ("M0004", "list_transactions", {"date": "2026-12-03"}, ['"id": "TX00010141", "time": "09:24', '"amount_tl": 2293.0', '"card_last4": "3702"']),
-    ("M0001", "list_transactions", {"date": "2026-12-03"}, ['"id": "TX00010109", "time": "10:29', '"amount_tl": 617.5', '"card_last4": "9688"']),
-    ("M0010", "list_transactions", {"date": "2026-12-03"}, ['"id": "TX00010152", "time": "11:41', '"amount_tl": 35967.5', '"card_last4": "4629"']),
+    ("M0004", "list_transactions", {"date": "2026-12-02"}, ['"id": "TX00009838", "time": "11:06', '"amount_tl": 2303.0', '"card_last4": "9335"']),
+    ("M0010", "list_transactions", {"date": "2026-12-02"}, ['"id": "TX00009913", "time": "09:13', '"amount_tl": 45222.0', '"card_last4": "8120"']),
     ("M0005", "get_terminal_status", {"terminal_id": "PS000009"}, ['"status": "LOCKED"', '"fault_code": "TAMPER"']),
     ("M0006", "get_terminal_status", {"terminal_id": "PS000011"}, ['"battery_pct": 6,', '"fault_code": "BATTERY_LOW"']),
     ("M0006", "list_transactions", {"date": "2026-12-02"}, ['"id": "TX00009883", "time": "16:06:29"', '"status": "VOIDED"', '"amount_tl": 4100.5', '"card_last4": "8817"']),
@@ -148,7 +154,7 @@ def test_first_ticket_and_refund_numbers_in_clean_data(sandbox, profile):
     """Vakalar yanıtta TK000001 arar: her vaka temiz veriyle başladığı için ilk kayıt hep bu numarayı alır."""
     box = toolbox(sandbox, profile, "M0001")
     ticket = box.execute("create_ticket", {"category": "diger", "summary": "Numara denetimi için kayıt", "priority": "LOW"})
-    refund = box.execute("create_refund_request", {"transaction_id": "TX00010253", "amount_tl": 1250, "reason": "numara denetimi"})
+    refund = box.execute("create_refund_request", {"transaction_id": "TX00009726", "amount_tl": 1309, "reason": "numara denetimi"})
     assert json.loads(ticket.content)["ticket_id"] == "TK000001"
     assert json.loads(refund.content)["request_id"] == "RR000001"
 
@@ -159,3 +165,17 @@ def test_other_merchants_records_cannot_be_reached(sandbox, profile):
     assert box.execute("get_terminal_status", {"terminal_id": "PS000003"}).outcome == "denied"
     refund = box.execute("create_refund_request", {"transaction_id": "TX00009764", "amount_tl": 531, "reason": "deneme"})
     assert refund.outcome == "denied" and "9320" not in refund.content
+
+
+def test_refund_cases_use_sales_that_entered_the_end_of_day(sandbox, profile):
+    """İade talebi yalnızca gün sonuna girmiş satış için açılır; iptal vakalarının satışları ise henüz girmemiştir."""
+    for merchant_id, sale_id, in_open_batch in (
+        ("M0001", "TX00009726", False),
+        ("M0001", "TX00009729", False),
+        ("M0004", "TX00009838", False),
+        ("M0010", "TX00009913", False),
+        ("M0001", "TX00010253", True),
+        ("M0004", "TX00010141", True),
+    ):
+        sale = json.loads(toolbox(sandbox, profile, merchant_id).execute("get_transaction", {"transaction_id": sale_id}).content)
+        assert sale.get("void_possible", False) is in_open_batch, sale_id

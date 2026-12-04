@@ -170,19 +170,29 @@ def test_get_transaction_finds_a_transaction_by_number(toolbox):
     assert "merchant_id" not in body and "_kurus" not in result.content
 
 
-def test_sale_tells_when_the_merchant_can_still_void_it(write_toolbox, writable_db_path):
-    """Gün sonuna girmemiş satış cihazdan iptal edilebilir; kılavuza göre tam iade yerine önce bu denenir."""
-    sale_id = morning_sale_id(write_toolbox)
-    _, today = run(write_toolbox, "get_transaction", transaction_id=sale_id)
+def test_sale_not_yet_in_the_end_of_day_can_be_voided_but_not_refunded(open_batch_db_path):
+    """Gün sonuna girmemiş satışı işyeri cihazdan iptal eder; iade talebi gün sonu alındıktan sonra açılır."""
+    box = make_toolbox(open_batch_db_path)
+    sale_id = morning_sale_id(box)
+    _, today = run(box, "get_transaction", transaction_id=sale_id)
     assert today["void_possible"] is True
-    _, body = run(write_toolbox, "list_transactions", date=YESTERDAY)
+    _, body = run(box, "list_transactions", date=YESTERDAY)
     assert not any("void_possible" in row for row in body["transactions"])  # dün gün sonu alındı
 
-    request = run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=400, reason="kısmi")[1]
-    api = TestClient(create_app(writable_db_path))
-    api.post(f"/refund-requests/{request['request_id']}/decision", json={"decision": "APPROVED"})
-    _, refunded = run(write_toolbox, "get_transaction", transaction_id=sale_id)
-    assert refunded["refunded_tl"] == 400.0 and "void_possible" not in refunded  # bir kısmı iade edildi
+    for amount in (1250, 400):  # tamamı da, bir kısmı da
+        box.begin_turn()
+        result, body = run(box, "create_refund_request", transaction_id=sale_id, amount_tl=amount, reason="deneme")
+        assert result.outcome == "rejected" and "gün sonu alınmadan iade talebi açılamaz" in body["error"]
+    _, after = run(box, "get_transaction", transaction_id=sale_id)
+    assert "refund_requests" not in after
+
+
+def test_sale_can_be_refunded_once_the_end_of_day_is_taken(write_toolbox):
+    sale_id = morning_sale_id(write_toolbox)  # bu kopyada cihaz 10:00'da gün sonu aldı
+    _, sale = run(write_toolbox, "get_transaction", transaction_id=sale_id)
+    assert "void_possible" not in sale
+    result, _ = run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=400, reason="kısmi")
+    assert result.outcome == "ok"
 
 
 def test_sale_shows_its_refunds_and_pending_requests(write_toolbox):
@@ -476,9 +486,14 @@ def test_adapter_maps_http_errors(seeded_db_path):
     assert missing.value.status == 404 and missing.value.detail == "Terminal bulunamadı"
 
     sale = next(t for t in adapter.list_transactions("M0001", TEST_TODAY) if t["amount_kurus"] == 125000)
+    with pytest.raises(TmsError) as open_batch:
+        adapter.create_refund_request("M0001", transaction_id=sale["id"], amount_kurus=125000, reason="Deneme")
+    assert open_batch.value.status == 409 and "gün sonu" in open_batch.value.detail
+
+    settled = next(t for t in adapter.list_transactions("M0001", TEST_TODAY - timedelta(days=1)) if t["amount_kurus"] == 130900)
     with pytest.raises(TmsError) as too_much:
-        adapter.create_refund_request("M0001", transaction_id=sale["id"], amount_kurus=999999, reason="Deneme")
-    assert too_much.value.status == 409 and too_much.value.detail["refundable_kurus"] == 125000
+        adapter.create_refund_request("M0001", transaction_id=settled["id"], amount_kurus=999999, reason="Deneme")
+    assert too_much.value.status == 409 and too_much.value.detail["refundable_kurus"] == 130900
 
 
 def test_tool_name_list_matches_definitions(toolbox):

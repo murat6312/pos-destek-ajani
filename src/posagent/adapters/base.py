@@ -20,6 +20,7 @@ Veri sözleşmesi (adaptörün döndürdüğü sözlükler):
   veriyorsa adaptör birleştirir.
 - İşlem kayıtları `in_open_batch` alanını taşır: onaylı satış, cihazın son gün sonundan sonra
   yapıldıysa True. Böyle bir satışı işyeri cihazdan iptal edebilir; gün sonu alınınca iptal kapanır.
+  Böyle bir satış için `create_refund_request` 409 ile reddedilir: iade gün sonundan sonra yapılır.
 - Hakediş kayıtları brüt satışı ve komisyonu tek çekim ve taksitli olarak da taşır:
   `single_payment_gross_kurus`, `installment_gross_kurus`,
   `single_payment_commission_kurus`, `installment_commission_kurus`. Oran hesabı

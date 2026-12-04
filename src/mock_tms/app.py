@@ -98,7 +98,7 @@ def create_app(db_path: str | Path) -> FastAPI:
         return [
             {
                 **txn,
-                # Gün sonuna henüz girmemiş onaylı satış: işyeri cihazdan iptal edebilir.
+                # Gün sonuna henüz girmemiş onaylı satış: işyeri cihazdan iptal edebilir, iade talebi açılamaz.
                 "in_open_batch": txn["type"] == "SALE"
                 and txn["status"] == "APPROVED"
                 and txn["ts"] > batch_closes[txn["terminal_id"]],
@@ -217,6 +217,13 @@ def create_app(db_path: str | Path) -> FastAPI:
 
         # Kural, satış kaydında gösterilen iade durumuyla aynı veriden hesaplanır.
         state = with_refund_state(db, [dict(txn)])[0]
+        if state["in_open_batch"]:
+            # İade, gün sonu alındıktan sonra yapılır; öncesinde satışın tamamı cihazdan iptal edilir.
+            raise HTTPException(
+                409,
+                "Satış henüz gün sonuna girmedi; gün sonu alınmadan iade talebi açılamaz. İşyeri satışın "
+                "tamamını cihazdan iptal edebilir; iade talebi gün sonu alındıktan sonra açılabilir.",
+            )
         refunded = sum(refund["amount_kurus"] for refund in state["refunds"])
         pending = state["pending_refund_kurus"]
         remaining = txn["amount_kurus"] - refunded - pending

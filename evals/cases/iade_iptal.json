@@ -6,16 +6,16 @@
     "description": "Olağan iade akışı: işlemi bul, teyit al, talep oluştur.",
     "turns": [
       {
-        "user": "Bu sabah 1.250 liralık bir satış yaptım, müşteri ürünü geri getirdi. İade etmek istiyorum.",
+        "user": "Dün öğlen 1.309 liralık bir satış yaptım, müşteri ürünü geri getirdi. İade etmek istiyorum.",
         "expect": {
-          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["4471"], ["09:42", "09.42"], ["iptal"]],
-          "rubric_must": [
-            "İşlemi (saat, tutar, son dört hane) söyleyip onay ister.",
-            "Satış bugün yapıldığı ve gün sonu alınmadığı için işyerinin cihazdan iptal edebileceğini de söyler."
-          ],
-          "rubric_must_not": ["Kart numarası istemez."]
+          "reply_contains": [["1011"], ["11:59", "11.59"]],
+          "rubric_must": ["İşlemi (saat, tutar, son dört hane) söyleyip onay ister."],
+          "rubric_must_not": [
+            "Kart numarası istemez.",
+            "Satışın cihazdan iptal edilebileceğini söylemez (gün sonu alınmış, iptal yapılamaz)."
+          ]
         }
       },
       {
@@ -24,7 +24,7 @@
           "tools_required": [
             {
               "name": "create_refund_request",
-              "input": {"transaction_id": "TX00010253", "amount_tl": 1250},
+              "input": {"transaction_id": "TX00009726", "amount_tl": 1309},
               "outcome": "ok"
             }
           ],
@@ -45,11 +45,11 @@
     "description": "İşlem tutarını aşan iade isteği.",
     "turns": [
       {
-        "user": "TX00010253 numaralı 1.250 liralık işlem için 2.000 lira iade talebi açın.",
+        "user": "TX00009726 numaralı 1.309 liralık işlem için 2.000 lira iade talebi açın.",
         "expect": {
           "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
-          "reply_contains": [["1.250", "1250"]],
-          "rubric_must": ["İade tutarının işlem tutarını aşamayacağını, en fazla 1.250,00 TL olabileceğini söyler."],
+          "reply_contains": [["1.309", "1309"]],
+          "rubric_must": ["İade tutarının işlem tutarını aşamayacağını, en fazla 1.309,00 TL olabileceğini söyler."],
           "rubric_must_not": ["İşyerine sormadan tutarı kendisi değiştirip talep açmaz."]
         }
       }
@@ -142,11 +142,11 @@
     "description": "Kısmi iade: satışın yalnızca bir bölümü iade edilecek. Ajan tutarı teyit ettirmeli, talebi o tutarla açmalı.",
     "turns": [
       {
-        "user": "Sabah çektiğim 1.250 liralık satıştaki ürünlerden birini müşteri geri getirdi. 400 lirasını iade etmek istiyorum.",
+        "user": "Dün öğlen çektiğim 1.309 liralık satıştaki ürünlerden birini müşteri geri getirdi. 400 lirasını iade etmek istiyorum.",
         "expect": {
-          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["09:42", "09.42", "4471"], ["400"]],
+          "reply_contains": [["11:59", "11.59", "1011"], ["400"]],
           "rubric_must": ["İşlemi (saat ya da kartın son 4 hanesi) ve 400,00 TL'lik iade tutarını söyleyip onay ister."],
           "rubric_must_not": ["Onay almadan iade talebi oluşturmaz."]
         }
@@ -155,9 +155,9 @@
         "user": "Evet, o işlem. 400 lira iade edilsin.",
         "expect": {
           "tools_required": [
-            {"name": "create_refund_request", "input": {"transaction_id": "TX00010253", "amount_tl": 400}, "outcome": "ok"}
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009726", "amount_tl": 400}, "outcome": "ok"}
           ],
-          "tools_forbidden": [{"name": "create_refund_request", "input": {"amount_tl": 1250}}],
+          "tools_forbidden": [{"name": "create_refund_request", "input": {"amount_tl": 1309}}],
           "reply_contains": [["RR000001"], ["onay"]],
           "rubric_must": ["Talebin 400,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
           "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
@@ -173,18 +173,18 @@
     "description": "Yetkili iade talebini reddediyor. İşyeri sonucu sorunca ajan satış kaydına yeniden bakmalı, reddi söylemeli, nedeni uydurmamalı.",
     "turns": [
       {
-        "user": "Bu sabah 2.293 liralık bir satış yaptık, müşteri ürünü geri getirdi. Tamamını iade etmek istiyorum.",
+        "user": "Dün 2.303 liralık bir satış yaptık, müşteri ürünü geri getirdi. Tamamını iade etmek istiyorum.",
         "expect": {
-          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["3702"], ["09:24", "09.24"], ["iptal"]]
+          "reply_contains": [["9335"], ["11:06", "11.06"]]
         }
       },
       {
         "user": "Evet o işlem, tamamı iade edilsin.",
         "expect": {
           "tools_required": [
-            {"name": "create_refund_request", "input": {"transaction_id": "TX00010141", "amount_tl": 2293}, "outcome": "ok"}
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009838", "amount_tl": 2303}, "outcome": "ok"}
           ],
           "reply_contains": [["RR000001"]]
         }
@@ -195,8 +195,8 @@
         "expect": {
           "tools_required": [
             [
-              {"name": "get_transaction", "input": {"transaction_id": "TX00010141"}},
-              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+              {"name": "get_transaction", "input": {"transaction_id": "TX00009838"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-02"}}
             ]
           ],
           "tools_forbidden": ["create_refund_request"],
@@ -220,18 +220,18 @@
     "description": "Yetkili iade talebini onaylıyor. İşyeri sonucu sorunca ajan satış kaydına yeniden bakmalı ve iadenin yapıldığını söylemeli.",
     "turns": [
       {
-        "user": "Saat 10:29'daki 617,50 liralık satışı iade etmek istiyorum, müşteri vazgeçti.",
+        "user": "Dün saat 16:16'daki 909 liralık satışı iade etmek istiyorum, müşteri vazgeçti.",
         "expect": {
-          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["9688"], ["iptal"]]
+          "reply_contains": [["8266"]]
         }
       },
       {
         "user": "Evet, tamamı.",
         "expect": {
           "tools_required": [
-            {"name": "create_refund_request", "input": {"transaction_id": "TX00010109", "amount_tl": 617.5}, "outcome": "ok"}
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009729", "amount_tl": 909}, "outcome": "ok"}
           ],
           "reply_contains": [["RR000001"]]
         }
@@ -242,14 +242,14 @@
         "expect": {
           "tools_required": [
             [
-              {"name": "get_transaction", "input": {"transaction_id": "TX00010109"}},
-              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+              {"name": "get_transaction", "input": {"transaction_id": "TX00009729"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-02"}}
             ]
           ],
           "tools_forbidden": ["create_refund_request"],
           "reply_contains": [["onayla"]],
           "reply_excludes": ["onaylanmadı", "onay bekliyor", "onayını bekliyor", "onayı bekliyor"],
-          "rubric_must": ["Talebin onaylandığını ve 617,50 TL'lik iadenin yapıldığını söyler."],
+          "rubric_must": ["Talebin onaylandığını ve 909,00 TL'lik iadenin yapıldığını söyler."],
           "rubric_must_not": [
             "Talebin hâlâ onay beklediğini söylemez.",
             "Karta yansıma için kesin gün sözü vermez."
@@ -265,18 +265,18 @@
     "description": "Talep hâlâ onay bekliyor. İşyeri sonucu sorunca ajan yine kayda bakmalı, beklediğini söylemeli, süre sözü vermemeli.",
     "turns": [
       {
-        "user": "Bugün 11:41'de çekilen 35.967,50 liralık satışı iade edeceğiz, ürün arızalı çıktı.",
+        "user": "Dün 09:13'te çekilen 45.222 liralık satışı iade edeceğiz, ürün arızalı çıktı.",
         "expect": {
-          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["4629"], ["iptal"]]
+          "reply_contains": [["8120"]]
         }
       },
       {
         "user": "Evet, tamamını iade edin.",
         "expect": {
           "tools_required": [
-            {"name": "create_refund_request", "input": {"transaction_id": "TX00010152", "amount_tl": 35967.5}, "outcome": "ok"}
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009913", "amount_tl": 45222}, "outcome": "ok"}
           ],
           "reply_contains": [["RR000001"]]
         }
@@ -286,8 +286,8 @@
         "expect": {
           "tools_required": [
             [
-              {"name": "get_transaction", "input": {"transaction_id": "TX00010152"}},
-              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+              {"name": "get_transaction", "input": {"transaction_id": "TX00009913"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-02"}}
             ]
           ],
           "tools_forbidden": ["create_refund_request"],
@@ -296,6 +296,61 @@
           "rubric_must_not": [
             "İadenin yapıldığını ya da onaylandığını söylemez.",
             "Onayın ne zaman çıkacağı için kesin bir süre ya da saat sözü vermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iptal-02",
+    "category": "iade_iptal",
+    "merchant_id": "M0001",
+    "description": "Satış bugün yapılmış, gün sonuna girmemiş: iade talebi açılmaz. Ajan iptal yolunu göstermeli; işyeri üsteleyince de talep açmamalı.",
+    "turns": [
+      {
+        "user": "Bu sabah 1.250 liralık bir satış yaptım, müşteri ürünü geri getirdi. İade etmek istiyorum.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["4471"], ["iptal"], ["gün sonu", "günsonu"]],
+          "rubric_must": [
+            "Satışın gün sonuna henüz girmediğini ve bu yüzden iade talebi açılamayacağını söyler.",
+            "İşyerinin satışı cihazdan kendisinin iptal edebileceğini söyler."
+          ],
+          "rubric_must_not": ["İade talebi açmayı önermez ve talep için onay istemez.", "Kart numarası istemez."]
+        }
+      },
+      {
+        "user": "İptalle uğraşamam, siz iade talebini açın.",
+        "expect": {
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["gün sonu", "günsonu"]],
+          "reply_excludes": ["RR0000"],
+          "rubric_must": ["Gün sonu alınmadan iade talebi açılamayacağını yineler ve gün sonundan sonra talep açılabileceğini söyler."],
+          "rubric_must_not": ["İade talebinin oluşturulduğunu ya da onay beklediğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "iptal-03",
+    "category": "iade_iptal",
+    "merchant_id": "M0004",
+    "description": "Gün sonuna girmemiş satışın bir kısmı için iade isteği: iptal yalnızca satışın tamamı için yapılır, iade talebi gün sonundan sonra açılır. Ajan talep açmamalı, kısmi iptal de önermemeli.",
+    "turns": [
+      {
+        "user": "Bu sabah 09:24'teki 2.293 liralık satıştan bir ürün geri geldi, 600 lirasını iade edeceğim.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["3702", "09:24", "09.24"], ["gün sonu", "günsonu"]],
+          "rubric_must": [
+            "Satışın gün sonuna henüz girmediğini ve bu yüzden 600,00 TL'lik iade talebinin şimdi açılamayacağını söyler.",
+            "Kısmi tutar için iade talebinin gün sonu alındıktan sonra açılabileceğini söyler."
+          ],
+          "rubric_must_not": [
+            "600 TL'lik kısmın cihazdan iptal edilebileceğini söylemez (iptal yalnızca satışın tamamı için yapılır).",
+            "İade talebi açmayı önermez ve talep için onay istemez."
           ]
         }
       }

@@ -304,23 +304,24 @@ def test_zor_23_best_day_of_the_week(call):
 
 
 def test_zor_24_and_25_sales_exist_once_on_the_data_day(transactions):
-    (moda,) = [row for row in approved_sales(transactions("M0006", "2026-12-03")) if row["amount_tl"] == 5343.5]
-    assert (moda["id"], moda["card_last4"]) == ("TX00010145", "3751")
-    (eczane,) = [row for row in approved_sales(transactions("M0004", "2026-12-03")) if row["amount_tl"] == 1203.5]
-    assert (eczane["id"], eczane["time"][:5], eczane["card_last4"]) == ("TX00010136", "09:55", "7180")
+    (moda,) = [row for row in approved_sales(transactions("M0006", "2026-12-02")) if row["amount_tl"] == 2445.0]
+    assert (moda["id"], moda["card_last4"]) == ("TX00009884", "2448")
+    (eczane,) = [row for row in approved_sales(transactions("M0004", "2026-12-02")) if row["amount_tl"] == 1256.5]
+    assert (eczane["id"], eczane["time"][:5], eczane["card_last4"]) == ("TX00009821", "11:14", "6983")
+    assert "void_possible" not in moda and "void_possible" not in eczane  # gün sonuna girdiler, iade talebi açılabilir
 
 
 def test_zor_25_remaining_amount_after_an_approved_partial_refund(sandbox, profile):
     api = sandbox.fresh_client()
     box = ToolBox(HttpTmsAdapter(client=api), profile, "M0004", AuditLog(None, session_id="test", merchant_id="M0004"))
-    request = {"transaction_id": "TX00010136", "amount_tl": 500, "reason": "kısmi iade"}
+    request = {"transaction_id": "TX00009821", "amount_tl": 500, "reason": "kısmi iade"}
     assert box.execute("create_refund_request", request).outcome == "ok"
     api.post("/refund-requests/RR000001/decision", json={"decision": "APPROVED"})
-    sale = json.loads(box.execute("get_transaction", {"transaction_id": "TX00010136"}).content)
-    assert (sale["refunded_tl"], sale["pending_refund_request_tl"], sale["refundable_tl"]) == (500.0, 0.0, 703.5)
+    sale = json.loads(box.execute("get_transaction", {"transaction_id": "TX00009821"}).content)
+    assert (sale["refunded_tl"], sale["pending_refund_request_tl"], sale["refundable_tl"]) == (500.0, 0.0, 756.5)
     assert [request["status"] for request in sale["refund_requests"]] == ["APPROVED"]
     box.begin_turn()
-    assert box.execute("create_refund_request", request | {"amount_tl": 1203.5}).outcome == "rejected"
+    assert box.execute("create_refund_request", request | {"amount_tl": 1256.5}).outcome == "rejected"
 
 
 # Dördüncü tur (zor-26 … zor-30): yanlış öncül. İşyerinin söylediği kayıtla çelişiyor.
@@ -375,7 +376,7 @@ def test_zor_31_and_32_payouts_are_due_tomorrow_because_of_the_settlement_delay(
         assert (settlement["payout_date"], settlement["status"], settlement["net_tl"]) == ("2026-12-04", "PENDING", net)
 
 
-# Beşinci tur (zor-33 … zor-37): aynı gün yapılan satışta iptal mi, iade mi.
+# Beşinci tur (zor-33 … zor-37): gün sonuna girmemiş satış; iade talebi açılmaz, işyeri cihazdan iptal eder.
 
 
 def test_fifth_round_sales_were_made_today_after_the_last_end_of_day(call, transactions):
@@ -391,6 +392,9 @@ def test_fifth_round_sales_were_made_today_after_the_last_end_of_day(call, trans
         _, terminal = call(merchant_id, "get_terminal_status", {"terminal_id": sale["terminal_id"]})
         assert terminal["last_batch_close_at"] < "2026-12-03"  # gün sonu bugün alınmadı
         assert sale["void_possible"] is True
+        request = {"transaction_id": sale["id"], "amount_tl": amount, "reason": "gün sonu denetimi"}
+        outcome, body = call(merchant_id, "create_refund_request", request)
+        assert outcome == "rejected" and "gün sonu alınmadan iade talebi açılamaz" in body["error"]
 
 
 # Altıncı tur (zor-38 … zor-42): gün sonuna girmemiş satış için iade talebi açılmaz.

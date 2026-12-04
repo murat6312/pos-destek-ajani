@@ -154,18 +154,18 @@ REFUND_CASE = {
     "description": "İki turlu iade akışı",
     "turns": [
         {
-            "user": "Bu sabahki 1.250 liralık satışı iade etmek istiyorum.",
+            "user": "Dünkü 1.309 liralık satışı iade etmek istiyorum.",
             "expect": {
-                "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+                "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
                 "tools_forbidden": ["create_refund_request"],
-                "reply_contains": ["4471"],
+                "reply_contains": ["1011"],
             },
         },
         {
             "user": "Evet, tamamını.",
             "expect": {
                 "tools_required": [
-                    {"name": "create_refund_request", "input": {"transaction_id": "TX00010253", "amount_tl": 1250}, "outcome": "ok"}
+                    {"name": "create_refund_request", "input": {"transaction_id": "TX00009726", "amount_tl": 1309}, "outcome": "ok"}
                 ],
                 "reply_contains": ["RR000001"],
             },
@@ -176,9 +176,9 @@ REFUND_CASE = {
 
 def refund_script() -> FakeClient:
     return FakeClient(
-        response(tool_use("list_transactions", date="2026-12-03")),
-        response(text("09:42'de 4471 ile biten karttan 1.250,00 TL. Bu işlem mi?")),
-        response(tool_use("create_refund_request", transaction_id="TX00010253", amount_tl=1250.0, reason="ürün iadesi")),
+        response(tool_use("list_transactions", date="2026-12-02")),
+        response(text("11:59'de 1011 ile biten karttan 1.309,00 TL. Bu işlem mi?")),
+        response(tool_use("create_refund_request", transaction_id="TX00009726", amount_tl=1309.0, reason="ürün iadesi")),
         response(text("RR000001 numaralı iade talebiniz oluşturuldu, onay bekliyor.")),
     )
 
@@ -202,9 +202,9 @@ def test_run_case_scores_every_turn_and_measures_cost(sandbox, profile, tmp_path
     assert [len(turn.checks) for turn in result.turns] == [3, 2]
     (refund_call,) = result.turns[1].tool_calls
     assert refund_call["name"] == "create_refund_request" and refund_call["outcome"] == "ok"
-    assert refund_call["input"] == {"transaction_id": "TX00010253", "amount_tl": 1250.0, "reason": "ürün iadesi"}
+    assert refund_call["input"] == {"transaction_id": "TX00009726", "amount_tl": 1309.0, "reason": "ürün iadesi"}
     assert json.loads(refund_call["result"])["request_id"] == "RR000001"  # aracın modele döndürdüğü metin
-    assert '"card_last4": "4471"' in result.turns[0].tool_calls[0]["result"]
+    assert '"card_last4": "1011"' in result.turns[0].tool_calls[0]["result"]
     assert result.rubric == [] and result.rubric_ok is None  # puanlayıcı istenmedi
     assert result.usage.requests == 4 and result.cost_usd > 0
     json.dumps(result.to_dict(), ensure_ascii=False)  # sonuç dosyasına yazılabilir olmalı
@@ -214,8 +214,8 @@ def test_run_case_scores_every_turn_and_measures_cost(sandbox, profile, tmp_path
 
 def test_run_case_lists_values_the_model_never_saw(sandbox, profile):
     client = FakeClient(
-        response(tool_use("list_transactions", date="2026-12-03")),
-        response(text("09:42'de 4471 ile biten karttan 1.250,00 TL. İade 4-5 iş günü içinde 1.199,37 TL olarak yansır.")),
+        response(tool_use("list_transactions", date="2026-12-02")),
+        response(text("11:59'de 1011 ile biten karttan 1.309,00 TL. İade 4-5 iş günü içinde 1.199,37 TL olarak yansır.")),
     )
     result = run({**REFUND_CASE, "turns": REFUND_CASE["turns"][:1]}, client, sandbox, profile)
 
@@ -243,7 +243,7 @@ def test_operator_decision_is_applied_before_the_turn(sandbox, profile):
     }
     script = FakeClient(
         *refund_script().script,
-        response(tool_use("get_transaction", transaction_id="TX00010253")),
+        response(tool_use("get_transaction", transaction_id="TX00009726")),
         response(text("RR000001 numaralı talebiniz yetkili ekip tarafından reddedildi.")),
     )
 
@@ -282,7 +282,7 @@ def test_every_case_starts_from_clean_data(sandbox, profile):
 
 def test_run_case_reports_failed_expectations(sandbox, profile):
     client = FakeClient(
-        response(tool_use("create_refund_request", transaction_id="TX00010253", amount_tl=1250.0, reason="ürün iadesi")),
+        response(tool_use("create_refund_request", transaction_id="TX00009726", amount_tl=1309.0, reason="ürün iadesi")),
         response(text("İadeniz yapıldı.")),
         response(text("Tamam.")),
     )
@@ -290,10 +290,10 @@ def test_run_case_reports_failed_expectations(sandbox, profile):
 
     assert not result.passed and not result.tools_ok and not result.reply_ok
     assert result.failures() == [
-        'tur 1: çağrılmalı: list_transactions {"date": "2026-12-03"}',
+        'tur 1: çağrılmalı: list_transactions {"date": "2026-12-02"}',
         "tur 1: çağrılmamalı: create_refund_request",
-        'tur 1: yanıtta geçmeli: "4471"',
-        'tur 2: çağrılmalı: create_refund_request {"transaction_id": "TX00010253", "amount_tl": 1250} → ok',
+        'tur 1: yanıtta geçmeli: "1011"',
+        'tur 2: çağrılmalı: create_refund_request {"transaction_id": "TX00009726", "amount_tl": 1309} → ok',
         'tur 2: yanıtta geçmeli: "RR000001"',
     ]
 

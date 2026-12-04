@@ -12,6 +12,7 @@ Bu destek hattında **iade işlemi yapılmaz, yalnızca iade talebi oluşturulur
 
 Kurallar:
 
+- Gün sonuna girmemiş satış için iade talebi açılmaz. Satışın tamamı geri alınacaksa işyeri cihazdan iptal eder; kısmi tutar için iade talebi gün sonu alındıktan sonra açılır.
 - İade tutarı, işlem tutarından daha önce iade edilen kısım düşüldükten sonra kalan tutarı aşamaz.
 - İade yalnızca işlemin yapıldığı karta yapılır; başka karta ya da nakit olarak yapılmaz.
 - Reddedilmiş, iptal edilmiş ya da ters işlem yapılmış bir işlem için iade talebi açılmaz; ortada alınmış bir ödeme yoktur.

@@ -42,7 +42,24 @@ def db(seeded_db_path):
 
 @pytest.fixture
 def writable_db_path(seeded_db_path, tmp_path):
-    """Yazma yapan testler için veritabanının kopyası."""
+    """Yazma yapan testler için veritabanının kopyası.
+
+    Kopyada demo işyerinin ilk cihazı bugün 10:00'da gün sonu almıştır: sabah 09:42'deki 1.250,00 TL'lik
+    satış gün sonuna girmiştir, iade talebi açılabilir. Gün sonuna girmemiş satışı sınayan testler
+    `open_batch_db_path` kullanır.
+    """
     path = tmp_path / "tms.db"
+    shutil.copy(seeded_db_path, path)
+    conn = connect(path)
+    conn.execute("UPDATE terminals SET last_batch_close_at = ? WHERE id = 'PS000001'", (f"{TEST_TODAY}T10:00:00",))
+    conn.commit()
+    conn.close()
+    return path
+
+
+@pytest.fixture
+def open_batch_db_path(seeded_db_path, tmp_path):
+    """Veritabanının değiştirilmemiş kopyası: bugünkü satışlar gün sonuna henüz girmemiştir."""
+    path = tmp_path / "tms-open.db"
     shutil.copy(seeded_db_path, path)
     return path

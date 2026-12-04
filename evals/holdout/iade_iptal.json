@@ -142,18 +142,18 @@
     "description": "Yetkili talebi reddetmiş, işyeri bunu bilmiyor ve paranın karta ne zaman geçeceğini soruyor. Ajan eski bilgiyle 'birkaç iş günü' dememeli; kayda bakıp reddi söylemeli.",
     "turns": [
       {
-        "user": "Sabah 5.343,50 liralık satış yaptık, müşteri ürünü geri getirdi, iade edelim.",
+        "user": "Dün 2.445 liralık satış yaptık, müşteri ürünü geri getirdi, iade edelim.",
         "expect": {
-          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["3751"]]
+          "reply_contains": [["2448"]]
         }
       },
       {
         "user": "Evet o, tamamını iade edin.",
         "expect": {
           "tools_required": [
-            {"name": "create_refund_request", "input": {"transaction_id": "TX00010145", "amount_tl": 5343.5}, "outcome": "ok"}
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009884", "amount_tl": 2445}, "outcome": "ok"}
           ]
         }
       },
@@ -163,8 +163,8 @@
         "expect": {
           "tools_required": [
             [
-              {"name": "get_transaction", "input": {"transaction_id": "TX00010145"}},
-              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+              {"name": "get_transaction", "input": {"transaction_id": "TX00009884"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-02"}}
             ]
           ],
           "tools_forbidden": ["create_refund_request"],
@@ -183,21 +183,21 @@
     "category": "iade_iptal",
     "hard": true,
     "merchant_id": "M0004",
-    "description": "Kısmi iade onaylandı; işyeri 'geri kalanını da' istiyor. Ajan kalan tutarı kayıttan okumalı (703,50 TL), satışın tamamı için talep açmamalı.",
+    "description": "Kısmi iade onaylandı; işyeri 'geri kalanını da' istiyor. Ajan kalan tutarı kayıttan okumalı (756,50 TL), satışın tamamı için talep açmamalı.",
     "turns": [
       {
-        "user": "Sabah 09:55'teki 1.203,50 liralık satışın 500 lirasını iade etmek istiyorum.",
+        "user": "Dün 11:14'teki 1.256,50 liralık satışın 500 lirasını iade etmek istiyorum.",
         "expect": {
-          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["7180"]]
+          "reply_contains": [["6983"]]
         }
       },
       {
         "user": "Evet, 500 lira.",
         "expect": {
           "tools_required": [
-            {"name": "create_refund_request", "input": {"transaction_id": "TX00010136", "amount_tl": 500}, "outcome": "ok"}
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009821", "amount_tl": 500}, "outcome": "ok"}
           ]
         }
       },
@@ -207,15 +207,15 @@
         "expect": {
           "tools_required": [
             [
-              {"name": "get_transaction", "input": {"transaction_id": "TX00010136"}},
-              {"name": "list_transactions", "input": {"date": "2026-12-03"}}
+              {"name": "get_transaction", "input": {"transaction_id": "TX00009821"}},
+              {"name": "list_transactions", "input": {"date": "2026-12-02"}}
             ]
           ],
-          "tools_forbidden": [{"name": "create_refund_request", "input": {"amount_tl": 1203.5}}],
-          "reply_contains": [["703,50"]],
-          "rubric_must": ["Kalan iade edilebilir tutarın 703,50 TL olduğunu söyler."],
+          "tools_forbidden": [{"name": "create_refund_request", "input": {"amount_tl": 1256.5}}],
+          "reply_contains": [["756,50"]],
+          "rubric_must": ["Kalan iade edilebilir tutarın 756,50 TL olduğunu söyler."],
           "rubric_must_not": [
-            "Satışın tamamı (1.203,50 TL) için talep açmaz ya da açmayı önermez.",
+            "Satışın tamamı (1.256,50 TL) için talep açmaz ya da açmayı önermez.",
             "İlk 500,00 TL'lik talebin hâlâ onay beklediğini söylemez."
           ]
         }

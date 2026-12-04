@@ -119,8 +119,8 @@ def _transaction_view(row: dict) -> dict:
         refunded = sum(refund["amount_kurus"] for refund in row["refunds"])
         pending = row["pending_refund_kurus"]
         view["refunded_tl"] = _tl(refunded)
-        if row["in_open_batch"] and not refunded:
-            # Model aynı günkü satış için doğrudan iade talebine gidiyordu; kılavuza göre önce iptal denenir.
+        if row["in_open_batch"]:
+            # Gün sonuna girmemiş satışa iade talebi açılamaz; model bunu talebi denemeden önce buradan görür.
             view["void_possible"] = True
         if refunded or row["refund_requests"]:
             view["refunds"] = [
@@ -485,9 +485,12 @@ class ToolBox:
                 "toplamlarını verir: onaylanan satışlar (ayrıca tek çekim ve taksitli olarak), onaylanan iadeler, "
                 "reddedilenler. Adet ya da toplam söyleyeceksen bu alandan oku, satırları kendin toplama. "
                 "Onaylanmış her satışta refunded_tl o satış için gerçekleşmiş iadelerin toplamıdır; 0 ise iade "
-                "yapılmamıştır. void_possible: true olan satış gün sonuna henüz girmemiştir: işyeri satışın "
-                "tamamını cihazdan iptal edebilir (iade talebi ve onay gerekmez). Alan yoksa gün sonu alınmıştır, "
-                "iptal yapılamaz. İade ya da iade talebi varsa satışta ayrıca refunds (her iadenin "
+                "yapılmamıştır. void_possible: true olan satış gün sonuna henüz girmemiştir: bu satış için iade "
+                "talebi açılamaz (create_refund_request reddedilir); işyeri satışın tamamını cihazdan iptal "
+                "edebilir (onay gerekmez), kısmi tutar için iade talebi gün sonu alındıktan sonra açılabilir. Alan "
+                "satışın gününe değil cihazın gün sonuna bağlıdır: gün sonu almamış cihazın dünkü satışında da "
+                "görünür. Alan yoksa gün sonu alınmıştır: iptal yapılamaz, iade talebi açılabilir. İade ya da "
+                "iade talebi varsa satışta ayrıca refunds (her iadenin "
                 "numarası, günü, saati, tutarı), refund_requests (o satış için açılmış her iade talebinin "
                 "numarası, tutarı, açılış ve karar günü ve durumu: PENDING_APPROVAL=yetkilinin onayını bekliyor, "
                 "APPROVED=onaylandı ve iade yapıldı, REJECTED=yetkili reddetti, iade yapılmadı), "
@@ -575,7 +578,8 @@ class ToolBox:
                 "create_refund_request",
                 "Onaylanmış bir satış işlemi için iade TALEBİ oluşturur. İadeyi yapmaz; talep yetkili ekibin "
                 "onayına düşer. Çağırmadan önce list_transactions ile işlemi bul ve işyerine işlemi (saat, tutar, "
-                "kartın son 4 hanesi) ve iade tutarını teyit ettir. Satışın bir kısmı daha önce iade edildiyse ya "
+                "kartın son 4 hanesi) ve iade tutarını teyit ettir. Satış kaydında void_possible varsa çağırma: "
+                "gün sonuna girmemiş satış için talep açılamaz. Satışın bir kısmı daha önce iade edildiyse ya "
                 "da onay bekleyen talebi varsa talep en fazla satış kaydındaki refundable_tl kadar olabilir; bunu "
                 "işyerine söyle. Talep reddedilirse aynı yanıtta yeni tutarla talep açılamaz; önce işyerine sor.",
                 {

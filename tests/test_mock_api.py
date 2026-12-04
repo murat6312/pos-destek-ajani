@@ -258,3 +258,21 @@ def test_backoffice_page_is_served(client):
     page = client.get("/backoffice")
     assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
     assert "İade talepleri" in page.text and "/refund-requests" in page.text
+
+
+def test_refund_request_needs_the_end_of_day(open_batch_db_path):
+    """İade gün sonundan sonra yapılır: gün sonuna girmemiş satışın tamamı için de bir kısmı için de talep açılmaz."""
+    api = TestClient(create_app(open_batch_db_path))
+    sale = morning_sale(api)
+    assert sale["in_open_batch"] is True
+    payload = {"merchant_id": "M0001", "transaction_id": sale["id"], "reason": "Müşteri vazgeçti"}
+    for amount in (125000, 40000):
+        rejected = api.post("/refund-requests", json={**payload, "amount_kurus": amount})
+        assert rejected.status_code == 409 and "gün sonu alınmadan iade talebi açılamaz" in rejected.json()["detail"]
+    assert api.get("/refund-requests").json() == []
+
+    yesterday = api.get("/merchants/M0001/transactions", params={"date": YESTERDAY}).json()
+    settled = next(t for t in yesterday if t["type"] == "SALE" and t["status"] == "APPROVED")
+    assert settled["in_open_batch"] is False
+    accepted = api.post("/refund-requests", json={**payload, "transaction_id": settled["id"], "amount_kurus": 100})
+    assert accepted.status_code == 201
