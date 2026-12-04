@@ -4,11 +4,13 @@ Bu belge demo kurulumunu bir sunucuya taşımak içindir: ajan servisi (`posagen
 Terminal Yönetim API'si (`mock-tms`) iki kapsayıcı olarak çalışır, mobil uygulama ajan servisine
 bağlanır.
 
-> **Denenmemiş kısım:** `Dockerfile` ve `docker-compose.yml` Docker kurulu olmayan bir makinede
-> yazıldı; imaj derlenmedi ve kapsayıcılar çalıştırılmadı. Kapsayıcıların çalıştırdığı komutların
-> kendisi (`mock-tms seed`, `mock-tms serve`, `posagent serve`) yerelde denendi. İlk derlemede hata
-> çıkarsa büyük olasılıkla Dockerfile'daki uv adımlarındadır; desen uv'nin
-> [resmi Docker kılavuzundan](https://docs.astral.sh/uv/guides/integration/docker/) alındı.
+> **Ne denendi, ne denenmedi:** Geliştirme makinesinde Docker yok. İmaj ve `docker compose` kurulumu
+> GitHub'ın Linux makinesinde deneniyor ([`.github/workflows/docker.yml`](../.github/workflows/docker.yml)):
+> imaj derlenir, iki kapsayıcı açılır, ikisinin de sağlık ucu yanıt verir, erişim anahtarı olmadan
+> `/api` 401 döner, anahtarla işyeri listesi gelir ve oturum açılır (ajan kapsayıcısı sahte API'ye
+> ulaşıyor demektir), onay ekranı açılır, kapsayıcı kök kullanıcıyla çalışmaz ve denetim kaydı
+> klasörüne yazabilir. Bu iş model çağırmaz: kapsayıcının içinden gerçek anahtarla bir konuşma
+> yapılmadı. Gerçek bir sunucuya kurulum ve alan adı arkasında HTTPS de denenmedi.
 
 ## Gerekenler
 

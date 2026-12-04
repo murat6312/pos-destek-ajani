@@ -19,7 +19,13 @@ doğuran işlerde yalnızca talep açar; kararı bir insan verir.
 </tr>
 </table>
 
-İade akışının ekran kaydı: [docs/img/android-iade-akisi.mp4](docs/img/android-iade-akisi.mp4).
+**Yüz saniyelik gösterim:** [docs/img/demo.mp4](docs/img/demo.mp4). Emülatörden alınmış ekran kaydı;
+sahne açıklamaları yazıyla eklendi, ses yok. Beş sahne: hakediş sorusu, iade talebi, insan onayı,
+mesajdaki kart numarası, başka işyerinin cihazı.
+
+[![Gösterim videosundan bir kare: iade talebi insan onayı bekliyor, sağda yetkilinin ekranı](docs/img/demo-kapak.png)](docs/img/demo.mp4)
+
+Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.mp4](docs/img/android-iade-akisi.mp4).
 
 > **Durum (4 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
 > Android istemcisi, insan onayı ekranı, firma kurulum seti, ikinci örnek firma ve firmaya özel test
@@ -28,8 +34,9 @@ doğuran işlerde yalnızca talep açar; kararı bir insan verir.
 > setinde: 21 vaka her denemede geçti (69 denemenin 66'sı); kalan iki vaka en son yazılan altı
 > vakadandır ve ajanın gerçek eksiğini gösterir. Konuşma başına maliyet 0,0008 ila 0,0013 dolar,
 > ortanca yanıt süresi 5 ila 6 saniye. Ayrıntı, hatalar ve sayıların göstermedikleri
-> [ölçüm raporunda](docs/OLCUM-RAPORU.md). Yapılmayanlar: Docker imajı derlenip denenmedi, servis
-> herkese açık bir sunucuya kurulmadı, vakalar saha deneyimiyle gözden geçirilmedi.
+> [ölçüm raporunda](docs/OLCUM-RAPORU.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
+> derlenip iki kapsayıcı açılarak deneniyor. Yapılmayanlar: servis herkese açık bir sunucuya
+> kurulmadı, uygulama gerçek telefonda denenmedi, vakalar saha deneyimiyle gözden geçirilmedi.
 
 > **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" ve "Numune Ödeme" hayali
 > şirketlerdir; işyerleri, terminaller, işlemler ve tutarlar bir üreteçle uydurulur. Yanıt kodları
@@ -255,8 +262,15 @@ sohbet durumuna çeviren saf işlevler vardır ve bunlar Android olmadan sınan�
   işyeri seçimi, akan yanıt, iade talebi → yetkili onayı → kartın "Onaylandı" olması, destek kaydı
   kartı ve kart numarası uyarısı emülatörde gerçek servise karşı denendi (yukarıdaki ekran görüntüleri
   ve kayıt bu denemelerdendir).
-- **Denenmedi:** gerçek telefon; erişim anahtarı gereken sunucu (yalnızca birim testinde); release
-  derlemesi imzalanmadı.
+- **Erişim anahtarı gereken sunucu:** servis `POSAGENT_API_TOKEN` ile başlatılıp emülatörden denendi.
+  Anahtar girilmeden uygulama "Erişim anahtarı eksik ya da hatalı" der ve sunucu ayarlarına
+  yönlendirir; anahtar girilince işyeri listesi, akan yanıt, iade talebi ve onay kartının
+  güncellenmesi aynı biçimde çalışır.
+- **Eski Android ve yerel ağ adresi:** uygulama Android 9 (API 28) emülatöründe de denendi (işyeri
+  listesi, akan yanıt, destek kaydı kartı, çok turlu sohbet). Sunucu adresi olarak bilgisayarın
+  yerel ağ adresi yazıldığında da çalışıyor; gerçek telefonun kullanacağı yol budur.
+- **Denenmedi:** gerçek telefon (denemeler emülatörde yapıldı; telefonun bilgisayara aynı ağdan
+  ulaşıp ulaşmadığı, güvenlik duvarı dahil, sınanmadı); release derlemesi imzalanmadı.
 
 Yapı, sürümler ve bilinen eksikler: [android/README.md](android/README.md).
 
@@ -621,7 +635,8 @@ evals/holdout/           Ayrı sınama seti: istem ayarlanırken bakılmayan zor
 evals/runs/              Yayımlanan koşu çıktıları (rapor ve yazışma dökümü)
 docs/                    Ölçüm raporu, ölçüm günlüğü, yazı, gösterim akışı, yayına alma
 tests/                   Otomatik testler
-Dockerfile, docker-compose.yml   Sunucuya kurulum (denenmedi; bkz. docs/YAYIN.md)
+Dockerfile, docker-compose.yml   Sunucuya kurulum (bkz. docs/YAYIN.md)
+.github/workflows/docker.yml     İmajı derleyip iki kapsayıcıyı açan ve model çağırmadan deneyen iş
 ```
 
 ## Belgeler
@@ -647,7 +662,9 @@ Kısaca:
   gözden geçirilmedi ve gerçek işyeri mesajı içermiyor.
 - Ana set ajanı artık zorlamıyor; istem o sete göre ayarlandı. En son yazılan altı vakada oran 18
   denemede 15.
-- Puanlayıcı modelin "karşılandı" dediği maddelerin çoğuna elle bakılmadı.
+- Puanlayıcı modelin "karşılandı" dediği 219 maddeyi bir insan değil, yine bir model okudu: 214'ünde
+  aynı fikirde, 5'i tartışmalı. Aynı okuma, rubriğin sormadığı altı yanlışı geçen vakalarda buldu
+  ([rapor](docs/OLCUM-RAPORU.md#puanlayıcı-kararlarının-okunması)).
 - Otomatik denetim alt dize arar: bir olgunun farklı yazımı vakayı haksız yere bırakabilir (iki kez
   oldu: "15.08" ve "talebi"). Aynı yanıttaki başka bir yanlışı da görmez; bunun için kaynak denetimi
   eklendi, o da yalnızca değerin bir kaynakta geçip geçmediğine bakar.
@@ -656,8 +673,9 @@ Kısaca:
 **Ajan**
 
 - Ajan yanlış öncülü sorgulamıyor: bataryası olmayan masaüstü cihaz için şarj adımları verebiliyor
-  (`zor-21`). Araç da yardımcı olmuyor; batarya alanı boş dönüyor, "batarya yok" demiyor. Vaka sınama
-  setinde olduğu için araç bilerek değiştirilmedi.
+  (`zor-21`), iki gündür çevrimdışı olan cihazdan "dün satış yaptık" diyen işyerine satışların
+  yapıldığını doğru sayarak yanıt verebiliyor (`zor-10`). Araç da yardımcı olmuyor; batarya alanı boş
+  dönüyor, "batarya yok" demiyor. Vakalar sınama setinde olduğu için araç bilerek değiştirilmedi.
 - Kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirmek gibi küçük, kaynağı olmayan ayrıntılar
   ekleyebiliyor. Kaynak denetimi gösteriyor, engellemiyor.
 - "İade tutarını işyerine teyit ettir" kuralının ilk adımı yalnızca istemde; ölçümde hiç çiğnenmedi,
@@ -679,5 +697,7 @@ Kısaca:
   yakalamaz. Bedeli de var: alt alta yazılmış iki telefon numarası kart numarası sayılıp gizlenebilir.
 - Uygulamada işyerinin yazdığı kart numarası kendi mesaj balonunda görünmeye devam eder; numara modele
   ve kayıtlara gitmez, ama ekrandan silinmez.
-- Docker imajı yazıldı ama derlenip denenmedi; servis herkese açık bir sunucuya kurulmadı.
+- Docker imajı GitHub'ın Linux makinesinde derlenip deneniyor (iki kapsayıcı açılıyor, erişim anahtarı
+  ve oturum açma sınanıyor), ama kapsayıcının içinden gerçek bir model çağrısı yapılmadı ve servis
+  herkese açık bir sunucuya kurulmadı.
 - Oturumlar bellekte tutulur; servis yeniden başlayınca silinir.

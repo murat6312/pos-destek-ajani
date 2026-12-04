@@ -1,8 +1,7 @@
 # Ajan servisi ve sahte Terminal Yönetim API'si aynı imajdan çalışır (bkz. docker-compose.yml).
 # Kurulum deseni uv'nin resmi Docker kılavuzundandır: https://docs.astral.sh/uv/guides/integration/docker/
 #
-# Not: bu dosya Docker kurulu olmayan bir makinede yazıldı; imaj henüz derlenip denenmedi
-# (bkz. docs/YAYIN.md).
+# İmaj her gönderimde .github/workflows/docker.yml ile derlenip denenir (bkz. docs/YAYIN.md).
 
 FROM python:3.12-slim-trixie
 

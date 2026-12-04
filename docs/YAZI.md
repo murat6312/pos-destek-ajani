@@ -62,8 +62,11 @@ koda ve isteme dokunulmadı.
 - Vakaları, beklentileri ve sistem istemini aynı kişi yazdı; saha deneyimiyle gözden geçirilmedi.
 - Ana set ajanı artık zorlamıyor. En son yazılan altı vakada oran 18 denemede 15: ajan bataryası
   olmayan bir cihazın şarj süresini soran işyerinin öncülünü dört denemenin üçünde sorgulamadı.
-- Puanlayıcı modelin "karşılandı" dediği maddelerin çoğuna elle bakılmadı.
-- Gerçek kimlik doğrulama yok; servis herkese açık bir sunucuya kurulmadı; Docker imajı denenmedi.
+- Puanlayıcı modelin "karşılandı" dediği 219 maddeyi bir insan değil, yine bir model okudu; 5'i
+  tartışmalı çıktı. Aynı okuma, geçen vakalarda rubriğin sormadığı altı yanlış buldu: en önemlisi,
+  ajan işyerinin söylediğiyle kayıt çeliştiğinde çelişkiyi söylemiyor.
+- Gerçek kimlik doğrulama yok; servis herkese açık bir sunucuya kurulmadı; uygulama gerçek telefonda
+  denenmedi. Docker imajı yalnızca otomatik derleme makinesinde, model çağrısı olmadan denendi.
 - Yalnızca Türkçe, yalnızca tek model, en çok iki turluk konuşmalar ölçüldü.
 
 ## Gerçek bir şirkette farklı ne olurdu

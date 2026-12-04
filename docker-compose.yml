@@ -3,7 +3,7 @@
 #   docker compose up --build
 #
 # ANTHROPIC_API_KEY ve POSAGENT_API_TOKEN bu klasördeki .env dosyasından okunur (bkz. docs/YAYIN.md).
-# Henüz denenmedi: dosya Docker kurulu olmayan bir makinede yazıldı.
+# Bu kurulum .github/workflows/docker.yml ile her gönderimde açılıp denenir (model çağrısı hariç).
 
 services:
   tms:

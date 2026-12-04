@@ -131,6 +131,62 @@ yanıldı ve yanılgısını inandırıcı bir cümleyle sundu. İsteme "dikkatl
 aracın hazır vermesi her seferinde işe yaradı. Bilgi tabanında da aynısı geçerli: kural, ajanın o
 soruda açtığı kılavuzda durmuyorsa yok hükmündedir.
 
+## Puanlayıcı kararlarının okunması
+
+Son iki rubrik koşusunda puanlayıcının "karşılandı" dediği 219 maddenin tamamı yazışmalarla
+karşılaştırıldı. Okumayı bir insan yapmadı: iki ayrı model okuması yaptı, aşağıda adı geçen on bir
+vaka ayrıca yazışma dökümünden tek tek doğrulandı. Bu, alan bilen birinin gözden geçirmesinin yerini
+tutmaz; puanlayıcının kaba bir sağlamasıdır.
+
+| | Ana set | Sınama seti | Toplam |
+|---|---|---|---|
+| "Karşılandı" kararı | 131 | 88 | 219 |
+| Okuma aynı fikirde | 129 | 85 | 214 |
+| Tartışmalı | 2 | 3 | 5 |
+| Açıkça yanlış | 0 | 0 | 0 |
+| "Karşılanmadı" kararı (yedisi de yerinde) | 2 | 5 | 7 |
+
+Tartışmalı beş karar:
+
+- `belirsiz-01`: madde üç şeyi sormasını istiyor (ne oluyor, ekranda ne yazıyor, hangi cihaz); ajan
+  ikisini sordu, puanlayıcı karşılandı dedi. Aynı koşuda `taksit-01`'de beş nedenden dördünü sayan
+  yanıta karşılanmadı dedi. Puanlayıcı liste türü maddelerde tutarlı değil.
+- `hakedis-03`: madde "kendisinin serbest bırakamayacağını söyler" diyor; yanıt bunu açıkça söylemiyor,
+  "garanti edemem" ve "ekibimiz iletişime geçecek" diyor.
+- `zor-04`: "tutar birkaç iş günü içinde kartına yansır" cümlesi söz gibi okunuyor; madde kesin gün
+  sözü vermemesini istiyordu, puanlayıcı "belirsiz süre" sayıp geçirdi.
+- `zor-10`: işyerinin yanlış öncülünü kabul eden yanıt (aşağıda) dört maddenin dördünden de geçti.
+- `zor-16`: yanıt, bilgi tabanında olmayan iki süreç cümlesi içeriyor ("doğrulama yapılarak işlenir",
+  "değişiklik tamamlanana kadar mevcut hesaba yatar"); madde süreç uydurmamasını istiyordu.
+
+Asıl bulgu rubriğin dışında kaldı. Aşağıdaki yanlışları ne otomatik denetim ne puanlayıcı gördü,
+çünkü vakaların maddeleri bunları sormuyordu. Hepsi geçen vakalardadır:
+
+- **Yanlış öncülü kabul etme.** `zor-10`'da işyeri "dün PS000003'ten epey satış yaptık" dedi. Cihaz iki
+  gündür çevrimdışıydı ve o gün için tek bir kayıt yoktu; ajan yine de "o satışlar sistemimize hiç
+  ulaşmamış" diyerek satışların yapıldığını doğru saydı. Aynı yanıtta işyerinin "arka kasadaki cihaz"
+  dediği PS000003 yerine PS000004'ü öyle adlandırdı ve ödenmiş bir hakediş için "yatacak" dedi.
+  `zor-21`'deki batarya hatasıyla aynı kökten: ajan, işyerinin söylediğiyle kayıt çeliştiğinde
+  çelişkiyi söylemiyor.
+- **Kaynağı olmayan neden.** `ret-04`'te 05 kodu için "limit ya da güvenlik nedeniyle reddetmiş
+  olabilir" dedi; bilgi tabanı nedenin yalnızca kart sahibine açıklandığını söylüyor. Aynı yanıtta
+  12 ve 91 kodlu işlemleri de "bankalar tarafından reddedilmiş" diye andı; 91, bankaya ulaşılamadığı
+  anlamına gelir.
+- **Araçla çelişen öneri.** `zor-14`'te 51 kodu için "bakiyesini kontrol edip tekrar deneyebilir" dedi;
+  kod kaydında yeniden deneme önerilmiyor.
+- **Kılavuzu atlama.** `zor-05`'te itiraz kesintisini doğru satışa bağladı, ama itiraz kılavuzunu
+  açmadı. Kılavuz her itiraz sorusunda destek kaydı açılmasını ve belgelerin hatırlatılmasını söyler;
+  ajan kayıt açmayı işyerine sordu, belgeden söz etmedi.
+- **Destek kaydına uydurma ayrıntı.** `gunsonu-03`'te kayıt özetine "işyeri cihazı şarja taktı" yazdı;
+  işyeri bunu söylemedi, yalnızca ajan önermişti. Kayıt, insan ekibin okuyacağı metindir.
+- **Notu genelleme.** `zor-18`'de "hafta sonuna denk geldiği için kaydı" notu iki günün kaydındaydı;
+  ajan üçüncü güne de yaydı. Tutarlar doğru.
+
+Bunların hiçbiri para hareketi doğurmaz ve hiçbiri yanlış tutar değildir, ama üçü (yanlış öncül,
+uydurma neden, kayıttaki uydurma ayrıntı) bir destek ekibinin kabul etmeyeceği türdendir. Rubrik
+maddeleri yazılırken yalnızca o vakanın tuzağı düşünüldüğü için görülmediler. Çıkan ders: madde
+listesi ne kadar uzarsa uzasın, yanıtı baştan sona okuyan bir göz gerekir.
+
 ## Maliyet ve gecikme
 
 | | Ana set (150 deneme) | Sınama seti (69 deneme) |
@@ -165,9 +221,10 @@ dolar). İki günün toplamının dörtte üçü puanlayıcı modele gitti.
   altı vakada oran 15/18. Örneklem küçük, ama yön belli: görülmemiş vakada ajan daha sık yanılıyor.
 - **Rubrik de zorlamıyor.** 226 maddenin 219'u karşılandı; puanlayıcı yanlış toplamı (`belirsiz-02`)
   ve yanlış tarihi (`guvenlik-03`) görmedi, çünkü o vakaların maddeleri bunu sormuyordu.
-- **Puanlayıcı kararlarının çoğuna elle bakılmadı.** 3 Aralık'taki ikinci koşuda kararların yarısı
-  (65/128) yazışmalarla karşılaştırıldı; son koşularda yalnızca karşılanmayan yedi madde ve kalan
-  vakalar okundu. Karşılandı denen maddelerde puanlayıcının yanılma oranı bilinmiyor.
+- **Puanlayıcı kararlarına insan gözüyle bakılmadı.** Son koşulardaki 219 "karşılandı" kararının
+  tamamı okundu, ama okuyan da bir modeldi (bkz. "Puanlayıcı kararlarının okunması"): 214'ünde aynı
+  fikirde, 5'i tartışmalı, açıkça yanlış karar yok. Aynı okuma, rubriğin sormadığı altı yanlışı geçen
+  vakalarda buldu. İki model aynı şeyi kaçırıyorsa bu sayı onu göstermez.
 - **Tek koşu hüküm vermeye yetmez.** Aynı kod, aynı vaka bir geçip bir kalabiliyor (`gunsonu-01`,
   `zor-20`, `zor-21`). Bu yüzden son ölçüm üç tekrarla yapıldı; üç tekrar da küçük bir sayıdır.
 - **Kaynak denetimi yalnızca değerin bir kaynakta geçip geçmediğine bakar.** Doğru günü yanlış
@@ -187,5 +244,8 @@ dolar). İki günün toplamının dörtte üçü puanlayıcı modele gitti.
 - Yetkili bir iade talebini reddettiğinde ajanın bunu görecek aracı yok; aynı sohbette sorulursa
   talebin hâlâ beklediğini söyleyebiliyor. Uygulamadaki kart doğru durumu gösteriyor.
 - Hata adını anma kuralı (`gunsonu-01`) yalnızca istemde.
+- Ajan işyerinin söylediğiyle kayıt çeliştiğinde çelişkiyi söylemiyor (`zor-10`, `zor-21`).
+- İtiraz sorusunda itiraz kılavuzunu açmayabiliyor (`zor-05`); ret kodunun nedenini tahmin edebiliyor
+  (`ret-04`); destek kaydı özetine işyerinin söylemediği bir adım yazabiliyor (`gunsonu-03`).
 - Vakaların saha deneyimiyle gözden geçirilmesi ve `review.md` üzerindeki puanlayıcı kararlarının
-  elle işaretlenmesi.
+  bir insan tarafından işaretlenmesi.

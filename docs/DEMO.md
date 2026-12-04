@@ -3,9 +3,14 @@
 Bu belge demo videosunun akışıdır: ne açılır, ne yazılır, ekranda ne görünmelidir. Rakamlar veri günü
 3 Aralık 2026 ve tohum 42 içindir; aynı komutlarla her seferinde aynı sonucu verir.
 
-Hazır bir parça: iade akışının sessiz ekran kaydı [img/android-iade-akisi.mp4](img/android-iade-akisi.mp4)
-(emülatörden alındı). Anlatımlı video bu akış izlenerek yeniden çekilebilir ya da bu kaydın üzerine
-ses eklenebilir.
+Hazır video: [img/demo.mp4](img/demo.mp4). Aşağıdaki akışın emülatörden alınmış 100 saniyelik kaydı;
+solda uygulama, sağda sahne açıklaması, onay sahnesinde yetkili ekranının görüntüsü, sonda ölçüm
+özeti. Ses yok: anlatım yazıyla verildi. Kayıtta son iki mesaj Türkçe harf içermeyecek biçimde
+yazıldı ("Kart no 4111 1111 1111 1111, bu kartla bir sorun var." ve "PS000003 durumu nedir?"), çünkü
+emülatöre komutla yalnızca ASCII metin yazılabiliyor.
+
+Yalnızca iade akışının açıklamasız kaydı: [img/android-iade-akisi.mp4](img/android-iade-akisi.mp4).
+Sesli anlatım istenirse aynı akış izlenerek yeniden çekilebilir.
 
 ## Hazırlık
 
