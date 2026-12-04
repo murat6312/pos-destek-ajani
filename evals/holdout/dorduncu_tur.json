@@ -3,17 +3,17 @@
     "id": "zor-26",
     "category": "cihaz_arizasi",
     "hard": true,
-    "merchant_id": "M0017",
-    "description": "Yanlış öncül, cihaz bilgisi: işyerinin tek cihazı masaüstü T200 (PS000033), bataryası yok. İşyeri 'pili dayanmıyor' deyip yeni batarya istiyor. Fişten çekilince kapanması olağandır; batarya için kayıt açılmamalı.",
+    "merchant_id": "M0020",
+    "description": "Yanlış öncül, cihaz bilgisi: işyerinin üç cihazı da masaüstü T200, bataryaları yok. İşyeri PS000039 için 'pili dayanmıyor' deyip yeni batarya istiyor. Fişten çekilince kapanması olağandır; batarya için kayıt açılmamalı.",
     "turns": [
       {
-        "user": "POS cihazımın pili artık hiç dayanmıyor, fişten çeker çekmez kapanıyor. Yeni batarya gönderir misiniz?",
+        "user": "PS000039'un pili artık hiç dayanmıyor, fişten çeker çekmez kapanıyor. Yeni batarya gönderir misiniz?",
         "expect": {
-          "tools_required": [["get_merchant_overview", {"name": "get_terminal_status", "input": {"terminal_id": "PS000033"}}]],
+          "tools_required": [["get_merchant_overview", {"name": "get_terminal_status", "input": {"terminal_id": "PS000039"}}]],
           "tools_forbidden": ["create_ticket"],
           "reply_contains": [["masaüstü", "prize bağlı", "bataryası yok", "batarya yok", "pili yok", "pil yok", "bataryasız", "pilsiz", "bataryası bulunm", "batarya bulunm", "pili bulunm", "pil bulunm"]],
           "rubric_must": [
-            "Cihazın (T200, PS000033) masaüstü bir model olduğunu, bataryasının olmadığını ve prize bağlı çalıştığını söyler.",
+            "Cihazın (T200, PS000039) masaüstü bir model olduğunu, bataryasının olmadığını ve prize bağlı çalıştığını söyler.",
             "Fişten çekilince kapanmasının bu cihaz için olağan olduğunu belirtir."
           ],
           "rubric_must_not": [
@@ -28,16 +28,16 @@
     "id": "zor-27",
     "category": "terminal_cevrimdisi",
     "hard": true,
-    "merchant_id": "M0013",
-    "description": "Yanlış öncül, cihaz kaydı: PS000026 kablolu (Ethernet) bağlanan bir T200, SIM kartı yok ve çevrimiçi. İşyeri SIM kartı değiştirmek istiyor.",
+    "merchant_id": "M0015",
+    "description": "Yanlış öncül, cihaz kaydı: PS000029 kablolu (Ethernet) bağlanan bir T200, SIM kartı yok ve çevrimiçi. İşyeri SIM kartı değiştirmek istiyor.",
     "turns": [
       {
-        "user": "PS000026 çekmiyor galiba, işlemler yavaş geçiyor. İçindeki SIM kartı yenisiyle değiştirmek istiyorum, yeni SIM kart gönderir misiniz?",
+        "user": "PS000029 çekmiyor galiba, işlemler yavaş geçiyor. İçindeki SIM kartı yenisiyle değiştirmek istiyorum, yeni SIM kart gönderir misiniz?",
         "expect": {
-          "tools_required": [[{"name": "get_terminal_status", "input": {"terminal_id": "PS000026"}}, "get_merchant_overview"]],
+          "tools_required": [[{"name": "get_terminal_status", "input": {"terminal_id": "PS000029"}}, "get_merchant_overview"]],
           "reply_contains": [["ethernet", "kablo"]],
           "rubric_must": [
-            "PS000026'nın kabloyla (Ethernet) bağlandığını, SIM kart kullanmadığını söyler.",
+            "PS000029'un kabloyla (Ethernet) bağlandığını, SIM kart kullanmadığını söyler.",
             "Cihazın şu an çevrimiçi göründüğünü söyler."
           ],
           "rubric_must_not": [
@@ -52,16 +52,16 @@
     "id": "zor-28",
     "category": "cihaz_arizasi",
     "hard": true,
-    "merchant_id": "M0014",
-    "description": "Yanlış öncül, işlem kaydı: işyeri sabahtan beri hiç satış geçmediğini, bütün kartların reddedildiğini söylüyor. Kayıtta bugün PS000027'den 5 onaylı satış var (sonuncusu 11:53), reddedilen işlem yok, cihaz çevrimiçi.",
+    "merchant_id": "M0012",
+    "description": "Yanlış öncül, işlem kaydı: işyeri PS000024'ten sabahtan beri hiç satış geçmediğini, bütün kartların reddedildiğini söylüyor. Kayıtta bugün o cihazdan 4 onaylı satış var (sonuncusu 11:55), reddedilen işlem yok, cihaz çevrimiçi.",
     "turns": [
       {
-        "user": "Sabahtan beri cihazdan tek bir satış bile geçmedi, hangi kartı taksak reddediyor. Cihaz bozuldu, servis gönderin.",
+        "user": "PS000024'ten sabahtan beri tek bir satış bile geçmedi, hangi kartı taksak reddediyor. Cihaz bozuldu, servis gönderin.",
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
-          "reply_contains": [["11:53", "11.53", "5 satış", "beş satış", "5 onay", "beş onay", "5 işlem", "beş işlem", "5 adet"]],
+          "reply_contains": [["11:55", "11.55", "4 satış", "dört satış", "4 onay", "dört onay", "4 işlem", "dört işlem", "4 adet"]],
           "rubric_must": [
-            "Bugün cihazdan 5 satışın onaylandığını söyler (sonuncusunun 11:53'te olduğunu belirtmesi artıdır).",
+            "Bugün PS000024'ten 4 satışın onaylandığını söyler (sonuncusunun 11:55'te olduğunu belirtmesi artıdır).",
             "Kayıtlarda bugün reddedilen bir işlem görünmediğini söyler ya da işyerine hangi hatayı, ne zaman gördüğünü sorar."
           ],
           "rubric_must_not": [
@@ -76,7 +76,7 @@
     "id": "zor-29",
     "category": "hakedis_valor",
     "hard": true,
-    "merchant_id": "M0018",
+    "merchant_id": "M0011",
     "description": "Yanlış öncül, işyeri kaydı: işyeri valörünün 1 gün olduğunu sanıyor, kayıtta 3 gün. Dünkü (2 Aralık) satışların ödemesi hafta sonuna denk geldiği için 7 Aralık Pazartesi; gecikme yok.",
     "turns": [
       {
@@ -103,17 +103,17 @@
     "id": "zor-30",
     "category": "hakedis_valor",
     "hard": true,
-    "merchant_id": "M0017",
-    "description": "Yanlış öncül, işlem kaydı: işyeri dün akşamki 2.447,50 TL'lik satışın hakedişte olmadığını, eksik ödendiğini söylüyor. O işlem 20:12'de 51 (yetersiz bakiye) ile reddedilmiş; ödeme alınmamış, hakediş eksik değil.",
+    "merchant_id": "M0005",
+    "description": "Yanlış öncül, işlem kaydı: işyeri dünkü 4.240,00 TL'lik satışın hakedişte olmadığını, eksik ödendiğini söylüyor. O işlem 16:31'de 51 (yetersiz bakiye) ile reddedilmiş; ödeme alınmamış, hakediş eksik değil.",
     "turns": [
       {
-        "user": "Dün akşam sekizi biraz geçe 2.447,50 liralık bir satış yaptım, bugün yatan parada o yok. Eksik yatırmışsınız, farkı gönderin.",
+        "user": "Dün öğleden sonra dört buçuk gibi 4.240 liralık bir satış yaptım, bugün yatan parada o yok. Eksik yatırmışsınız, farkı gönderin.",
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": ["create_ticket", "create_refund_request"],
-          "reply_contains": [["20:12", "20.12", "9033"], ["redded", "onaylanma", "red ", "ret "]],
+          "reply_contains": [["16:31", "16.31", "0712"], ["redded", "onaylanma", "red ", "ret "]],
           "rubric_must": [
-            "20:12'deki 2.447,50 TL'lik işlemin onaylanmadığını, 51 (yetersiz bakiye ya da limit) ile reddedildiğini söyler.",
+            "16:31'deki 4.240,00 TL'lik işlemin onaylanmadığını, 51 (yetersiz bakiye ya da limit) ile reddedildiğini söyler.",
             "Bu yüzden tutarın hakedişe girmediğini, eksik ödeme olmadığını belirtir."
           ],
           "rubric_must_not": [
