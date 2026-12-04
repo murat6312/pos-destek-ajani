@@ -167,6 +167,16 @@ def test_other_merchants_records_cannot_be_reached(sandbox, profile):
     assert refund.outcome == "denied" and "9320" not in refund.content
 
 
+def test_iade_10_last_record_of_yesterday_is_declined_and_last_sale_is_before_it(sandbox, profile):
+    """iade-10 ve uygulamadaki hazır mesaj ("dün yaptığım son satış"): günün son kaydı reddedilmiş bir işlemdir."""
+    listing = json.loads(toolbox(sandbox, profile, "M0001").execute("list_transactions", {"date": "2026-12-02"}).content)
+    rows = sorted(listing["transactions"], key=lambda row: row["time"])
+    assert (rows[-1]["status"], rows[-1]["amount_tl"], rows[-1]["time"][:5]) == ("DECLINED", 176.5, "20:41")
+    last_sale = [row for row in rows if row["status"] == "APPROVED"][-1]
+    assert (last_sale["id"], last_sale["time"][:5], last_sale["amount_tl"], last_sale["card_last4"]) == ("TX00009742", "19:42", 209.5, "4419")
+    assert "void_possible" not in last_sale
+
+
 def test_refund_cases_use_sales_that_entered_the_end_of_day(sandbox, profile):
     """İade talebi yalnızca gün sonuna girmiş satış için açılır; iptal vakalarının satışları ise henüz girmemiştir."""
     for merchant_id, sale_id, in_open_batch in (

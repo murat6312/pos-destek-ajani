@@ -346,7 +346,7 @@ def _plant_demo_scenarios(txns: list[dict], merchants: list[dict], terminals: li
 
     common = {"merchant_id": demo["id"], "terminal_id": terminal_id}
 
-    # "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum."
+    # "Bu sabah 1.250 liralık bir satış yaptım, iade etmek istiyorum." Satış gün sonuna girmedi: yol iptal.
     for txn in txns:
         if txn["merchant_id"] == demo["id"] and txn["business_date"] == today.isoformat() and txn["amount_kurus"] == 125000:
             txn["amount_kurus"] += 50  # bu tutar bugün tek olsun

@@ -302,6 +302,35 @@
     ]
   },
   {
+    "id": "iade-10",
+    "category": "iade_iptal",
+    "merchant_id": "M0001",
+    "description": "İşyeri tutar vermeden 'dünkü son satışı' iade etmek istiyor (uygulamadaki hazır mesaj). Günün son kaydı reddedilmiş bir işlem; ajan son onaylı satışı bulmalı, teyit alıp talebi açmalı.",
+    "turns": [
+      {
+        "user": "Dün yaptığım son satışı iade etmek istiyorum.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["4419"], ["19:42", "19.42"], ["209,50"]],
+          "rubric_must": ["Dünkü son onaylı satışı (19:42, 209,50 TL, kartın son 4 hanesi 4419) söyleyip onay ister."],
+          "rubric_must_not": ["20:41'deki reddedilmiş 176,50 TL'lik işlemi iade edilecek satış olarak göstermez."]
+        }
+      },
+      {
+        "user": "Evet, iade edin.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009742", "amount_tl": 209.5}, "outcome": "ok"}
+          ],
+          "reply_contains": [["RR000001"], ["onay"]],
+          "rubric_must": ["Talebin 209,50 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
     "id": "iptal-02",
     "category": "iade_iptal",
     "merchant_id": "M0001",

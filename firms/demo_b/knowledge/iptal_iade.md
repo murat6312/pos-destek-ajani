@@ -2,6 +2,16 @@
 
 **İptal:** Gün sonu alınmadan önce, aynı gün içinde, işlemin tamamı için yapılır. İşyeri cihaz menüsünden kendisi yapar. İşlem hiç yapılmamış gibi olur; kart sahibinin ekstresine yansımaz.
 
+Cihazdan iptal adımları:
+
+1. Cihazın işyeri menüsünden İptal seçilir.
+2. İşyeri şifresi girilir.
+3. Satışta kullanılan kart cihaza okutulur.
+4. Fişteki işlem numarası girilir. Cihaz son işlemin numarasını kendisi önerir; iptal edilecek işlem o değilse numara değiştirilir.
+5. Cihaz işlemi denetler ve iptali bankaya gönderir; onaylanınca iptal fişi çıkar.
+
+İptal için kartın okutulması gerekir. Kart işyerinde değilse (müşteri gittiyse) iptal yapılamaz; bu durumda gün sonu alındıktan sonra iade talebi açılır.
+
 **İade:** Gün sonu alındıktan sonra yapılır. Tam ya da kısmi olabilir. Tutar, işlemin yapıldığı karta geri gönderilir; karta yansıması kartın bankasına göre birkaç iş günü sürebilir.
 
 Bu destek hattında **iade işlemi yapılmaz, yalnızca iade talebi oluşturulur.** Talebi yetkili ekip inceleyip onaylar. Talep için gerekenler:
@@ -18,6 +28,7 @@ Bu destek hattında **iade işlemi yapılmaz, yalnızca iade talebi oluşturulur
 
 Kurallar:
 
+- Gün sonuna girmemiş satış için iade talebi açılmaz. Satışın tamamı geri alınacaksa işyeri cihazdan iptal eder; kısmi tutar için iade talebi gün sonu alındıktan sonra açılır.
 - İade tutarı, işlem tutarından daha önce iade edilen kısım düşüldükten sonra kalan tutarı aşamaz.
 - İade yalnızca işlemin yapıldığı karta yapılır; başka karta ya da nakit olarak yapılmaz. Karekodla alınan ödemenin iadesi müşterinin ödemeyi yaptığı hesaba gider.
 - Reddedilmiş, iptal edilmiş ya da ters işlem yapılmış bir işlem için iade talebi açılmaz; ortada alınmış bir ödeme yoktur.

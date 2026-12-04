@@ -23,7 +23,7 @@
     <string name="chat_welcome_body">Cihaz arızası, hakediş, ret kodu ve iade talebi konularında yazabilirsiniz. Güvenliğiniz için kart numarası paylaşmayın.</string>
     <string name="chat_sample_device">POS\'um işlem almıyor.</string>
     <string name="chat_sample_settlement">Dünkü hakedişim neden eksik yattı?</string>
-    <string name="chat_sample_refund">Sabah çektiğim 1.250 TL\'lik işlemi iade etmek istiyorum.</string>
+    <string name="chat_sample_refund">Dün yaptığım son satışı iade etmek istiyorum.</string>
     <string name="chat_input_hint">Mesajınızı yazın</string>
     <string name="chat_send">Gönder</string>
     <string name="chat_preparing">Yanıt hazırlanıyor</string>
