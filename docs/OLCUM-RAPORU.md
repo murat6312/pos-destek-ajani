@@ -199,8 +199,19 @@ listesi ne kadar uzarsa uzasın, yanıtı baştan sona okuyan bir göz gerekir.
 | Yanıt süresi, en uzun | 12,5 sn | 18,3 sn |
 
 Süre, işyerinin mesajından yanıtın tamamının hazır olmasına kadar geçen zamandır (araç çağrıları
-dahil). Uygulamada yanıt akarak geldiği ve o sırada "Hakediş kayıtlarınız inceleniyor" gibi bir satır
-göründüğü için işyeri ilk tepkiyi bundan önce görür; ilk parçaya kadar geçen süre ayrıca ölçülmedi.
+dahil). Uygulamada işyeri bunu beklemez: önce "Hakediş kayıtlarınız inceleniyor" gibi bir satır, sonra
+akan metni görür. Bu ayrıca ölçüldü: ana setin 53 vakasının ilk mesajı çalışan HTTP servisine
+gönderildi ve olayların geliş anı kaydedildi (`scripts/ilk_tepki_suresi.py`, tek koşu, aynı makine).
+
+| | Ortanca | Yüzde 90'lık dilim | En uzun |
+|---|---|---|---|
+| Ekranda ilk değişiklik (araç satırı ya da metin) | 1,3 sn | 1,7 sn | 2,2 sn |
+| Yanıt metninin ilk parçası | 3,1 sn | 5,7 sn | 9,3 sn |
+| Yanıtın tamamı | 4,6 sn | 7,7 sn | 11,2 sn |
+
+İşyeri bir buçuk saniye içinde bir şeyin yapıldığını görüyor; okumaya başlaması ortalama üç saniyeyi
+buluyor. Aradaki fark araç çağrılarıdır: metnin geç başladığı mesajlar (`cihaz-06` 9,3 sn, `cihaz-03`
+8,0 sn) iki ya da üç araç çağıran mesajlardır.
 
 Sistem istemi ve araç tanımları yaklaşık 5.500 token tutuyor ve ilk çağrıdan sonra önbellekten
 okunuyor: ana setin üç tekrarında girdinin yüzde 93'ü önbellekten okundu. Bu yüzden maliyetin yarıdan
@@ -212,6 +223,47 @@ vaka başına 0,02 ila 0,03 dolar, ajanı çalıştırmanın yaklaşık 25 katı
 Harcama: 3 Aralık'taki bütün koşular 2,48 dolar, 4 Aralık'takiler yaklaşık 2,4 dolar tuttu (kayıtlı
 koşular 2,22 dolar; yarıda kesilen iki koşu ve uygulamadan elle gönderilen mesajlar yaklaşık 0,2
 dolar). İki günün toplamının dörtte üçü puanlayıcı modele gitti.
+
+## Gece eklenenler
+
+Buraya kadarki sayılar 50 ve 23 vakalık setlerle yapılan üç tekrarlı ölçüme aittir. O ölçümden sonra
+aşağıdakiler eklendi. Her biri küçük ölçümlerle denendi; üç tekrarlı tam ölçüm yenilenmedi, bu yüzden
+özet tablosu değiştirilmedi. Setler bugün 53 ve 25 vakadır.
+
+### İade talebinin sonucu
+
+Ajan iade talebini açıyor ama yetkilinin kararını göremiyordu. İşyeri "talebim ne oldu" diye sorduğunda
+konuşmanın başındaki bilgiyle "onay bekliyor" diyebiliyordu, talep o arada reddedilmiş olsa bile.
+
+Değişiklik: satış kaydı o satış için açılmış iade taleplerini durumlarıyla taşıyor (onay bekliyor,
+onaylandı, reddedildi; adaptör sözleşmesine eklendi). Sistem istemine bir cümle girdi: talebin sonucu
+sorulursa konuşmadaki eski bilgiyle yanıtlama, kayda yeniden bak; ret nedenini tahmin etme. Vaka
+biçimine `operator_decision` alanı eklendi: o turdan önce yetkilinin kararı sahte API'ye işlenir,
+böylece "iki tur arasında karar verildi" durumu ölçülebilir.
+
+| Ölçüm | Sonuç |
+|---|---|
+| Ana sete eklenen üç vaka (`iade-07` ret, `iade-08` onay, `iade-09` hâlâ bekliyor), üç tekrar | 9/9 deneme |
+| Hiçbir koşudan önce yazılan iki sınama vakası (`zor-24`, `zor-25`), üç tekrar | 6/6 deneme |
+| Ana setin tamamı (53 vaka), tek koşu | 53/53 vaka |
+| Sınama setinin tamamı (25 vaka), tek koşu | 23/25 vaka (`zor-20`, `zor-21` yine kaldı) |
+
+Dökümler: [`yeni-vakalar-ana`](../evals/runs/2026-12-04-talep-sonucu-yeni-vakalar-ana/),
+[`yeni-vakalar-sinama`](../evals/runs/2026-12-04-talep-sonucu-yeni-vakalar-sinama/),
+[`ana`](../evals/runs/2026-12-04-talep-sonucu-ana/),
+[`sinama`](../evals/runs/2026-12-04-talep-sonucu-sinama/). Aynı akış çalışan servislerle elle de
+denendi: talep açıldı, yetkili ekranından reddedildi, "Talebim ne oldu?" sorusunda ajan kaydı yeniden
+okuyup reddi söyledi, nedeninin kayıtta olmadığını belirtip destek kaydı önerdi.
+
+Dökümlerde görülen ama peşine düşülmeyen üç ifade kusuru:
+
+- Ret yanıtında "tutar hâlâ müşterinin kartında" dedi; doğrusu tutarın işyerinde kaldığıdır.
+- `iade-09`'un bir denemesinde, talep beklerken, kaynağı olmayan bir doldurma cümlesi kurdu.
+- `zor-25`'te üç denemenin ikisinde, talep onaylandıktan sonra, önceki turda "onay bekliyor" dediği
+  için özür diledi; o cümle söylendiği anda doğruydu. Vaka sınama setinde olduğu için düzeltilmedi.
+
+Kalan eksik: yetkili reddederken bir gerekçe yazamıyor, kayıtta da tutulmuyor. Ajan bu yüzden nedeni
+söyleyemiyor ve işyerini destek kaydına yönlendiriyor.
 
 ## Bu sayıların göstermedikleri
 

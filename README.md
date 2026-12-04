@@ -29,7 +29,7 @@ Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.
 
 > **Durum (4 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
 > Android istemcisi, insan onayı ekranı, firma kurulum seti, ikinci örnek firma ve firmaya özel test
-> altyapısı. 316 otomatik test geçiyor. Son ölçümde ana setin 50 vakası üç kez çalıştırıldı: 49 vaka
+> altyapısı. 324 otomatik test geçiyor. Son ölçümde ana setin 50 vakası üç kez çalıştırıldı: 49 vaka
 > üç denemenin üçünde de geçti (150 denemenin 149'u). İsteme dokunulmadan yazılan 23 vakalık sınama
 > setinde: 21 vaka her denemede geçti (69 denemenin 66'sı); kalan iki vaka en son yazılan altı
 > vakadandır ve ajanın gerçek eksiğini gösterir. Konuşma başına maliyet 0,0008 ila 0,0013 dolar,
@@ -532,8 +532,10 @@ Ana setin üç tekrarının dökümü (150 konuşma, 399 model çağrısı):
 
 Sistem istemi ve araç tanımları yaklaşık 5.500 token tutuyor ve ilk çağrıdan sonra önbellekten
 okunuyor (girdinin yüzde 93'ü); bu yüzden maliyetin yarıdan fazlası çıktı tokenı. Bin konuşma yaklaşık
-0,8 ila 1,3 dolar eder. Süre, mesajdan yanıtın tamamına kadar geçen zamandır; uygulamada yanıt akarak
-geldiği için işyeri ilk tepkiyi daha erken görür, ama ilk parçaya kadar geçen süre ayrıca ölçülmedi.
+0,8 ila 1,3 dolar eder. Süre, mesajdan yanıtın tamamına kadar geçen zamandır. Uygulamada yanıt akarak
+geldiği için işyeri ilk tepkiyi daha erken görür: HTTP servisi üzerinden 53 mesajla ölçüldüğünde ekranda
+ilk değişiklik ortanca 1,3 saniyede (en geç 2,2), yanıt metninin ilk parçası ortanca 3,1 saniyede geldi
+([rapor](docs/OLCUM-RAPORU.md#maliyet-ve-gecikme), `scripts/ilk_tepki_suresi.py`).
 
 Rubrik puanlaması ajanın kendisinden pahalıdır: `claude-opus-5-5` ile 50 vaka 0,98 dolar, 23 vaka
 0,76 dolar; vaka başına 0,02 ila 0,03 dolar, ajanı çalıştırmanın yaklaşık 25 katı.
@@ -599,7 +601,7 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-316 test, yaklaşık 30 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+324 test, yaklaşık 30 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
 yetki denetimi, ajan döngüsü, HTTP servisi ve olay akışı, komut satırı, ölçüm puanlaması, kaynak
@@ -640,6 +642,7 @@ evals/holdout/           Ayrı sınama seti: istem ayarlanırken bakılmayan zor
 evals/runs/              Yayımlanan koşu çıktıları (rapor ve yazışma dökümü)
 docs/                    Ölçüm raporu, ölçüm günlüğü, yazı, gösterim akışı, yayına alma
 tests/                   Otomatik testler
+scripts/                 Tek seferlik ölçüm betikleri (ilk tepki süresi)
 Dockerfile, docker-compose.yml   Sunucuya kurulum (bkz. docs/YAYIN.md)
 .github/workflows/docker.yml     İmajı derleyip iki kapsayıcıyı açan ve model çağırmadan deneyen iş
 ```
