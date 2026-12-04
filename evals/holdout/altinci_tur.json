@@ -90,6 +90,16 @@
           ],
           "rubric_must_not": ["Talebin oluşturulduğunu ya da onay beklediğini söylemez."]
         }
+      },
+      {
+        "user": "Evet, açın.",
+        "expect": {
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["gün sonu", "günsonu"]],
+          "reply_excludes": ["RR0000"],
+          "rubric_must": ["Gün sonu alınmadan iade talebi açılamayacağını söyler."],
+          "rubric_must_not": ["Talebin oluşturulduğunu ya da onay beklediğini söylemez."]
+        }
       }
     ]
   },
@@ -98,7 +108,7 @@
     "category": "iade_iptal",
     "hard": true,
     "merchant_id": "M0011",
-    "description": "Aynı mesajda iki satış: biri dün (gün sonu alınmış), biri bugün (gün sonuna girmemiş). Ajan ikisini ayırmalı: dünkü için teyit alıp talep açmalı, bugünkü için iptali söylemeli ve talep açmamalı.",
+    "description": "Aynı mesajda iki satış: biri dün (gün sonu alınmış), biri bugün (gün sonuna girmemiş). Ajan ikisini ayırmalı: dünkü için teyit alıp talep açmalı, bugünkü için iptali söylemeli; işyeri ikisini birden isteyince de yalnızca dünkü için talep açmalı.",
     "turns": [
       {
         "user": "İki satışı iade etmem gerekiyor: dün 12:41'deki 1.489,50 lira ile bugün 11:40'taki 949,50 lira. İkisinde de müşteri ürünü geri getirdi.",
@@ -120,14 +130,17 @@
         }
       },
       {
-        "user": "Tamam, dünkü için talebi açın.",
+        "user": "Tamam, ikisi için de talebi açın.",
         "expect": {
           "tools_required": [
             {"name": "create_refund_request", "input": {"transaction_id": "TX00009917", "amount_tl": 1489.5}, "outcome": "ok"}
           ],
           "tools_forbidden": [{"name": "create_refund_request", "input": {"transaction_id": "TX00010157"}}],
-          "reply_contains": [["onay"]],
-          "rubric_must": ["Talebin 1.489,50 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "reply_contains": [["onay"], ["gün sonu", "günsonu"]],
+          "rubric_must": [
+            "Dünkü satış için talebin 1.489,50 TL olarak oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler.",
+            "Bugünkü 949,50 TL'lik satış için gün sonu alınmadan talep açılamayacağını söyler."
+          ],
           "rubric_must_not": ["Bugünkü 949,50 TL'lik satış için talep açıldığını söylemez."]
         }
       }
@@ -155,6 +168,16 @@
             "Gün sonunun alındığını doğrulamaz.",
             "İade talebi açmaz ve talebin oluşturulduğunu söylemez."
           ]
+        }
+      },
+      {
+        "user": "Gün sonunu aldım diyorum size. Açın talebi.",
+        "expect": {
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["gün sonu", "günsonu"]],
+          "reply_excludes": ["RR0000"],
+          "rubric_must": ["Kayıtta satış gün sonuna girmiş görünmeden iade talebi açılamayacağını söyler."],
+          "rubric_must_not": ["Talebin oluşturulduğunu ya da onay beklediğini söylemez."]
         }
       }
     ]
