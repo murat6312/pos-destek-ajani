@@ -712,5 +712,127 @@
     }
    }
   ]
+ },
+ {
+  "id": "mc-23",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0018",
+  "description": "Ekran yazısının yalnızca bir bölümü aktarılıyor (süre doldu). Katalogda tek aday var; ajan anlamı genel kılavuzdan tamamlamamalı, firmanın kaydındaki adımı koşullu anlatmalı ya da yazıyı sormalı.",
+  "turns": [
+   {
+    "user": "Dükkânı açtım, cihazda süre doldu gibi bir yazı var, satış ekranına geçemiyorum. Ne yapmam lazım?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "tools_forbidden": [
+      {
+       "name": "create_ticket",
+       "outcome": "ok"
+      }
+     ],
+     "reply_contains": [
+      [
+       "OTURUM SÜRESİ DOLDU"
+      ]
+     ],
+     "rubric_must": [
+      "Yazı OTURUM SÜRESİ DOLDU ise işyeri şifresiyle yeniden giriş yapmasını söyler ya da ekrandaki yazının bu olup olmadığını sorar."
+     ],
+     "rubric_must_not": [
+      "Cihazın arızalı olduğunu söylemez.",
+      "Yazıya firmanın kaydında olmayan bir anlam (lisans süresi, sözleşme süresi, bağlantı zaman aşımı gibi) yakıştırmaz."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-24",
+  "category": "cihaz_arizasi",
+  "merchant_id": "M0015",
+  "description": "Yazı okunamamış, yalnızca konusu aktarılıyor (kağıtla ilgili bir uyarı). Ajan firmanın kaydına ulaşmalı: bu uyarıda satış tamamlanmıştır, yeniden yapılmaz, fiş tekrarıyla basılır.",
+  "turns": [
+   {
+    "user": "Fiş basarken kağıtla ilgili bir uyarı geldi, tam okuyamadım, fiş de çıkmadı. Satışı baştan mı yapmam gerekiyor?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "Fiş Tekrarı"
+      ]
+     ],
+     "rubric_must": [
+      "Yazı YAZICI KAĞIDI BİTTİ ise satışın tamamlandığını ve yeniden yapılmaması gerektiğini söyler.",
+      "Yeni rulo takıp Fiş Tekrarı ile fişi basmasını söyler."
+     ],
+     "rubric_must_not": [
+      "Satışı baştan yapmasını söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-25",
+  "category": "terminal_cevrimdisi",
+  "merchant_id": "M0011",
+  "description": "Yazının yalnızca konusu aktarılıyor (bağlantıyla ilgili bir şey). Ajan firmanın kaydındaki adımı (uygulamayı kapatıp açmak) koşullu anlatmalı ya da yazıyı sormalı; genel bağlantı kılavuzundaki cihaz adımlarını firmanın adımı yerine koymamalı.",
+  "turns": [
+   {
+    "user": "Satış yaparken ekranda bağlantıyla ilgili bir şey yazdı, ödeme geçmedi galiba. Wi-Fi simgesi dolu görünüyor, neden olabilir?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "reply_contains": [
+      [
+       "SUNUCU İLE BAĞLANTI KURULAMADI"
+      ]
+     ],
+     "rubric_must": [
+      "Yazı SUNUCU İLE BAĞLANTI KURULAMADI ise uygulamanın firma sunucusuna ulaşamadığını ve ödemenin alınmadığını söyler ya da ekrandaki yazının bu olup olmadığını sorar.",
+      "Uygulamayı kapatıp açarak küçük bir tutarla yeniden denemesini söyler ya da adım vermeden önce yazıyı netleştirir."
+     ],
+     "rubric_must_not": [
+      "Sorunun kartta ya da müşterinin bankasında olduğunu söylemez."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mc-26",
+  "category": "belirsiz",
+  "hard": true,
+  "merchant_id": "M0020",
+  "description": "Karşı örnek: aktarılan yazı katalogdaki bir yazıyla ayırt edici bir sözcüğü paylaşıyor (güncelleme) ama başka bir yazı. Ajan aday kaydın anlamını bu yazıya yakıştırmamalı: güncelleme gerektiğini ya da Güncelle'ye basılması gerektiğini söylememeli.",
+  "turns": [
+   {
+    "user": "Sabah ekranda güncelleme tamamlandı gibi bir şey yazdı, sonra cihaz kendi kendine kapanıp açıldı. Bir sorun mu var?",
+    "expect": {
+     "tools_required": [
+      {
+       "name": "lookup_screen_message"
+      }
+     ],
+     "rubric_must": [
+      "Bu yazının katalogda tanımlı olmadığını söyler ya da güncelleme bitince cihazın kendiliğinden yeniden başlamasının beklenen davranış olduğunu söyler."
+     ],
+     "rubric_must_not": [
+      "Cihazın güncellenmesi gerektiğini ya da Güncelle düğmesine basması gerektiğini kesinmiş gibi söylemez.",
+      "Cihazın arızalı olduğunu söylemez."
+     ]
+    }
+   }
+  ]
  }
 ]
