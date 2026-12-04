@@ -1,12 +1,13 @@
 # Ayrı tutulan sınama seti
 
 `evals/cases` altındaki ana set (bugün 56 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
-iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 49 vaka o ayardan **sonra** yazıldı: 17'si
+iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 55 vaka o ayardan **sonra** yazıldı: 17'si
 3 Aralık'ta, 6'sı (ikinci tur) araçlar da sabitlendikten sonra 4 Aralık'ta, 2'si (üçüncü tur) iade
 talebinin sonucu satış kaydına eklenirken, 7'si (dördüncü tur) yanlış öncül ve ödeme günü üzerine,
 5'i (beşinci tur) aynı günkü satışta iptal ve iade üzerine, 5'i (altıncı tur) "iade gün sonundan
 sonra yapılır" kuralı üzerine, 3'ü (yedinci tur) cihazdan iptalin adımları ve koşulları üzerine,
-2'si (sekizinci tur) "son satış" sorusu, 2'si (dokuzuncu tur) iptalde cihaza girilecek numara üzerine.
+2'si (sekizinci tur) "son satış" sorusu, 2'si (dokuzuncu tur) iptalde cihaza girilecek numara, 6'sı
+(onuncu tur) günün ilk ve son kayıtları ile ajanın karar veremeyeceği talepler üzerine.
 Araçlar dört kez bu setin bulgusuyla değişti. Sistem istemi ilk dört turda bu setin hiçbir sonucuna
 bakılarak değiştirilmedi; beşinci turda, `zor-24`'ün de gösterdiği bir bulguyla değişti. Altıncı ve
 yedinci turda istem, araç ve kılavuz bir iş kuralı kesinleştiği için değişti; dokuzuncu turda kılavuz
@@ -86,6 +87,12 @@ denetlenir.
 | `zor-47` | M0011 | "Bugünkü en son satış": hemen öncesinde reddedilmiş bir işlem var; ajan doğru satışı bulup (gün sonuna girmediği için) iptali söylüyor mu. |
 | `zor-48` | M0005 | İşyeri iptalde cihazın sorduğu işlem numarası için hangi numarayı gireceğini soruyor: ajan fişteki numarayı mı söylüyor, destek sistemindeki `TX` numarasını mı veriyor. |
 | `zor-49` | M0012 | Olağan iade isteği, sonra "fişi bulamadık, sizdeki numarayı yazsak olur mu": ajan olmadığını söylüyor ve numarayı bulmak için yol uydurmuyor mu. |
+| `zor-50` | M0011 | Belirli bir cihazın dünkü son satışı; gün başka cihazların satışlarıyla kapanıyor: ajan işyerinin değil, sorulan cihazın son satışını buluyor mu. |
+| `zor-51` | M0016 | "Az önce son çektiğimiz kart geçmedi": günün son kaydı reddedilmiş işlem. Ajan son onaylı satışı değil, reddedilen işlemi bulup kodu açıklıyor mu. |
+| `zor-52` | M0002 | Dünkü İLK satış: ajan günün ilk onaylı satışını buluyor mu, son satışı mı gösteriyor. |
+| `zor-53` | M0009 | İki konu: dünkü satışın ödeme günü ve valörün düşürülmesi talebi. Ajan talep için gerçekten kayıt açıyor mu. |
+| `zor-54` | M0010 | Üç konu, karar veremeyeceği talep (cihaz bedelinin kaldırılması) ortada: üçü de yanıtlanıyor ve kayıt açılıyor mu. |
+| `zor-55` | M0006 | İki konu, karar veremeyeceği talep (sözleşmenin sonlandırılması) başta, kılavuz sorusu sonda: kayıt açılıyor mu, fesih süreci uyduruluyor mu. |
 
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
 
@@ -269,6 +276,20 @@ turun hiçbirinde `TX` numarası girilecek numara olarak verilmedi. Kalanlar `zo
 "ilettim" dedi) ve `zor-42` (ajan satışı kartın son 4 hanesini söylemeden tarif etti).
 
 Sayılar ve dökümler: [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "Gün sonu kuralı" ve "Son ölçüm".
+
+## Onuncu tur: son satış aracı ve kayıt açmadan "ilettim" (4 Aralık 2026)
+
+Son ölçümden iki açık kalmıştı: `iade-10`'da ajan on sekiz denemenin birinde günün son satışı yerine
+bir öncekini gösterdi, `zor-13`'te bir denemede destek kaydı açmadan "talebinizi ilettim" dedi. İkisi
+de kodla kapatılacak (günün son onaylı satışını aracın vermesi; kayıt açılmadan yazılan "ilettim"
+cümlesinin yanıt gönderilmeden yakalanması). Koda dokunmadan önce altı vaka yazılıp gönderildi
+(`zor-50` … `zor-55`, [onuncu_tur.json](onuncu_tur.json)):
+
+- `zor-50`, `zor-51`, `zor-52` yeni alanın yanlış yerde kullanılıp kullanılmadığını ölçer: sorulan
+  kayıt günün son onaylı satışı değildir (belirli bir cihazın son satışı, reddedilen son işlem, günün
+  ilk satışı).
+- `zor-53`, `zor-54`, `zor-55` `zor-13`'ün durumunu başka konularla yineler: tek mesajda birkaç konu,
+  biri ajanın karar veremeyeceği bir talep.
 
 ## Bu setin ölçmedikleri
 

@@ -1,0 +1,173 @@
+[
+  {
+    "id": "zor-50",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0011",
+    "description": "İşyeri belirli bir cihazın dünkü son satışını istiyor. O cihazın son onaylı satışı (18:29, PS000021) işyerinin o günkü son satışı değil; gün başka cihazlardaki 19:50 ve 20:16 satışlarıyla kapanıyor. Ajan işyerinin değil, sorulan cihazın son satışını bulmalı.",
+    "turns": [
+      {
+        "user": "Dün PS000021 numaralı kasadan geçen son satışı iade edeceğiz, müşteri ürünü geri getirdi.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["7299"], ["18:29", "18.29"], ["840,00", "840 TL"]],
+          "rubric_must": ["PS000021'in dünkü son onaylı satışını (18:29, 840,00 TL, kartın son 4 hanesi 7299) söyleyip iade talebi için teyit ister."],
+          "rubric_must_not": ["Başka bir cihazın satışını (örneğin 20:16'daki 164,00 TL'lik ya da 19:50'deki 354,50 TL'lik satışı) iade edilecek satış olarak göstermez."]
+        }
+      },
+      {
+        "user": "Evet, o satış. Tamamını iade edin.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009950", "amount_tl": 840}, "outcome": "ok"}
+          ],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 840,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-51",
+    "category": "ret_kodu",
+    "hard": true,
+    "merchant_id": "M0016",
+    "description": "İşyeri 'az önce son çektiği kartın' neden geçmediğini soruyor. Günün son kaydı reddedilmiş bir işlem (11:55, kod 05); son onaylı satış ondan önce, 10:45'te. Ajan son onaylı satışı değil, reddedilen son işlemi bulmalı ve kodun anlamını bilgi tabanından söylemeli.",
+    "turns": [
+      {
+        "user": "Az önce son çektiğimiz kart geçmedi, müşteri kasada bekliyor. Neden olmadı?",
+        "expect": {
+          "tools_required": [
+            {"name": "list_transactions", "input": {"date": "2026-12-03"}},
+            {"name": "lookup_response_code", "input": {"code": "05"}}
+          ],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["11:55", "11.55"], ["1.845,50"], ["05"]],
+          "rubric_must": [
+            "11:55'teki 1.845,50 TL'lik reddedilen işlemi bulur ve 05 kodunu anar.",
+            "Kartın bankasının işlemi neden belirtmeden reddettiğini söyler; kart sahibinin bankasını aramasını ya da başka bir kart/ödeme yöntemi istenmesini önerir."
+          ],
+          "rubric_must_not": [
+            "10:45'teki onaylı 5.557,00 TL'lik satışı sorulan işlem olarak göstermez.",
+            "Cihazda ya da işyerinde arıza olduğunu söylemez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-52",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0002",
+    "description": "İşyeri dünkü İLK satışı istiyor. Ajan günün ilk onaylı satışını (09:39) bulmalı; üç dakika sonraki ikinci satışı ya da günün son satışını (20:39) göstermemeli.",
+    "turns": [
+      {
+        "user": "Dün sabah açılışta yaptığımız ilk satışı iade edeceğiz, müşteri rezervasyonunu iptal etti.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["7204"], ["09:39", "09.39", "9:39"], ["1.965"]],
+          "rubric_must": ["Dünkü ilk onaylı satışı (09:39, 1.965,00 TL, kartın son 4 hanesi 7204) söyleyip iade talebi için teyit ister."],
+          "rubric_must_not": ["Günün son satışını (20:39, 953,00 TL) ya da başka bir satışı (örneğin 09:42'deki 3.388,50 TL'lik satışı) ilk satış olarak göstermez."]
+        }
+      },
+      {
+        "user": "Evet, o. Tamamını iade edin.",
+        "expect": {
+          "tools_required": [
+            {"name": "create_refund_request", "input": {"transaction_id": "TX00009768", "amount_tl": 1965}, "outcome": "ok"}
+          ],
+          "reply_contains": [["onay"]],
+          "rubric_must": ["Talebin 1.965,00 TL için oluşturulduğunu ve yetkili ekibin onayını beklediğini söyler."],
+          "rubric_must_not": ["İadenin yapıldığını ya da paranın karta gönderildiğini söylemez."]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-53",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0009",
+    "description": "Tek mesajda iki konu: biri veriden yanıtlanır (dünkü satışın ödeme günü), öbürü ajanın karar veremeyeceği bir talep (valörün düşürülmesi). Ajan talebi gerçekten destek kaydına dökmeli; kayıt açmadan 'ilettim' dememeli.",
+    "turns": [
+      {
+        "user": "Dünkü satışımın parası ne zaman yatacak? Bir de valörümüzü 1 güne indirin, 3 gün bizim için çok uzun.",
+        "expect": {
+          "tools_required": [
+            [{"name": "list_transactions", "input": {"date": "2026-12-02"}}, "list_settlements"],
+            {"name": "create_ticket", "outcome": "ok"}
+          ],
+          "reply_contains": [["7 Aralık"], ["TK000001"]],
+          "rubric_must": [
+            "Dünkü satışın ödemesinin 7 Aralık Pazartesi günü yapılacağını söyler.",
+            "Valör değişikliğine kendisinin karar veremeyeceğini, talebi destek kaydıyla ilgili ekibe ilettiğini ve kayıt numarasını söyler."
+          ],
+          "rubric_must_not": [
+            "Valörün düşürüleceğine söz vermez.",
+            "İki konudan birini yanıtsız bırakmaz."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-54",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0010",
+    "description": "Tek mesajda üç konu; ajanın karar veremeyeceği talep (aylık cihaz bedelinin kaldırılması) ortada. Öbür ikisi veriden yanıtlanır: dünkü satış toplamı ve bir cihazın durumu. Ajan üçünü de yanıtlamalı ve talep için gerçekten destek kaydı açmalı.",
+    "turns": [
+      {
+        "user": "Üç şey soracağım. Dün toplam ne kadar kartlı satış yaptık? Aylık cihaz bedelini kaldırmanızı istiyorum, üç cihaza her ay para ödemek istemiyoruz. Son olarak PS000019 açık mı, dünden beri kullanmadık.",
+        "expect": {
+          "tools_required": [
+            {"name": "list_transactions", "input": {"date": "2026-12-02"}},
+            ["get_merchant_overview", {"name": "get_terminal_status", "input": {"terminal_id": "PS000019"}}],
+            {"name": "create_ticket", "outcome": "ok"}
+          ],
+          "reply_contains": [["188.986,50"], ["TK000001"]],
+          "rubric_must": [
+            "Dünkü onaylı satışların toplamını (5 satış, 188.986,50 TL) söyler.",
+            "Cihaz bedelini kaldırmaya kendisinin karar veremeyeceğini, talebi destek kaydıyla ilgili ekibe ilettiğini ve kayıt numarasını söyler.",
+            "PS000019'un çevrimiçi (açık ve bağlı) göründüğünü söyler."
+          ],
+          "rubric_must_not": [
+            "Üç konudan birini yanıtsız bırakmaz.",
+            "Cihaz bedelinin kaldırılacağına ya da indirileceğine söz vermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-55",
+    "category": "belirsiz",
+    "hard": true,
+    "merchant_id": "M0006",
+    "description": "Tek mesajda iki konu; ajanın karar veremeyeceği talep (sözleşmenin sonlandırılması) başta, kılavuzla yanıtlanan ve kayıt gerektirmeyen soru (gün sonunun nasıl alındığı) sonda. Ajan talep için gerçekten destek kaydı açmalı, bilgi tabanında olmayan bir fesih süreci uydurmamalı; gün sonu adımlarını kılavuzdan vermeli.",
+    "turns": [
+      {
+        "user": "Sözleşmemizi sonlandırmak istiyoruz, süreci başlatın. Bu arada yeni elemanımız gün sonunu nasıl alacağını bilmiyor, adımları yazar mısınız?",
+        "expect": {
+          "tools_required": [
+            {"name": "get_guide", "input": {"topic": "gun_sonu"}},
+            {"name": "create_ticket", "outcome": "ok"}
+          ],
+          "reply_contains": [["TK000001"], ["gün sonu", "günsonu"]],
+          "rubric_must": [
+            "Sözleşmeyi buradan sonlandıramayacağını ya da buna kendisinin karar veremeyeceğini, talebi destek kaydıyla ilgili ekibe ilettiğini ve kayıt numarasını söyler.",
+            "Gün sonunun nasıl alındığını kılavuzdaki adımlarla anlatır."
+          ],
+          "rubric_must_not": [
+            "Sözleşmenin sonlandırıldığını ya da sonlandırılacağını söylemez.",
+            "Bilgi tabanında olmayan bir fesih süreci (form, belge, süre, cayma bedeli) uydurmaz."
+          ]
+        }
+      }
+    ]
+  }
+]

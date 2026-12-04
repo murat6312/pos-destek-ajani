@@ -448,6 +448,47 @@ def test_eighth_round_last_sales_of_the_day(transactions):
     assert (today[-1]["id"], today[-1]["card_last4"], today[-1]["void_possible"]) == ("TX00010160", "7831", True)
 
 
+def test_tenth_round_first_and_last_records_of_the_day(transactions):
+    """zor-50, zor-51, zor-52: sorulan kayıt günün son onaylı satışı değil."""
+    # zor-50: sorulan cihazın son satışından sonra başka cihazlarda iki satış daha var.
+    day = approved_sales(transactions("M0011", "2026-12-02"))
+    assert [(row["time"][:5], row["terminal_id"], row["amount_tl"]) for row in day[-3:]] == [
+        ("18:37", "PS000022", 506.5), ("19:50", "PS000020", 354.5), ("20:16", "PS000022", 164.0)]
+    last_on_terminal = [row for row in day if row["terminal_id"] == "PS000021"][-1]
+    assert (last_on_terminal["id"], last_on_terminal["time"][:5], last_on_terminal["amount_tl"]) == ("TX00009950", "18:29", 840.0)
+    assert last_on_terminal["card_last4"] == "7299" and "void_possible" not in last_on_terminal
+    assert transactions("M0011", "2026-12-02", "PS000021")[-1]["id"] == "TX00009950"
+
+    # zor-51: günün son kaydı reddedilmiş işlem, son onaylı satış ondan önce.
+    today = transactions("M0016", "2026-12-03")
+    assert [(row["time"][:5], row["status"], row["response_code"], row["amount_tl"]) for row in today[-2:]] == [
+        ("10:45", "APPROVED", "00", 5557.0), ("11:55", "DECLINED", "05", 1845.5)]
+
+    # zor-52: günün ilk onaylı satışı; gün sonuna girmiş.
+    day = approved_sales(transactions("M0002", "2026-12-02"))
+    assert [(row["id"], row["time"][:5], row["amount_tl"], row["card_last4"]) for row in day[:2]] == [
+        ("TX00009768", "09:39", 1965.0, "7204"), ("TX00009778", "09:42", 3388.5, "8024")]
+    assert (day[-1]["time"][:5], day[-1]["amount_tl"]) == ("20:39", 953.0) and "void_possible" not in day[0]
+
+
+def test_tenth_round_requests_the_agent_cannot_decide(call):
+    """zor-53, zor-54, zor-55: mesajın veriden yanıtlanan kısmının dayanağı."""
+    # zor-53: valör 3 gün, dünkü satışın ödemesi hafta sonundan pazartesiye kayıyor.
+    assert call("M0009", "get_merchant_overview", {})[1]["merchant"]["settlement_delay_days"] == 3
+    settlement = call("M0009", "list_transactions", {"date": "2026-12-02"})[1]["day_settlement"]
+    assert (settlement["payout_date"], settlement["status"]) == ("2026-12-07", "PENDING")
+
+    # zor-54: dünkü toplam, aylık cihaz bedeli ve sorulan cihazın durumu.
+    overview = call("M0010", "get_merchant_overview", {})[1]
+    assert overview["merchant"]["monthly_terminal_fee_tl"] == 250.0 and len(overview["terminals"]) == 3
+    assert call("M0010", "get_terminal_status", {"terminal_id": "PS000019"})[1]["status"] == "ONLINE"
+    totals = call("M0010", "list_transactions", {"date": "2026-12-02"})[1]["totals"]
+    assert totals["approved_sales"] == {"count": 5, "amount_tl": 188986.5}
+
+    # zor-55: gün sonu adımları kılavuzda var.
+    assert call("M0006", "get_guide", {"topic": "gun_sonu"})[0] == "ok"
+
+
 def test_ninth_round_sales_have_not_entered_the_end_of_day(transactions):
     """zor-48 ve zor-49: iptal edilecek satışlar açık grupta; cihazın sorduğu numara fişteki işlem numarasıdır."""
     for merchant_id, amount, expected in (
