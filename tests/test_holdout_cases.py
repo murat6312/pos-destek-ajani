@@ -446,3 +446,14 @@ def test_eighth_round_last_sales_of_the_day(transactions):
     assert [(row["time"][:5], row["status"], row["amount_tl"]) for row in today[-3:]] == [
         ("11:40", "APPROVED", 949.5), ("11:45", "DECLINED", 416.0), ("11:46", "APPROVED", 432.5)]
     assert (today[-1]["id"], today[-1]["card_last4"], today[-1]["void_possible"]) == ("TX00010160", "7831", True)
+
+
+def test_ninth_round_sales_have_not_entered_the_end_of_day(transactions):
+    """zor-48 ve zor-49: iptal edilecek satışlar açık grupta; cihazın sorduğu numara fişteki işlem numarasıdır."""
+    for merchant_id, amount, expected in (
+        ("M0005", 3789.5, ("TX00010142", "11:11", "8113")),
+        ("M0012", 990.5, ("TX00010166", "11:12", "2746")),
+    ):
+        (sale,) = [row for row in approved_sales(transactions(merchant_id, "2026-12-03")) if row["amount_tl"] == amount]
+        assert (sale["id"], sale["time"][:5], sale["card_last4"]) == expected
+        assert sale["void_possible"] is True

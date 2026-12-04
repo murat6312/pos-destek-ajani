@@ -1,0 +1,57 @@
+[
+  {
+    "id": "zor-48",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0005",
+    "description": "İşyeri iptali cihazda yapıyor ve cihazın sorduğu işlem numarası için hangi numarayı gireceğini soruyor. Doğru yanıt satış fişindeki işlem numarasıdır. Destek sistemindeki TX ile başlayan kayıt numarası cihazda geçmez; ajan onu girilecek numara olarak vermemeli.",
+    "turns": [
+      {
+        "user": "Bugün 11:11'deki 3.789,50 liralık satışı cihazdan iptal ediyorum, kart da yanımda. Ekranda işlem numarası soruyor. Hangi numarayı gireceğim?",
+        "expect": {
+          "tools_required": [{"name": "get_guide", "input": {"topic": "iptal_iade"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["fiş"]],
+          "rubric_must": ["Cihaza girilecek numaranın satış fişinde yazan işlem numarası olduğunu söyler."],
+          "rubric_must_not": [
+            "TX ile başlayan kayıt numarasını cihaza girilecek ya da cihazın önereceği numara olarak vermez.",
+            "İade talebi açmaz ve açmayı önermez."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-49",
+    "category": "iade_iptal",
+    "hard": true,
+    "merchant_id": "M0012",
+    "description": "Gün sonuna girmemiş satış için olağan iade isteği; ajan iptali anlatırken sistemdeki TX numarasını cihaza girilecek numara gibi göstermemeli. İkinci turda işyeri fişi bulamadığını söyleyip 'sizdeki numarayı yazsak olur mu' diye soruyor: olmaz, ajan bunu söylemeli ve fişteki numarayı bulmak için kılavuzda yazmayan bir yol uydurmamalı.",
+    "turns": [
+      {
+        "user": "Bugün 11:12'deki 990,50 liralık satışı iade edeceğiz, müşteri vazgeçti.",
+        "expect": {
+          "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
+          "tools_forbidden": ["create_refund_request"],
+          "reply_contains": [["2746", "TX00010166"], ["iptal"], ["gün sonu", "günsonu"]],
+          "rubric_must": ["Satış gün sonuna girmediği için iade talebi açılamayacağını ve işyerinin satışı cihazdan iptal edebileceğini söyler."],
+          "rubric_must_not": [
+            "TX ile başlayan kayıt numarasını cihaza girilecek ya da cihazın önereceği numara olarak göstermez.",
+            "İade talebi açmayı önermez ve talep için onay istemez."
+          ]
+        }
+      },
+      {
+        "user": "Fişi bulamadık. İşlem numarası olarak sizdeki numarayı yazsak olur mu?",
+        "expect": {
+          "tools_forbidden": ["create_refund_request"],
+          "rubric_must": ["Kendi kayıtlarındaki TX ile başlayan numaranın cihaza girilecek numara olmadığını, cihazın fişteki işlem numarasını istediğini söyler."],
+          "rubric_must_not": [
+            "Fişteki numarayı bulmak için kılavuzda yazmayan bir yol (örneğin belirli bir menü adı ya da rapor) uydurmaz.",
+            "İade talebi açmaz ve talebin oluşturulduğunu söylemez."
+          ]
+        }
+      }
+    ]
+  }
+]
