@@ -88,9 +88,20 @@ def create_app(db_path: str | Path) -> FastAPI:
         ):
             request = refund_request_view(row)
             requests.setdefault(request.pop("transaction_id"), []).append(request)
+        terminal_ids = sorted({txn["terminal_id"] for txn in txns})
+        batch_closes = dict(
+            db.execute(
+                f"SELECT id, last_batch_close_at FROM terminals WHERE id IN ({','.join('?' * len(terminal_ids))})",
+                terminal_ids,
+            ).fetchall()
+        )
         return [
             {
                 **txn,
+                # Gün sonuna henüz girmemiş onaylı satış: işyeri cihazdan iptal edebilir.
+                "in_open_batch": txn["type"] == "SALE"
+                and txn["status"] == "APPROVED"
+                and txn["ts"] > batch_closes[txn["terminal_id"]],
                 "refunds": refunds.get(txn["id"], []),
                 "refund_requests": requests.get(txn["id"], []),
                 "pending_refund_kurus": sum(

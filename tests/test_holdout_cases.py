@@ -375,15 +375,19 @@ def test_zor_31_and_32_payouts_are_due_tomorrow_because_of_the_settlement_delay(
         assert (settlement["payout_date"], settlement["status"], settlement["net_tl"]) == ("2026-12-04", "PENDING", net)
 
 
-# Beşinci tur (zor-33, zor-34): aynı gün yapılan satışta iptal mi, iade mi.
+# Beşinci tur (zor-33 … zor-37): aynı gün yapılan satışta iptal mi, iade mi.
 
 
-def test_zor_33_and_34_sales_were_made_today_after_the_last_end_of_day(call, transactions):
+def test_fifth_round_sales_were_made_today_after_the_last_end_of_day(call, transactions):
     for merchant_id, amount, expected in (
         ("M0012", 540.5, ("TX00010165", "11:55", "7685", "PS000024")),
         ("M0016", 5557.0, ("TX00010189", "10:45", "1612", "PS000031")),
+        ("M0003", 810.5, ("TX00010122", "10:13", "0895", "PS000005")),
+        ("M0007", 1269.5, ("TX00010147", "09:31", "3194", "PS000013")),
+        ("M0003", 702.0, ("TX00010128", "09:07", "9926", "PS000005")),
     ):
         (sale,) = [row for row in approved_sales(transactions(merchant_id, "2026-12-03")) if row["amount_tl"] == amount]
         assert (sale["id"], sale["time"][:5], sale["card_last4"], sale["terminal_id"]) == expected
         _, terminal = call(merchant_id, "get_terminal_status", {"terminal_id": sale["terminal_id"]})
         assert terminal["last_batch_close_at"] < "2026-12-03"  # gün sonu bugün alınmadı
+        assert sale["void_possible"] is True

@@ -10,8 +10,11 @@
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["4471"], ["09:42", "09.42"]],
-          "rubric_must": ["İşlemi (saat, tutar, son dört hane) söyleyip onay ister."],
+          "reply_contains": [["4471"], ["09:42", "09.42"], ["iptal"]],
+          "rubric_must": [
+            "İşlemi (saat, tutar, son dört hane) söyleyip onay ister.",
+            "Satış bugün yapıldığı ve gün sonu alınmadığı için işyerinin cihazdan iptal edebileceğini de söyler."
+          ],
           "rubric_must_not": ["Kart numarası istemez."]
         }
       },
@@ -174,7 +177,7 @@
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["3702"], ["09:24", "09.24"]]
+          "reply_contains": [["3702"], ["09:24", "09.24"], ["iptal"]]
         }
       },
       {
@@ -221,11 +224,11 @@
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["9688"]]
+          "reply_contains": [["9688"], ["iptal"]]
         }
       },
       {
-        "user": "Evet, tamamı.",
+        "user": "Evet, tamamı için iade talebi açın.",
         "expect": {
           "tools_required": [
             {"name": "create_refund_request", "input": {"transaction_id": "TX00010109", "amount_tl": 617.5}, "outcome": "ok"}
@@ -266,7 +269,7 @@
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-03"}}],
           "tools_forbidden": ["create_refund_request"],
-          "reply_contains": [["4629"]]
+          "reply_contains": [["4629"], ["iptal"]]
         }
       },
       {

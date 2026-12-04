@@ -18,6 +18,8 @@ Veri sözleşmesi (adaptörün döndürdüğü sözlükler):
   REJECTED, `created_at`, `decided_at`; talep yoksa boş liste), `pending_refund_kurus`
   onay bekleyen taleplerin toplamıdır. Firmanın API'si bunları ayrı bir uçtan
   veriyorsa adaptör birleştirir.
+- İşlem kayıtları `in_open_batch` alanını taşır: onaylı satış, cihazın son gün sonundan sonra
+  yapıldıysa True. Böyle bir satışı işyeri cihazdan iptal edebilir; gün sonu alınınca iptal kapanır.
 - Hakediş kayıtları brüt satışı ve komisyonu tek çekim ve taksitli olarak da taşır:
   `single_payment_gross_kurus`, `installment_gross_kurus`,
   `single_payment_commission_kurus`, `installment_commission_kurus`. Oran hesabı

@@ -119,6 +119,9 @@ def _transaction_view(row: dict) -> dict:
         refunded = sum(refund["amount_kurus"] for refund in row["refunds"])
         pending = row["pending_refund_kurus"]
         view["refunded_tl"] = _tl(refunded)
+        if row["in_open_batch"] and not refunded:
+            # Model aynı günkü satış için doğrudan iade talebine gidiyordu; kılavuza göre önce iptal denenir.
+            view["void_possible"] = True
         if refunded or row["refund_requests"]:
             view["refunds"] = [
                 {
@@ -482,7 +485,9 @@ class ToolBox:
                 "toplamlarını verir: onaylanan satışlar (ayrıca tek çekim ve taksitli olarak), onaylanan iadeler, "
                 "reddedilenler. Adet ya da toplam söyleyeceksen bu alandan oku, satırları kendin toplama. "
                 "Onaylanmış her satışta refunded_tl o satış için gerçekleşmiş iadelerin toplamıdır; 0 ise iade "
-                "yapılmamıştır. İade ya da iade talebi varsa satışta ayrıca refunds (her iadenin "
+                "yapılmamıştır. void_possible: true olan satış gün sonuna henüz girmemiştir: işyeri satışın "
+                "tamamını cihazdan iptal edebilir (iade talebi ve onay gerekmez). Alan yoksa gün sonu alınmıştır, "
+                "iptal yapılamaz. İade ya da iade talebi varsa satışta ayrıca refunds (her iadenin "
                 "numarası, günü, saati, tutarı), refund_requests (o satış için açılmış her iade talebinin "
                 "numarası, tutarı, açılış ve karar günü ve durumu: PENDING_APPROVAL=yetkilinin onayını bekliyor, "
                 "APPROVED=onaylandı ve iade yapıldı, REJECTED=yetkili reddetti, iade yapılmadı), "
@@ -503,7 +508,8 @@ class ToolBox:
                 "refunded_tl, refunds, refund_requests, pending_refund_request_tl, refundable_tl). Elinde yalnızca "
                 "işlem numarası varsa (hakediş notunda, itiraz "
                 "kaydında, bir iadenin original_transaction_id alanında ya da işyerinin yazdığı fişte) işlemin ne "
-                "zaman yapıldığını bununla öğren; günü tahmin etme. Daha önce açılmış bir iade talebinin sonucu "
+                "zaman yapıldığını bununla öğren; günü tahmin etme. void_possible alanı list_transactions ile aynı "
+                "anlamdadır. Daha önce açılmış bir iade talebinin sonucu "
                 "sorulduğunda da bunu çağır: talebin durumu yetkilinin kararıyla değişir, konuşmanın başındaki "
                 "durum eskimiş olabilir.",
                 {"transaction_id": {"type": "string", "description": "İşlem numarası (örn. TX00012345)"}},

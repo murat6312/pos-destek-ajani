@@ -170,6 +170,21 @@ def test_get_transaction_finds_a_transaction_by_number(toolbox):
     assert "merchant_id" not in body and "_kurus" not in result.content
 
 
+def test_sale_tells_when_the_merchant_can_still_void_it(write_toolbox, writable_db_path):
+    """Gün sonuna girmemiş satış cihazdan iptal edilebilir; kılavuza göre tam iade yerine önce bu denenir."""
+    sale_id = morning_sale_id(write_toolbox)
+    _, today = run(write_toolbox, "get_transaction", transaction_id=sale_id)
+    assert today["void_possible"] is True
+    _, body = run(write_toolbox, "list_transactions", date=YESTERDAY)
+    assert not any("void_possible" in row for row in body["transactions"])  # dün gün sonu alındı
+
+    request = run(write_toolbox, "create_refund_request", transaction_id=sale_id, amount_tl=400, reason="kısmi")[1]
+    api = TestClient(create_app(writable_db_path))
+    api.post(f"/refund-requests/{request['request_id']}/decision", json={"decision": "APPROVED"})
+    _, refunded = run(write_toolbox, "get_transaction", transaction_id=sale_id)
+    assert refunded["refunded_tl"] == 400.0 and "void_possible" not in refunded  # bir kısmı iade edildi
+
+
 def test_sale_shows_its_refunds_and_pending_requests(write_toolbox):
     """İade günler sonra yapılır; satış kaydında görünmezse model 'iade yapılmamış' sonucuna varabiliyor."""
     refund_day, refund = next(
