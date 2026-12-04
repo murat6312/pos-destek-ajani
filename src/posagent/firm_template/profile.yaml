@@ -20,6 +20,11 @@ tms_base_url: "http://127.0.0.1:8100"
 # list_settlements, create_refund_request.
 # disabled_tools: [list_settlements]
 
+# Firma işyerinin komisyon oranını, valörünü ve cihaz bedelini tutmuyorsa (örneğin oranı işyerinin bankası
+# belirliyorsa) false yapın: işyeri bilgisinde bu alanlar gösterilmez, adaptörden de istenmez.
+# list_settlements ile birlikte kapatılır.
+# commercial_terms: false
+
 # Mobil istemcinin firmaya göre değişen görünümü.
 # branding:
 #   primary_color: "#00695C"

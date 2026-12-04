@@ -475,3 +475,57 @@ def test_wrong_status_for_a_missing_record_is_a_problem(seeded_db_path):
 
     report = check_adapter(_Broken(inner, get_transaction=get_transaction), "M0001", TEST_TODAY)
     assert report.problems == ["get_transaction: var olmayan kayıt için TmsError(404) beklenir, 500 geldi"]
+
+
+# ------------------------------------------------- ticari koşulları tutmayan firma
+
+NO_TERMS = "disabled_tools: [list_settlements]\ncommercial_terms: false\n"
+
+
+def test_profile_reads_whether_the_firm_holds_commercial_terms(tmp_path):
+    assert load_profile(DEMO_FIRM).commercial_terms is True
+    assert load_profile(make_firm(tmp_path, profile_extra=NO_TERMS)).commercial_terms is False
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        ("commercial_terms: hayir\n", "commercial_terms"),
+        ("commercial_terms: false\n", "list_settlements de kapatılmalı"),  # valör olmadan hakediş açıklanamaz
+    ],
+)
+def test_profile_rejects_inconsistent_commercial_terms(tmp_path, extra, expected):
+    with pytest.raises(ValueError, match=expected):
+        load_profile(make_firm(tmp_path, profile_extra=extra))
+
+
+def test_overview_leaves_out_terms_the_firm_does_not_hold(seeded_db_path, tmp_path):
+    """Oranı banka belirliyorsa işyeri bilgisinde komisyon, valör ve cihaz bedeli hiç görünmez."""
+    toolbox = make_toolbox(seeded_db_path, make_firm(tmp_path, profile_extra=NO_TERMS))
+    _, overview = run(toolbox, "get_merchant_overview")
+    assert set(overview["merchant"]) == {"id", "name", "sector", "city"} and overview["merchant"]["name"] == "Yıldız Market"
+    assert len(overview["terminals"]) == 2
+
+    described = next(tool["description"] for tool in toolbox.definitions() if tool["name"] == "get_merchant_overview")
+    assert "bu kurulumda tutulmaz" in described and "komisyon/valör soruyorsa" not in described
+    usual = make_toolbox(seeded_db_path, DEMO_FIRM).definitions()[0]["description"]
+    assert "komisyon/valör soruyorsa bunu çağır" in usual
+
+
+def test_prompt_says_the_terms_are_not_held(tmp_path):
+    prompt = firm_prompt(load_profile(make_firm(tmp_path, profile_extra=NO_TERMS)))
+    assert "erişimin yok: hakediş (ödeme) kayıtları, işyerinin komisyon oranı, valörü ve cihaz bedeli." in prompt
+    assert "komisyon oranı, valörü ve cihaz bedeli" not in firm_prompt(load_profile(DEMO_FIRM))
+
+
+def test_contract_check_does_not_ask_for_terms_the_firm_does_not_hold(seeded_db_path):
+    inner = reference_adapter(seeded_db_path)
+
+    def get_merchant(merchant_id):
+        row = inner.get_merchant(merchant_id)
+        return {key: row[key] for key in ("id", "name", "sector", "city")}
+
+    bare = _Broken(inner, get_merchant=get_merchant)
+    assert check_adapter(bare, "M0001", TEST_TODAY, skip_tools=("list_settlements",), commercial_terms=False).ok
+    asked = check_adapter(bare, "M0001", TEST_TODAY, skip_tools=("list_settlements",))
+    assert "get_merchant: 'commission_rate_bps' alanı yok" in asked.problems

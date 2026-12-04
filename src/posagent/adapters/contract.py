@@ -38,11 +38,14 @@ class Field:
     optional: bool = False  # alan hiç dönmeyebilir; dönerse türü denetlenir
 
 
-MERCHANT = (
+MERCHANT_IDENTITY = (
     Field("id"),
     Field("name"),
     Field("sector"),
     Field("city"),
+)
+MERCHANT = (
+    *MERCHANT_IDENTITY,
     Field("commission_rate_bps", int),
     Field("installment_commission_rate_bps", int),
     Field("settlement_delay_days", int),
@@ -189,11 +192,13 @@ def check_adapter(
     on: date,
     *,
     skip_tools: Collection[str] = (),
+    commercial_terms: bool = True,
     write_ticket: bool = False,
 ) -> ContractReport:
     """Adaptörün okuma çağrılarını `merchant_id` ve `on` günü için dener.
 
     `skip_tools`: firmada kapatılmış araçlar (profildeki `disabled_tools`); ilgili çağrılar denenmez.
+    `commercial_terms`: False ise (profildeki ayar) işyeri kaydında komisyon, valör ve cihaz bedeli aranmaz.
     `write_ticket`: bir deneme destek kaydı açar (yalnızca test ortamında).
     """
     report = ContractReport()
@@ -213,7 +218,7 @@ def check_adapter(
     if merchant is None:
         return report  # işyeri okunamıyorsa gerisi anlamsız
     report.checked.append("get_merchant")
-    report.problems += check_record(merchant, MERCHANT, "get_merchant")
+    report.problems += check_record(merchant, MERCHANT if commercial_terms else MERCHANT_IDENTITY, "get_merchant")
     _expect_not_found(report, "get_merchant", lambda: adapter.get_merchant(MISSING_ID))
 
     terminals = call("list_terminals", adapter.list_terminals, merchant_id) or []

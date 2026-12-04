@@ -29,7 +29,7 @@ Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.
 
 > **Durum (5 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
 > Android istemcisi, insan onayı ekranı, firma kurulum seti (şablon, sözleşme denetimi, ham
-> malzemeden öğrenme, eksik raporu), üç örnek firma ve firmaya özel test altyapısı. 477 Python testi ve
+> malzemeden öğrenme, eksik raporu), üç örnek firma ve firmaya özel test altyapısı. 483 Python testi ve
 > 26 Android birim testi geçiyor. Son kodla dört vaka seti üçer kez çalıştırıldı: ana sette (56 vaka)
 > 168 denemenin 167'si, sınama setinde (73 vaka) 219 denemenin 215'i, ikinci firmada (10 vaka) 30
 > denemenin 30'u, üçüncü firmada (26 vaka) 78 denemenin 77'si otomatik denetimden geçti; puanlayıcı
@@ -406,7 +406,7 @@ uv run posagent firm gaps yeni_firma --since 2026-12-01          # canlıda ajan
 | Dosya | İçerik |
 |---|---|
 | `KURULUM.md` | Firmadan istenecekler ve adım adım, işaretlenebilir kurulum listesi. |
-| `profile.yaml` | Firma adı, destek hattı, yazılı destek ve telefon saatleri, sistem adresi, kapatılan araçlar (`disabled_tools`), uygulamanın görünümü (`branding`: renk, karşılama metni, hazır sorular). |
+| `profile.yaml` | Firma adı, destek hattı, yazılı destek ve telefon saatleri, sistem adresi, kapatılan araçlar (`disabled_tools`), ticari koşulların firmada tutulup tutulmadığı (`commercial_terms`), uygulamanın görünümü (`branding`: renk, karşılama metni, hazır sorular). |
 | `knowledge/cihaz_modelleri.md` | Cihaz modelleri ve menü yolları şablonu. |
 | `knowledge/firma_kurallari.md` | İade onayı, dönüş süreleri, cihaz değişimi kuralları şablonu. |
 | `response_codes.yaml` | Firmaya özel yanıt kodları (çekirdek tabloya eklenir ya da ondaki kaydı değiştirir). |
@@ -808,7 +808,7 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-477 test, yaklaşık bir dakika sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+483 test, yaklaşık bir dakika sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
 yetki denetimi, ajan döngüsü ve gönderilmeden çalışan yanıt denetimleri, HTTP servisi ve olay akışı,

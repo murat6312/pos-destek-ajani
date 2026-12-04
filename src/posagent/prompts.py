@@ -144,6 +144,8 @@ _DISABLED_TOPICS = {
     "list_settlements": "hakediş (ödeme) kayıtları",
     "create_refund_request": "iade talebi oluşturma",
 }
+# Firma ticari koşulları tutmuyorsa (profilde commercial_terms: false) aynı kurala eklenir.
+_NO_COMMERCIAL_TERMS = "işyerinin komisyon oranı, valörü ve cihaz bedeli"
 _DISABLED_RULE = """\
 - Bu kurulumda şunlara erişimin yok: {topics}. İşyeri bunlarla ilgili bir şey sorarsa önce o \
 konunun kılavuzunu get_guide ile aç: firma bu bilgi için başka bir yol (örneğin işyeri paneli) \
@@ -157,7 +159,10 @@ def firm_prompt(profile: FirmProfile) -> str:
     phone_clause = "da aynı saatlerde yanıt verir"
     if profile.phone_hours != profile.support_hours:
         phone_clause = f"şu saatlerde yanıt verir: {profile.phone_hours}"
-    disabled = ", ".join(_DISABLED_TOPICS[name] for name in profile.disabled_tools)
+    topics = [_DISABLED_TOPICS[name] for name in profile.disabled_tools]
+    if not profile.commercial_terms:
+        topics.append(_NO_COMMERCIAL_TERMS)
+    disabled = ", ".join(topics)
     return _FIRM_TEMPLATE.format(
         name=profile.name,
         support_hours=profile.support_hours,

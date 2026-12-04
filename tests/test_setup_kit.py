@@ -54,12 +54,12 @@ def test_template_optional_settings_load_once_uncommented(tmp_path):
     path = firm_dir / "profile.yaml"
     lines = path.read_text(encoding="utf-8").splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith("# support_phone_hours:"))
-    optional = [line[2:] for line in lines[start:] if line.startswith(("# support_phone_hours:", "# disabled_tools:", "# branding:", "#   "))]
+    optional = [line[2:] for line in lines[start:] if line.startswith(("# support_phone_hours:", "# disabled_tools:", "# commercial_terms:", "# branding:", "#   "))]
     path.write_text(chr(10).join(lines[:start] + optional), encoding="utf-8")
 
     profile = load_profile(firm_dir)
     assert profile.phone_hours == "Hafta içi 09:00-18:00"
-    assert profile.disabled_tools == ("list_settlements",)
+    assert profile.disabled_tools == ("list_settlements",) and profile.commercial_terms is False
     assert profile.branding.primary_color == "#00695C" and len(profile.branding.quick_replies) == 2
 
 

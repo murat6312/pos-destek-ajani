@@ -65,6 +65,9 @@ class FirmProfile:
     # Telefon hattının yanıt verdiği saatler; boşsa destek ekibinin çalışma saatleriyle aynıdır.
     support_phone_hours: str = ""
     disabled_tools: tuple[str, ...] = ()
+    # Firma işyerinin komisyon oranını, valörünü ve cihaz bedelini tutuyor mu? Tutmuyorsa (oranı banka
+    # belirliyorsa) işyeri bilgisinde bu alanlar hiç gösterilmez ve adaptörden istenmez.
+    commercial_terms: bool = True
     screen_messages: tuple[ScreenMessage, ...] = ()
     branding: Branding = field(default_factory=Branding)
     adapter_path: Path | None = None  # firma klasöründe adapter.py varsa yolu
@@ -146,6 +149,14 @@ def load_profile(firm_dir: Path) -> FirmProfile:
     disabled = data.get("disabled_tools") or []
     if not isinstance(disabled, list) or set(disabled) - set(OPTIONAL_TOOLS):
         raise ValueError(f"{profile_path}: 'disabled_tools' yalnızca şunları içerebilir: {', '.join(OPTIONAL_TOOLS)}")
+    commercial_terms = data.get("commercial_terms", True)
+    if not isinstance(commercial_terms, bool):
+        raise ValueError(f"{profile_path}: 'commercial_terms' true ya da false olmalı")
+    if not commercial_terms and "list_settlements" not in disabled:
+        raise ValueError(
+            f"{profile_path}: 'commercial_terms: false' ise list_settlements de kapatılmalı "
+            "(hakediş, işyerinin valörü olmadan açıklanamaz)"
+        )
     adapter_path = firm_dir / ADAPTER_FILE
     return FirmProfile(
         key=firm_dir.name,
@@ -158,6 +169,7 @@ def load_profile(firm_dir: Path) -> FirmProfile:
         demo_merchants=tuple(data.get("demo_merchants") or ()),
         support_phone_hours=str(data.get("support_phone_hours") or ""),
         disabled_tools=tuple(disabled),
+        commercial_terms=commercial_terms,
         screen_messages=load_screen_messages(firm_dir),
         branding=_read_branding(data.get("branding"), profile_path),
         adapter_path=adapter_path if adapter_path.exists() else None,

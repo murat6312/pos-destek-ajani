@@ -344,17 +344,17 @@ class ToolBox:
 
     def _get_merchant_overview(self, _: dict) -> dict:
         merchant = self.adapter.get_merchant(self.merchant_id)
-        return {
-            "merchant": {
-                "id": merchant["id"],
-                "name": merchant["name"],
-                "sector": merchant["sector"],
-                "city": merchant["city"],
+        view = {key: merchant[key] for key in ("id", "name", "sector", "city")}
+        # Firma ticari koşulları tutmuyorsa alanlar hiç dönmez: boş ya da sıfır değer "oran yok" diye okunurdu.
+        if self.profile.commercial_terms:
+            view |= {
                 "commission_rate_percent": merchant["commission_rate_bps"] / 100,
                 "installment_commission_rate_percent": merchant["installment_commission_rate_bps"] / 100,
                 "settlement_delay_days": merchant["settlement_delay_days"],
                 "monthly_terminal_fee_tl": _tl(merchant["monthly_terminal_fee_kurus"]),
-            },
+            }
+        return {
+            "merchant": view,
             "terminals": [
                 _terminal_view(row, self.profile.response_codes) for row in self.adapter.list_terminals(self.merchant_id)
             ],
@@ -571,15 +571,19 @@ class ToolBox:
             schema = {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
             return {"name": name, "description": description, "input_schema": schema}
 
+        overview = (
+            "Oturumdaki işyerinin bilgilerini getirir: komisyon oranları, valör (ödemenin kaç gün sonra "
+            "yapıldığı), aylık cihaz bedeli ve terminallerin listesi (numara, model, bağlantı türü, durum, batarya, varsa arıza kodu). "
+            "Kullanıcı terminal numarası vermediyse ya da komisyon/valör soruyorsa bunu çağır."
+        )
+        if not self.profile.commercial_terms:
+            overview = (
+                "Oturumdaki işyerinin bilgilerini ve terminallerinin listesini getirir (numara, model, bağlantı türü, "
+                "durum, batarya, varsa arıza kodu). Kullanıcı terminal numarası vermediyse bunu çağır. Komisyon oranı, "
+                "valör ve cihaz bedeli bu kurulumda tutulmaz; bu çıktıda yer almaz."
+            )
         tools = [
-            tool(
-                "get_merchant_overview",
-                "Oturumdaki işyerinin bilgilerini getirir: komisyon oranları, valör (ödemenin kaç gün sonra "
-                "yapıldığı), aylık cihaz bedeli ve terminallerin listesi (numara, model, bağlantı türü, durum, batarya, varsa arıza kodu). "
-                "Kullanıcı terminal numarası vermediyse ya da komisyon/valör soruyorsa bunu çağır.",
-                {},
-                [],
-            ),
+            tool("get_merchant_overview", overview, {}, []),
             tool(
                 "get_terminal_status",
                 "Bir terminalin anlık durumunu getirir: çevrimiçi olup olmadığı, son görülme zamanı, sinyal ve "

@@ -191,6 +191,8 @@ def render_report(report: FirmReport, key: str) -> str:
         if profile.screen_messages
         else "Ekran mesajı kataloğu (screen_messages.yaml): yok",
         f"Kapatılan araçlar: {listing(list(profile.disabled_tools))}",
+        "Ticari koşullar (komisyon, valör, cihaz bedeli): "
+        + ("işyeri bilgisinde gösterilir" if profile.commercial_terms else "firmada tutulmuyor, gösterilmez"),
         f"Firma adaptörü (adapter.py): {adapter}",
         f"Görünüm ayarları: {', '.join(filter(None, look)) or 'istemcinin varsayılanı'}",
     ]

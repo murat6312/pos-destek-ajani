@@ -108,6 +108,9 @@ iade talebi açma ve talebin durumu.
 - Firmanın hiç sunmadığı veri için araç profilde kapatılır (`disabled_tools`). Ajan o konuda veriyi
   göremediğini söyler, firmanın kılavuzunda gösterdiği yolu (örneğin işyeri paneli) aktarır ve
   gerekirse destek kaydı açar.
+- Firma işyerinin komisyon oranını, valörünü ve cihaz bedelini tutmuyorsa (örneğin cihazı firma verir
+  ama oranı işyerinin bankası belirler) profilde `commercial_terms: false` yazılır. İşyeri bilgisinde bu
+  alanlar gösterilmez, adaptörden de istenmez; hakediş aracıyla birlikte kapatılır.
 
 Adaptör firmanın test ortamına karşı denetlenir:
 

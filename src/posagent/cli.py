@@ -331,6 +331,7 @@ def _firm_live_check(args, profile, adapter) -> int:
         args.merchant,
         args.date or date.today(),
         skip_tools=profile.disabled_tools,
+        commercial_terms=profile.commercial_terms,
         write_ticket=args.write_ticket,
     )
     print()
