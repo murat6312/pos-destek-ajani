@@ -25,16 +25,18 @@ mesajdaki kart numarası, başka işyerinin cihazı.
 
 [![Gösterim videosundan bir kare: iade talebi insan onayı bekliyor, sağda yetkilinin ekranı](docs/img/demo-kapak.png)](docs/img/demo.mp4)
 
-Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.mp4](docs/img/android-iade-akisi.mp4).
+Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.mp4](docs/img/android-iade-akisi.mp4)
+(ajan iptali hatırlatmaya başlamadan önce alındı).
 
 > **Durum (4 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
 > Android istemcisi, insan onayı ekranı, firma kurulum seti, ikinci örnek firma ve firmaya özel test
-> altyapısı. 324 otomatik test geçiyor. Son ölçümde ana setin 50 vakası üç kez çalıştırıldı: 49 vaka
-> üç denemenin üçünde de geçti (150 denemenin 149'u). İsteme dokunulmadan yazılan 23 vakalık sınama
-> setinde: 21 vaka her denemede geçti (69 denemenin 66'sı); kalan iki vaka en son yazılan altı
-> vakadandır ve ajanın gerçek eksiğini gösterir. Konuşma başına maliyet 0,0008 ila 0,0013 dolar,
-> ortanca yanıt süresi 5 ila 6 saniye. Ayrıntı, hatalar ve sayıların göstermedikleri
-> [ölçüm raporunda](docs/OLCUM-RAPORU.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
+> altyapısı. 335 otomatik test geçiyor. Son kodla ana setin 53 vakası ve sonradan yazılan sınama
+> setinin 37 vakası üçer kez çalıştırıldı: 159 ve 111 denemenin tamamı otomatik denetimden geçti.
+> Bu sayı ajanın yanılmadığını göstermez: sınama vakalarının çoğu artık bir düzeltmenin ölçümünde
+> kullanıldı. Vakaların yazıldıkları andaki ilk ölçümleri daha düşüktür (ikinci turda 18 denemenin
+> 15'i, yanlış öncül vakalarında 15 denemenin 12'si) ve asıl öğretici olan onlardır. Konuşma başına
+> maliyet 0,0009 ila 0,0013 dolar, ortanca yanıt süresi 5 saniye. Ayrıntı, hatalar ve sayıların
+> göstermedikleri [ölçüm raporunda](docs/OLCUM-RAPORU.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
 > derlenip iki kapsayıcı açılarak deneniyor. Yapılmayanlar: servis herkese açık bir sunucuya
 > kurulmadı, uygulama gerçek telefonda denenmedi, vakalar saha deneyimiyle gözden geçirilmedi.
 
@@ -460,6 +462,28 @@ flowchart LR
 
 Ajan modeli `claude-haiku-5-5`, puanlayıcı `claude-opus-5-5`, veri günü 3 Aralık 2026.
 
+**Son kodla, üç tekrar:**
+
+| Set | Vaka | Otomatik denetim | Her üç denemede geçen vaka | Konuşma başına maliyet |
+|---|---|---|---|---|
+| Ana set | 53 | 159/159 deneme | 53/53 | 0,0009 dolar |
+| Sınama seti | 37 | 111/111 deneme | 37/37 | 0,0013 dolar |
+| İkinci firma (`demo_b`), kendi vakaları | 9 | 27/27 deneme | 9/9 | |
+
+Bu tablo en iyi görünen sayıdır, en bilgilendirici olan değil. Sınama setinin çoğu vakası artık bir
+düzeltmenin önce/sonra ölçümünde kullanıldı; arada bir kalan beş vaka (`zor-10`, `zor-12`, `zor-20`,
+`zor-26`, `gunsonu-01`) bu koşuda denk gelmedi; rubrik bu kodla yalnızca on vakada çalıştırıldı
+(49/49 madde). Geçen yanıtlarda kaynak denetiminin gösterdiği kusurlar da var: kılavuzda olmayan
+süreler ve bir denemede "dün" için yanlış tarih.
+[Rapordaki çekinceler](docs/OLCUM-RAPORU.md#son-kodla-üç-tekrarlı-ölçüm).
+
+Gece yapılan değişiklikler ve her birinin önce/sonra ölçümü raporun "Gece eklenenler" bölümünde:
+iade talebinin sonucu, işyerinin yanlış öncülü, daha büyük modelle karşılaştırma (Sonnet 5.5 sınama
+setinde 32 vakanın 31'i, Haiku 29; yaklaşık 19 kat maliyet) ve o karşılaştırmanın ortaya çıkardığı
+vaka hatası (aynı günkü satışta iade yerine iptal).
+
+**Rubrikle birlikte yapılan bir önceki ölçüm (50 ve 23 vaka):**
+
 | Set | Vaka | Otomatik denetim (üç tekrar) | Her üç denemede geçen vaka | Rubrik (tek koşu) |
 |---|---|---|---|---|
 | Ana set | 50 | 149/150 deneme | 49/50 | 131/133 madde |
@@ -540,8 +564,9 @@ ilk değişiklik ortanca 1,3 saniyede (en geç 2,2), yanıt metninin ilk parças
 Rubrik puanlaması ajanın kendisinden pahalıdır: `claude-opus-5-5` ile 50 vaka 0,98 dolar, 23 vaka
 0,76 dolar; vaka başına 0,02 ila 0,03 dolar, ajanı çalıştırmanın yaklaşık 25 katı.
 
-Projenin bütün ölçüm ve denemeleri: 3 Aralık 2026'da 2,48 dolar, 4 Aralık 2026'da yaklaşık 2,4 dolar;
-toplamın dörtte üçü dört rubrik puanlamasına gitti. Uzun konuşmalar ve başka bir model ölçülmedi.
+Projenin bütün ölçüm ve denemeleri: 3 Aralık 2026'da 2,48 dolar, 4 Aralık 2026'da yaklaşık 5,05 dolar,
+toplam yaklaşık 7,5 dolar. Yarısı rubrik puanlamasına, beşte biri büyük model karşılaştırmasına gitti;
+ajanın kendi modeliyle kayıtlı 1.700'den fazla konuşma 1,84 dolar tuttu. Uzun konuşmalar ölçülmedi.
 
 ## Tasarım kararları
 
@@ -601,7 +626,7 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-334 test, yaklaşık 30 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+335 test, yaklaşık 35 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
 yetki denetimi, ajan döngüsü, HTTP servisi ve olay akışı, komut satırı, ölçüm puanlaması, kaynak

@@ -20,8 +20,8 @@ Bütün veri sentetiktir; şirketler hayalidir, yanıt kodları herkese açık I
   yaptığını gösteren satır, "insan onayı bekleniyor" kartı.
 - **Firma kurulum seti:** bir şirketin cihazları, kodları ve kuralları bir klasöre yazılır; kod
   değişmez. İkinci bir örnek firma bu yolla kuruldu.
-- **Ölçüm:** 50 vakalık ana set, isteme bakılmadan yazılmış 23 vakalık sınama seti, firmaya özel 9
-  vaka; otomatik denetim, kaynak denetimi ve model puanlayıcılı rubrik.
+- **Ölçüm:** 53 vakalık ana set, ana set ayarlandıktan sonra yazılmış 37 vakalık sınama seti,
+  firmaya özel 9 vaka; otomatik denetim, kaynak denetimi ve model puanlayıcılı rubrik.
 
 ## Üç tasarım kararı
 
@@ -36,9 +36,11 @@ hazır gelir. Bu karar baştan alınmadı; ölçüm zorladı.
 
 ## Ölçüm ne gösterdi
 
-Ana setin 50 vakasından 49'u üç denemenin üçünde de geçti. Sınama setinin 23 vakasından 21'i her
-denemede geçti. Konuşma başına maliyet 0,0008 ila 0,0013 dolar, ortanca yanıt süresi 5 ila 6 saniye.
-Ayrıntı: [ölçüm raporu](OLCUM-RAPORU.md).
+İlk tam ölçümde ana setin 50 vakasından 49'u, sınama setinin 23 vakasından 21'i üç denemenin üçünde
+de geçti. Bulunan eksikler düzeltildikten sonra, son kodla ana setin 53 ve sınama setinin 37 vakası
+üçer kez çalıştırıldı: 270 denemenin tamamı otomatik denetimden geçti. İkinci sayı ilkinden daha az
+şey söyler, çünkü sınama vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı. Konuşma başına
+maliyet 0,0009 ila 0,0013 dolar, ortanca yanıt süresi 5 saniye. Ayrıntı: [ölçüm raporu](OLCUM-RAPORU.md).
 
 En öğretici hatalar:
 

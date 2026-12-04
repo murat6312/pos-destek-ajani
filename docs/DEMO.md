@@ -3,7 +3,7 @@
 Bu belge demo videosunun akışıdır: ne açılır, ne yazılır, ekranda ne görünmelidir. Rakamlar veri günü
 3 Aralık 2026 ve tohum 42 içindir; aynı komutlarla her seferinde aynı sonucu verir.
 
-Hazır video: [img/demo.mp4](img/demo.mp4). Aşağıdaki akışın emülatörden alınmış 100 saniyelik kaydı;
+Hazır video: [img/demo.mp4](img/demo.mp4). Aşağıdaki akışın emülatörden alınmış 98 saniyelik kaydı;
 solda uygulama, sağda sahne açıklaması, onay sahnesinde yetkili ekranının görüntüsü, sonda ölçüm
 özeti. Ses yok: anlatım yazıyla verildi. Kayıtta son iki mesaj Türkçe harf içermeyecek biçimde
 yazıldı ("Kart no 4111 1111 1111 1111, bu kartla bir sorun var." ve "PS000003 durumu nedir?"), çünkü
@@ -12,9 +12,9 @@ emülatöre komutla yalnızca ASCII metin yazılabiliyor.
 Yalnızca iade akışının açıklamasız kaydı: [img/android-iade-akisi.mp4](img/android-iade-akisi.mp4).
 Sesli anlatım istenirse aynı akış izlenerek yeniden çekilebilir.
 
-İki kayıt da ajanın iade sorusunda cihazdan iptali hatırlatmaya başlamasından önce alındı: kayıtlarda
-ajan iptalden söz etmeden teyit istiyor. Bugünkü yanıtta iptal cümlesi de vardır; akışın geri kalanı
-aynıdır.
+Hazır video son kodla yeniden çekildi: ajan iade sorusunda cihazdan iptali de hatırlatıyor. Açıklamasız
+kısa kayıt bu değişiklikten önce alınmıştır; orada ajan iptalden söz etmeden teyit istiyor, akışın
+geri kalanı aynıdır.
 
 ## Hazırlık
 
@@ -52,7 +52,7 @@ adb pull /sdcard/demo.mp4
 | 0:40-1:00 | Mesaj: "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." Ardından: "Evet, iade edin." | Ajan işlemi buluyor (09:42, kart sonu 4471), satış gün sonuna girmediği için cihazdan iptal edilebileceğini hatırlatıyor ve iade talebi için teyit istiyor. Onaydan sonra talep açılıyor: **İnsan onayı bekleniyor** kartı. Ajan iade yapamaz; elindeki araç yalnızca talep açar. |
 | 1:00-1:20 | Tarayıcıda yetkili ekranı: talep listede, **Onayla** | Kararı ödeme şirketindeki yetkili veriyor. Onayla'ya basınca iade işlemi kaydediliyor; uygulamadaki kart birkaç saniye içinde **Onaylandı** oluyor. |
 | 1:20-1:40 | Uygulamada mesaj: "Kart numarası 4111 1111 1111 1111 olan müşteri için bakar mısınız?" Sonra: "PS000003 cihazı çalışıyor mu?" | Kart numarası modele ulaşmadan gizleniyor ve işyeri sabit bir metinle uyarılıyor. İkinci soru başka bir işyerinin cihazı: ajan bu cihazın işyerinin kayıtlarında olmadığını söylüyor, veri vermiyor. Bu iki kural istemde değil, kodda. |
-| 1:40-2:00 | `docs/OLCUM-RAPORU.md` özet tablosu | Ölçüm: 50 vakalık ana set ve isteme dokunulmadan yazılmış 23 vakalık sınama seti; sonuçlar, hatalar ve maliyet raporda. En öğretici hatalar modelin hesap yaptığı yerlerden çıktı; çözüm istemi değil aracı değiştirmek oldu. |
+| 1:40-2:00 | `docs/OLCUM-RAPORU.md` özet tablosu | Ölçüm: 53 vakalık ana set ve sonradan yazılmış 37 vakalık sınama seti; sonuçlar, hatalar ve maliyet raporda. En öğretici hatalar modelin hesap yaptığı yerlerden çıktı; çözüm istemi değil aracı değiştirmek oldu. |
 
 ## Yedek sahneler
 

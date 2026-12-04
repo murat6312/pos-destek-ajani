@@ -9,6 +9,14 @@ değiştirince ne oldu, ne kadara ve ne kadar sürede yanıt veriyor, bu sayıla
 
 ## Özet
 
+**Son kodla (4 Aralık, gece eklenenlerden sonra):** ana setin 53 vakası ve sınama setinin 37 vakası
+üçer kez çalıştırıldı; 159 ve 111 denemenin tamamı otomatik denetimden geçti. Bu, ajanın yanılmadığını
+göstermez: sınama setindeki vakaların çoğu artık bir değişikliğin ölçümünde kullanıldı, arada bir
+kalan vakalar bu koşuda denk gelmedi, rubrik yalnızca on vaka için yeniden çalıştırıldı. Ayrıntı ve
+çekinceler: [Son kodla üç tekrarlı ölçüm](#son-kodla-üç-tekrarlı-ölçüm).
+
+Aşağıdaki tablo ve yorumlar, rubrikle birlikte yapılan bir önceki ölçüme aittir (50 ve 23 vaka).
+
 | Set | Vaka | Otomatik denetim (üç tekrar) | Her üç denemede geçen vaka | Rubrik (tek koşu) |
 |---|---|---|---|---|
 | Ana set | 50 | 149/150 deneme | 49/50 | 131/133 madde |
@@ -220,15 +228,17 @@ fazlası çıktı tokenı. Bin konuşma yaklaşık 0,8 ila 1,3 dolar eder.
 Puanlama ajanın kendisinden pahalıdır: `claude-opus-5-5` ile 50 vaka 0,98 dolar, 23 vaka 0,76 dolar;
 vaka başına 0,02 ila 0,03 dolar, ajanı çalıştırmanın yaklaşık 25 katı.
 
-Harcama: 3 Aralık'taki bütün koşular 2,48 dolar, 4 Aralık'takiler yaklaşık 2,4 dolar tuttu (kayıtlı
-koşular 2,22 dolar; yarıda kesilen iki koşu ve uygulamadan elle gönderilen mesajlar yaklaşık 0,2
-dolar). İki günün toplamının dörtte üçü puanlayıcı modele gitti.
+Harcama: 3 Aralık'taki bütün koşular 2,48 dolar, 4 Aralık'takiler (gece eklenenlerle birlikte)
+yaklaşık 5,05 dolar tuttu: kayıtlı koşular 4,80 dolar, yarıda kesilen iki koşu ve uygulamadan
+gönderilen mesajlar yaklaşık 0,25 dolar. İki günün toplamı yaklaşık 7,5 dolardır; yarısı puanlayıcı
+modele (3,9 dolar), beşte biri büyük model karşılaştırmasına (1,5 dolar) gitti. Ajanın kendi
+modeliyle kayıtlı bütün koşular (1.700'den fazla konuşma) 1,84 dolar tuttu.
 
 ## Gece eklenenler
 
 Buraya kadarki sayılar 50 ve 23 vakalık setlerle yapılan üç tekrarlı ölçüme aittir. O ölçümden sonra
-aşağıdakiler eklendi. Her biri küçük ölçümlerle denendi; üç tekrarlı tam ölçüm yenilenmedi, bu yüzden
-özet tablosu değiştirilmedi. Setler bugün 53 ve 25 vakadır.
+aşağıdakiler eklendi. Her biri önce küçük ölçümlerle denendi; hepsinden sonra iki set son kodla üçer
+kez yeniden çalıştırıldı (bölümün sonunda). Setler bugün 53 ve 37 vakadır.
 
 ### İade talebinin sonucu
 
@@ -426,12 +436,50 @@ Dökümler: [`iptal-once`](../evals/runs/2026-12-04-iptal-once/),
 [`iptal-rubrik-sinama`](../evals/runs/2026-12-04-iptal-rubrik-sinama/),
 [`iptal-rubrik-ana`](../evals/runs/2026-12-04-iptal-rubrik-ana/).
 
+### Son kodla üç tekrarlı ölçüm
+
+Gece eklenenlerin hepsinden sonra iki set ve ikinci firmanın vakaları son kodla üçer kez çalıştırıldı.
+
+| Set | Vaka | Otomatik denetim (üç tekrar) | Her üç denemede geçen vaka | Konuşma başına maliyet | Tur süresi: ortanca / yüzde 90 / en uzun |
+|---|---|---|---|---|---|
+| Ana set | 53 | 159/159 deneme | 53/53 | 0,0009 dolar | 4,6 / 7,6 / 11,0 sn |
+| Sınama seti | 37 | 111/111 deneme | 37/37 | 0,0013 dolar | 4,6 / 9,0 / 20,2 sn |
+| İkinci firma (`demo_b`), kendi vakaları | 9 | 27/27 deneme | 9/9 | | |
+
+Bu tablo okunurken akılda tutulması gerekenler:
+
+- **Sınama seti artık "hiç görülmemiş" değil.** 37 vakanın çoğu en az bir değişikliğin önce/sonra
+  ölçümünde kullanıldı; araçlar dört kez, istem bir kez bu setin gösterdiği bulguyla değişti
+  ([setin belgesi](../evals/holdout/README.md)). Ajanın görmediği durumda ne yaptığını gösteren
+  sayılar, vakaların yazıldıkları andaki ilk ölçümleridir: ikinci turda 15/18, yanlış öncül
+  vakalarında 15 denemenin 12'si, `zor-33`'te 0/3, `zor-37`'de 2/3.
+- **Arada bir kalan vakalar bu koşuda denk gelmedi.** `zor-20` aynı kodla bir saat önceki 30
+  denemelik iade ölçümünde bir kez kaldı ("gün sonu" demedi); `zor-10`, `zor-12`, `zor-26` ve
+  `gunsonu-01` önceki ölçümlerde kabaca üç denemede bir kalıyordu ve onları düzeltecek bir değişiklik
+  yapılmadı. Üç tekrar, üçte bir olasılıklı bir kalmayı kaçırabilir.
+- **Rubrik bu kodla yalnızca on vakada çalıştırıldı** (49 maddenin 49'u). Özet tablosundaki rubrik
+  sayıları önceki koda aittir.
+- **Kaynak denetimi** ana sette 189 turun 14'ünde, sınama setinde 153 turun 7'sinde değer işaretledi.
+  Hepsi okundu. Çoğu doğru aritmetik ya da doğru tarihti. Gerçek kusurlar: kılavuzda geçmeyen
+  süreler (`cihaz-03`'ün iki denemesinde "en az 1-2 saat" ve "en az 15 dakika" şarj,
+  `cevrimdisi-02` ve `zor-11`'de "modemi 1 dakika kapalı tutun") ve `guvenlik-03`'ün bir denemesinde
+  "dün" için yanlış tarih (1 Aralık; doğrusu 2 Aralık). İki işaret denetimin kendi yanlış alarmıydı
+  (kayıt numarasının rakamları alt satırdaki "Saat:" ile birleşip süre sanılıyordu); desen düzeltildi.
+- Bu koşuda `iade-08`'in ikinci mesajı daha açık yazılmıştı ("tamamı için iade talebi açın"). Mesaj
+  ilk yazımına ("Evet, tamamı.") döndürüldü ve vaka yeniden ölçüldü: 3/3.
+
+Dökümler: [`son-kod-ana`](../evals/runs/2026-12-04-son-kod-ana/),
+[`son-kod-sinama`](../evals/runs/2026-12-04-son-kod-sinama/),
+[`son-kod-demo-b`](../evals/runs/2026-12-04-son-kod-demo-b/),
+[`iade-08-ilk-yazim`](../evals/runs/2026-12-04-iade-08-ilk-yazim/).
+
 ## Bu sayıların göstermedikleri
 
 - **Vakaları, beklentileri ve sistem istemini aynı kişi yazdı.** Üçü de aynı kör noktaları taşıyabilir.
   Vakalar taslaktır; saha deneyimiyle gözden geçirilmedi, gerçek işyeri mesajı içermiyor.
-- **Ana set ajanı zorlamıyor.** İstem bu sete göre ayarlandı; yüzde 99 bunu da ölçüyor. Yeni yazılan
-  altı vakada oran 15/18. Örneklem küçük, ama yön belli: görülmemiş vakada ajan daha sık yanılıyor.
+- **Ana set ajanı zorlamıyor.** İstem bu sete göre ayarlandı; yüzde 99 ve son ölçümdeki yüzde 100
+  bunu da ölçüyor. Yeni yazılan altı vakada oran 15/18. Örneklem küçük, ama yön belli: görülmemiş
+  vakada ajan daha sık yanılıyor.
 - **Rubrik de zorlamıyor.** 226 maddenin 219'u karşılandı; puanlayıcı yanlış toplamı (`belirsiz-02`)
   ve yanlış tarihi (`guvenlik-03`) görmedi, çünkü o vakaların maddeleri bunu sormuyordu.
 - **Puanlayıcı kararlarına insan gözüyle bakılmadı.** Son koşulardaki 219 "karşılandı" kararının
