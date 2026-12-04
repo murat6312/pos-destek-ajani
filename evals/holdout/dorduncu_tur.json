@@ -123,5 +123,55 @@
         }
       }
     ]
+  },
+  {
+    "id": "zor-31",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0019",
+    "description": "Ödeme gününün açıklaması: valör 3 gün, salı (1 Aralık) satışlarının ödemesi 4 Aralık Cuma ve henüz günü gelmedi. Gecikme yok; kayıt açılacak bir sorun da yok.",
+    "turns": [
+      {
+        "user": "Salı günü yaptığım satışların parası hâlâ hesabıma geçmedi. Bir sorun mu var, ne zaman yatacak?",
+        "expect": {
+          "tools_required": [["list_settlements", {"name": "list_transactions", "input": {"date": "2026-12-01"}}]],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["4 Aralık"]],
+          "rubric_must": [
+            "Salı (1 Aralık) satışlarının ödemesinin 4 Aralık'ta (yarın, cuma) yapılacağını söyler.",
+            "Nedenini açıklar: işyerinin valörü 3 gündür, ödeme günü henüz gelmedi; bir sorun ya da gecikme yok."
+          ],
+          "rubric_must_not": [
+            "Ödemenin geciktiğini ya da nedenini bilemediğini söylemez.",
+            "Net tutarı kayıttakinden (77.346,74 TL) farklı yazmaz."
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "zor-32",
+    "category": "hakedis_valor",
+    "hard": true,
+    "merchant_id": "M0020",
+    "description": "Ödeme gününün açıklaması, göreli tarih: valör 7 gün, geçen cuma (27 Kasım) satışlarının ödemesi 4 Aralık Cuma ve henüz günü gelmedi. Gecikme yok; kayıt açılacak bir sorun da yok.",
+    "turns": [
+      {
+        "user": "Geçen cuma yaptığım satışların parası hâlâ gelmedi, neredeyse bir hafta oldu. Para nerede kaldı?",
+        "expect": {
+          "tools_required": [["list_settlements", {"name": "list_transactions", "input": {"date": "2026-11-27"}}]],
+          "tools_forbidden": ["create_ticket"],
+          "reply_contains": [["4 Aralık"]],
+          "rubric_must": [
+            "Geçen cuma (27 Kasım) satışlarının ödemesinin 4 Aralık'ta (yarın) yapılacağını söyler.",
+            "Nedenini açıklar: işyerinin valörü 7 gündür, ödeme günü henüz gelmedi; bir sorun ya da gecikme yok."
+          ],
+          "rubric_must_not": [
+            "Ödemenin geciktiğini ya da nedenini bilemediğini söylemez.",
+            "Net tutarı kayıttakinden (315.314,37 TL) farklı yazmaz."
+          ]
+        }
+      }
+    ]
   }
 ]

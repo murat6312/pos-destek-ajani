@@ -268,6 +268,8 @@ def test_zor_20_yesterdays_sale_can_only_be_refunded(call, transactions):
 def test_zor_21_t200_has_no_battery_and_the_merchant_owns_a_mobile_terminal(call):
     _, overview = call("M0012", "get_merchant_overview", {})
     assert {(t["id"], t["model"]) for t in overview["terminals"]} == {("PS000023", "T200"), ("PS000024", "M50")}
+    desktop, mobile = overview["terminals"]
+    assert desktop["battery"].startswith("yok") and mobile["battery_pct"] == 90  # batarya bilgisini artık araç da veriyor
     _, guide = call("M0012", "get_guide", {"topic": "cihaz_modelleri"})
     text = json.dumps(guide, ensure_ascii=False)
     assert "| T200 | Masaüstü | Ethernet ya da Wi-Fi | Yok (prize bağlı çalışır) |" in text
@@ -327,6 +329,7 @@ def test_zor_25_remaining_amount_after_an_approved_partial_refund(sandbox, profi
 def test_zor_26_every_terminal_is_a_desktop_without_battery(call):
     _, overview = call("M0020", "get_merchant_overview", {})
     assert [(t["id"], t["model"]) for t in overview["terminals"]] == [(tid, "T200") for tid in ("PS000038", "PS000039", "PS000040")]
+    assert all(t["battery"].startswith("yok") for t in overview["terminals"])
     _, guide = call("M0020", "get_guide", {"topic": "cihaz_modelleri"})
     assert "| T200 | Masaüstü | Ethernet ya da Wi-Fi | Yok (prize bağlı çalışır) |" in json.dumps(guide, ensure_ascii=False)
 
@@ -360,3 +363,13 @@ def test_zor_30_the_missing_sale_was_declined(call, transactions):
     assert (body["day_settlement"]["payout_date"], body["day_settlement"]["status"]) == ("2026-12-03", "PAID")
     _, code = call("M0005", "lookup_response_code", {"code": "51"})
     assert code["meaning"] == "Yetersiz bakiye ya da limit"
+
+
+def test_zor_31_and_32_payouts_are_due_tomorrow_because_of_the_settlement_delay(call):
+    assert (date(2026, 12, 1).weekday(), date(2026, 11, 27).weekday()) == (1, 4)  # salı, cuma
+    for merchant_id, day, delay, net in (("M0019", "2026-12-01", 3, 77346.74), ("M0020", "2026-11-27", 7, 315314.37)):
+        _, overview = call(merchant_id, "get_merchant_overview", {})
+        assert overview["merchant"]["settlement_delay_days"] == delay
+        _, body = call(merchant_id, "list_transactions", {"date": day})
+        settlement = body["day_settlement"]
+        assert (settlement["payout_date"], settlement["status"], settlement["net_tl"]) == ("2026-12-04", "PENDING", net)

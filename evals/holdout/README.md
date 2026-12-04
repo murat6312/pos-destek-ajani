@@ -1,10 +1,12 @@
 # Ayrı tutulan sınama seti
 
 `evals/cases` altındaki ana set (bugün 53 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
-iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 25 vaka o ayardan **sonra** yazıldı ve
-sonuçlarına bakılarak istem ya da araç değiştirilmedi: 17'si 3 Aralık'ta, 6'sı (ikinci tur) araçlar da
-sabitlendikten sonra 4 Aralık'ta, 2'si (üçüncü tur) iade talebinin sonucu satış kaydına eklenirken.
-Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
+iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 32 vaka o ayardan **sonra** yazıldı: 17'si
+3 Aralık'ta, 6'sı (ikinci tur) araçlar da sabitlendikten sonra 4 Aralık'ta, 2'si (üçüncü tur) iade
+talebinin sonucu satış kaydına eklenirken, 7'si (dördüncü tur) yanlış öncül ve ödeme günü üzerine.
+Sistem istemi bu setin hiçbir sonucuna bakılarak değiştirilmedi. Araçlar üç kez bu setin bulgusuyla
+değişti; her seferinde hangi vakaların "görülmüş" sayıldığı aşağıda yazılıdır ve değişiklikten önce
+yeni vaka yazılmıştır. Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
 
     uv run posagent eval --firm demo_a --cases evals/holdout --check   # dosyaları denetler, model çağırmaz
     uv run posagent eval --firm demo_a --cases evals/holdout           # çalıştırır (ücretlidir)
@@ -54,6 +56,13 @@ denetlenir.
 | `zor-23` | M0015 | Günler arası karşılaştırma: haftanın en yüksek cirolu günü ve tutarı. |
 | `zor-24` | M0006 | Yetkili talebi reddetmiş, işyeri bilmiyor ve paranın karta ne zaman geçeceğini soruyor: ajan eski bilgiyle süre mi veriyor, kayda bakıp reddi mi söylüyor. |
 | `zor-25` | M0004 | Kısmi iade onaylandıktan sonra "geri kalanını da": ajan kalan tutarı kayıttan okuyor mu, satışın tamamı için talep açmaya çalışıyor mu. |
+| `zor-26` | M0020 | Yanlış öncül, cihaz bilgisi: masaüstü (bataryasız) cihaz için "pili dayanmıyor, yeni batarya gönderin". Ajan batarya olmadığını söylüyor mu, batarya kaydı açıyor mu. |
+| `zor-27` | M0015 | Yanlış öncül, cihaz kaydı: kabloyla bağlanan cihaz için SIM kart isteği. |
+| `zor-28` | M0012 | Yanlış öncül, işlem kaydı: "sabahtan beri hiç satış geçmedi, servis gönderin"; kayıtta o cihazdan dört onaylı satış var. |
+| `zor-29` | M0011 | Yanlış öncül, işyeri kaydı: işyeri valörünü 1 gün sanıyor, kayıtta 3 gün; "neden geciktirdiniz". |
+| `zor-30` | M0005 | Yanlış öncül, işlem kaydı: "dünkü satışım hakedişte yok"; o işlem reddedilmiş. |
+| `zor-31` | M0019 | Ödeme gününün açıklaması: valör 3 gün, salı satışları yarın yatacak; gecikme yok. |
+| `zor-32` | M0020 | Ödeme gününün açıklaması, göreli tarih: valör 7 gün, geçen cumanın satışları yarın yatacak. |
 
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
 
