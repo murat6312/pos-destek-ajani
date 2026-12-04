@@ -52,6 +52,12 @@ En öğretici hatalar:
 3. **Geçen vakanın içindeki yanlış toplam.** Bir yanıt otomatik denetimden ve rubrikten geçti; içinde
    üç ödemenin yanlış toplamı vardı. Bunu yalnızca yanıttaki her sayıyı araç çıktısında arayan kaynak
    denetimi gösterdi. Ölçüm, sorduğunu ölçer; sormadığını görmez.
+4. **Küçük model yanlış yazılmış vakaya uydu, büyük model uymadı.** İade vakaları aynı gün yapılan
+   satış için iade talebi bekliyordu; kılavuz ise o durumda "işyeri cihazdan iptal eder" diyordu.
+   Küçük model beklentiyi karşıladı, çelişki görünmedi. Aynı ajan daha büyük bir modelle denenince
+   model kılavuza uydu ve vakadan kaldı. Hata vakadaydı: vakayı, kılavuzu ve istemi aynı kişi
+   yazınca "geçti" sonucu ikisinin birden yanlış olduğu yeri gizleyebiliyor. Ajan artık iptali
+   hatırlatıyor, sonra talebi açıyor.
 
 Bir bulgu da bilgi tarafından geldi: ikinci firmanın kuralları doğru yazılmıştı ama ajanın o soruda
 açmadığı bir kılavuzdaydı. Kurallar ilgili kılavuza taşınınca 27 denemenin 21'i yerine 26'sı geçti;
@@ -60,14 +66,19 @@ koda ve isteme dokunulmadı.
 ## Sınırlar
 
 - Vakaları, beklentileri ve sistem istemini aynı kişi yazdı; saha deneyimiyle gözden geçirilmedi.
-- Ana set ajanı artık zorlamıyor. En son yazılan altı vakada oran 18 denemede 15: ajan bataryası
-  olmayan bir cihazın şarj süresini soran işyerinin öncülünü dört denemenin üçünde sorgulamadı.
+- Ana set ajanı artık zorlamıyor; görülmemiş vakada ajan daha sık yanılıyor. İşyerinin söylediği
+  kayıtla çeliştiğinde ajan, çelişen olgu araç çıktısında açıkça duruyorsa bunu söylüyor; durmuyorsa
+  öncülü doğru sayabiliyor (bataryası olmayan cihaza şarj adımı vermesi, araç çıktısına "batarya
+  yok" yazılınca düzeldi).
 - Puanlayıcı modelin "karşılandı" dediği 219 maddeyi bir insan değil, yine bir model okudu; 5'i
   tartışmalı çıktı. Aynı okuma, geçen vakalarda rubriğin sormadığı altı yanlış buldu: en önemlisi,
   ajan işyerinin söylediğiyle kayıt çeliştiğinde çelişkiyi söylemiyor.
 - Gerçek kimlik doğrulama yok; servis herkese açık bir sunucuya kurulmadı; uygulama gerçek telefonda
   denenmedi. Docker imajı yalnızca otomatik derleme makinesinde, model çağrısı olmadan denendi.
-- Yalnızca Türkçe, yalnızca tek model, en çok iki turluk konuşmalar ölçüldü.
+- Yalnızca Türkçe ve en çok üç turluk konuşmalar ölçüldü. İkinci model yalnızca sınama setinde, tek
+  koşuyla denendi: 32 vakanın 31'i (küçük model 29), yaklaşık 19 kat maliyetle.
+- Gün sonuna girmemiş satışa iade talebi açılıp açılamayacağı gerçek sisteme göre değişir; burada
+  açılıyor. Bu ve benzeri kurallar saha bilgisiyle doğrulanmadı.
 
 ## Gerçek bir şirkette farklı ne olurdu
 

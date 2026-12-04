@@ -404,6 +404,10 @@ Tablonun okunması için üç not:
 - Sonnet düzeltilmiş sürümle yeniden denendi: `zor-24` 3/3 (önce 0/3), `iade-01` 3/3 (önce 1/3),
   `zor-33` 3/3. İki model artık aynı şeyi yapıyor.
 
+Yanıtın niteliği için düzeltilmiş sürüm bir kez puanlayıcı modelle de okundu (`claude-opus-5-5`):
+bu turun beş vakası ile `zor-24`'te 33 rubrik maddesinin 33'ü, beklentisi değişen dört ana set
+vakasında 16 maddenin 16'sı karşılandı. Kararlar `review.md` dosyalarında; bir insan işaretlemedi.
+
 Açık kalan karar: sahte API, gün sonuna girmemiş satış için iade talebini hâlâ kabul ediyor. Ajan
 iptali hatırlatıyor ama işyeri isterse talebi açıyor. Gerçek bir sistemde böyle bir satışa iade
 talebi açılabilir mi, yoksa yalnızca iptal mi edilir, bilinmiyor; yanıt "yalnızca iptal" ise API bu
@@ -418,7 +422,9 @@ Dökümler: [`iptal-once`](../evals/runs/2026-12-04-iptal-once/),
 [`iptal-sonra-ana`](../evals/runs/2026-12-04-iptal-sonra-ana/),
 [`iptal-sonra-sinama`](../evals/runs/2026-12-04-iptal-sonra-sinama/),
 [`buyuk-model-iptal-sonra-sinama`](../evals/runs/2026-12-04-buyuk-model-iptal-sonra-sinama/),
-[`buyuk-model-iptal-sonra-ana`](../evals/runs/2026-12-04-buyuk-model-iptal-sonra-ana/).
+[`buyuk-model-iptal-sonra-ana`](../evals/runs/2026-12-04-buyuk-model-iptal-sonra-ana/),
+[`iptal-rubrik-sinama`](../evals/runs/2026-12-04-iptal-rubrik-sinama/),
+[`iptal-rubrik-ana`](../evals/runs/2026-12-04-iptal-rubrik-ana/).
 
 ## Bu sayıların göstermedikleri
 
