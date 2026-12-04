@@ -55,6 +55,12 @@ def test_plain_answer(seeded_db_path):
     assert "cache_control" not in session_block and "Yıldız Market" in session_block["text"]
 
 
+def test_firm_without_a_screen_catalog_gets_no_screen_note(seeded_db_path):
+    agent = make_agent(seeded_db_path, FakeClient(response(text("Hangi cihazda görüyorsunuz?"))))
+    agent.reply("Ekranda güncelleme gerekli yazıyor.")
+    assert [m["role"] for m in agent.messages] == ["user", "assistant"]
+
+
 def test_tool_loop_returns_all_results_in_one_message(seeded_db_path):
     client = FakeClient(
         response(tool_use("get_merchant_overview", "toolu_a")),

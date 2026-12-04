@@ -22,6 +22,7 @@ from datetime import date
 from .pricing import Usage
 from .prompts import build_system
 from .safety import mask_card_numbers
+from .screen import find_screen_messages, similar_screen_messages
 from .tools import ToolBox
 
 CARD_WARNING = (
@@ -73,6 +74,20 @@ Bu mesaja yazdığın yanıt taslağı işyerine gönderilmedi: taslakta bu otur
 bir numara vardı ({found}). İşlem, cihaz, talep ve kayıt numaralarını araç sonuçlarında yazdığı gibi, \
 kısaltmadan ve değiştirmeden yaz; örnek olsun diye numara uydurma, emin olmadığın numarayı yazma. \
 Yanıtını baştan yaz. Bu nottan işyerine söz etme.
+"""
+
+# İstemdeki kural tek başına yetmedi: işyeri yazıyı "ekranda yazıyor" demeden aktardığında ("cihaz güncelleme
+# lazım diyor") model genel kılavuza gidip firmanın kaydına hiç bakmadı (ölçümde 5 denemenin 3'ü) ve firmanın
+# adımı yerine genel adımı anlattı. Mesaj firmanın ekran yazılarından birine benziyorsa bu not mesajın ardına eklenir.
+_SCREEN_HINT = """\
+# Sistem notu
+
+İşyerinin mesajındaki sözcükler firmanın ekran yazısı kataloğundaki şu yazılara benziyor: {texts}. \
+İşyeri cihazın ya da uygulamanın gösterdiği bir yazıyı, uyarıyı ya da isteği aktarıyorsa kılavuza ya da \
+başka bir araca geçmeden önce lookup_screen_message ile bu yazıya bak: firmanın kaydı genel kılavuzdan \
+önce gelir. Benzerlik kesin değildir; işyerinin gördüğü yazının bu olduğundan emin değilsen anlamını \
+kesinmiş gibi söyleme, "ekranda ... yazıyorsa" diye koşullu anlat. Mesaj bir ekran yazısı aktarmıyorsa \
+(bir istek ya da genel bir soruysa) bu notu yok say. Bu nottan işyerine söz etme.
 """
 
 EventSink = Callable[[str, dict], None]
@@ -186,6 +201,9 @@ class Agent:
         turn_start = len(self.messages)
         self.messages.append({"role": "user", "content": text})
         self._known_text.append(text)
+        hint = self._screen_hint(text)
+        if hint:
+            self.messages.append({"role": "system", "content": hint})
         reply = Reply(text="", stop_reason="", masked_card_numbers=masked)
         try:
             answer, reply.stop_reason = self._run_turn(reply, on_event)
@@ -237,6 +255,16 @@ class Agent:
             if len(visible) > shown:
                 on_event("text", {"text": visible[shown:]})
             return stream.get_final_message()
+
+    def _screen_hint(self, text: str) -> str:
+        """Mesaj firmanın ekran yazılarından birine benziyorsa modele eklenecek not; benzemiyorsa boş metin."""
+        catalog = self.toolbox.profile.screen_messages
+        found = find_screen_messages(catalog, text) + similar_screen_messages(catalog, text)
+        texts = list(dict.fromkeys(message.text for message in found))[:3]
+        if not texts:
+            return ""
+        self.audit.record("screen_hint", texts=texts)
+        return _SCREEN_HINT.format(texts=", ".join(f'"{item}"' for item in texts))
 
     def _draft_problem(self, text: str) -> tuple[str, str, str] | None:
         """Taslak işyerine gönderilemeyecek durumdaysa (kural, modele not, vazgeçme nedeni); değilse None."""

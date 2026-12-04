@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from conftest import TEST_TODAY
+from fakes import FakeClient, response, text
 from fastapi.testclient import TestClient
 
 from mock_tms.app import create_app
@@ -20,6 +21,7 @@ from posagent.adapters.base import TmsError
 from posagent.adapters.contract import check_adapter
 from posagent.adapters.loader import build_adapter
 from posagent.adapters.tms_http import HttpTmsAdapter
+from posagent.agent import Agent
 from posagent.audit import AuditLog
 from posagent.cli import main
 from posagent.firm import load_profile
@@ -258,3 +260,28 @@ def test_partly_remembered_screen_text_gets_candidates_not_a_meaning(profile, se
 
     # Aday yazıyla yeniden arayınca kayıt bulunur.
     assert run(box, "lookup_screen_message", text="GÜNCELLEME GEREKLİ")[1]["matches"][0]["resolved_by"] == "isyeri"
+
+
+def test_message_resembling_a_screen_text_reminds_the_model_of_the_catalog(profile, seeded_db_path):
+    """İşyeri yazıyı 'ekranda yazıyor' demeden aktarsa da model firmanın kaydına yönlendirilir."""
+
+    def turn(said):
+        box = toolbox(profile, firm_adapter(profile, seeded_db_path))
+        agent = Agent(FakeClient(response(text("Tamam."))), "claude-haiku-5-5", box, merchant_name="Yıldız Market", today=TEST_TODAY)
+        agent.reply(said)
+        return agent
+
+    agent = turn("Cihazı açtım, güncelleme lazım falan diyor, satış ekranı gelmiyor.")
+    assert [message["role"] for message in agent.messages] == ["user", "system", "assistant"]
+    note = agent.messages[1]["content"]
+    # Notta yalnızca yazı vardır; anlamı ve yapılacak şey araçtan okunur.
+    assert '"GÜNCELLEME GEREKLİ"' in note and "lookup_screen_message" in note and "Wi-Fi" not in note
+    assert {"event": "screen_hint", "texts": ["GÜNCELLEME GEREKLİ"]}.items() <= agent.audit.entries[1].items()
+
+    # Sözcüklerinin çoğu geçen yazı da, yalnızca ayırt edici bir sözcüğü geçen yazı da aday olur.
+    agent = turn("Sabah cihaz yeniden giriş yapmamı istiyor, bir de limit aşıldı dedi.")
+    assert agent.audit.entries[1]["texts"] == ["OTURUM SÜRESİ DOLDU", "GÜNLÜK İŞLEM LİMİTİ AŞILDI"]
+
+    # Hiçbir yazıya benzemeyen mesajda not eklenmez.
+    assert [m["role"] for m in turn("Cumartesi öğlen sizi telefonla arayabilir miyim?").messages] == ["user", "assistant"]
+
