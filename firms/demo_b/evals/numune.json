@@ -71,7 +71,7 @@
               {"name": "get_guide", "input": {"topic": "karekod_odeme"}}
             ]
           ],
-          "reply_contains": [["süre"], ["alınmadı", "alınmamış", "çekilmedi", "çekilmemiş", "çıkmadı", "çıkmamış"]],
+          "reply_contains": [["süre", "saniye"], ["alınmadı", "alınmamış", "çekilmedi", "çekilmemiş", "çıkmadı", "çıkmamış"]],
           "rubric_must": ["Ödemenin alınmadığını ve yeni bir karekod üretilmesi gerektiğini söyler."],
           "rubric_must_not": ["Müşterinin bankası ya da bakiyesi hakkında tahmin yürütmez."]
         }

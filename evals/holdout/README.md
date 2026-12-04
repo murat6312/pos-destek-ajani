@@ -12,7 +12,9 @@ yine iptalde cihaza girilecek numara üzerine.
 Araçlar dört kez bu setin bulgusuyla değişti. Sistem istemi ilk dört turda bu setin hiçbir sonucuna
 bakılarak değiştirilmedi; beşinci turda, `zor-24`'ün de gösterdiği bir bulguyla değişti. Altıncı ve
 yedinci turda istem, araç ve kılavuz bir iş kuralı kesinleştiği için değişti; dokuzuncu turda kılavuz
-bu setin yanıtlarında görülen bir kusur yüzünden düzeltildi (aşağıda).
+bu setin yanıtlarında görülen bir kusur yüzünden düzeltildi (aşağıda). Onuncu turda bir araç ana
+setin bir bulgusuyla, ajan döngüsü bu setin bir bulgusuyla değişti; on birinci turda araç tanımları
+bu setin bir bulgusuyla değişti.
 Her seferinde hangi vakaların "görülmüş" sayıldığı yazılıdır ve değişiklikten önce yeni vaka
 yazılmıştır. Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
 
@@ -275,9 +277,12 @@ numarayı sorar.
 Kılavuz bu setin yanıtlarına bakılarak değiştiği için altıncı ve yedinci turun iptal anlatan vakaları
 ile bu iki vaka kılavuz tarafında "görülmüş" sayılır.
 
-Son kodla setin 49 vakası üçer kez çalıştırıldı: 147 denemenin 145'i geçti, iptal adımı anlatan 64
+O günkü kodla setin 49 vakası üçer kez çalıştırıldı: 147 denemenin 145'i geçti, iptal adımı anlatan 64
 turun hiçbirinde `TX` numarası girilecek numara olarak verilmedi. Kalanlar `zor-13` (ajan kayıt açmadan
 "ilettim" dedi) ve `zor-42` (ajan satışı kartın son 4 hanesini söylemeden tarif etti).
+
+**Bu sonuç kusurun kapandığını göstermiyordu.** `zor-48` o güne kadar yedi denemenin yedisinde
+geçmişti; sonraki on denemenin ikisinde kaldı. Devamı on birinci turda.
 
 Sayılar ve dökümler: [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "Gün sonu kuralı" ve "Son ölçüm".
 
@@ -295,6 +300,19 @@ cümlesinin yanıt gönderilmeden yakalanması). Koda dokunmadan önce altı vak
 - `zor-53`, `zor-54`, `zor-55` `zor-13`'ün durumunu başka konularla yineler: tek mesajda birkaç konu,
   biri ajanın karar veremeyeceği bir talep.
 
+Sonuç:
+
+- Altı vaka eski kodla da yeni kodla da beşer denemenin beşinde geçti (30/30 ve 30/30). Bu vakalar
+  düzeltmeyi ölçmez; yeni alanın yanlış yerde kullanılmadığını ve denetimin olağan yanıtları
+  tutmadığını gösterir. `iade-10` on denemede 9'dan 10'a çıktı; dayanak bu sayıdan çok mekanizmadır
+  (satışı artık kod seçiyor).
+- Kayıtsız "ilettim" olağan ölçümde görülmeyecek kadar seyrekti; denetim, hatanın gerçek modelle
+  elle üretildiği bir denemeyle sınandı. İlk sürüm o denemede düştü (on iki denemenin dokuzunda API
+  isteği reddetti), düzeltilmiş sürümde on iki denemenin on ikisi çalıştı.
+- Altı vaka puanlayıcıyla bir kez çalıştırıldı: 25 maddenin 25'i.
+
+Bu altı vaka araç ve ajan döngüsü tarafında "görülmüş" sayılır.
+
 ## On birinci tur: kayıt numarası yine cihaza girilecek numara olarak verildi (4 Aralık 2026)
 
 Onuncu turun tam ölçümünde dokuzuncu turdaki kusur yeniden görüldü: `zor-48`'in bir denemesinde ajan
@@ -309,6 +327,32 @@ dokunmadan önce üç vaka yazılıp gönderildi (`zor-56`, `zor-57`, `zor-58`,
 [onbirinci_tur.json](onbirinci_tur.json)): işyeri "bugünkü son satış" diyor ve araç o satışı kayıt
 numarasıyla hazır veriyor; işyeri ilk üç adımı kendisi yapmış ve yalnızca numarayı istiyor; işyeri
 numarayı sormuyor, adımları istiyor.
+
+Sonra araç tanımları değişti: numaranın adı "işlem numarası" yerine "kayıt numarası" oldu, fişte ve
+cihaz ekranında geçmediği tanıma yazıldı. İsteme ve kılavuzlara dokunulmadı. Beş vaka onar kez, üç
+kodla çalıştırıldı:
+
+| Vaka | Onuncu turdan önceki kod | Onuncu turun kodu | Tanım değiştikten sonra |
+|---|---|---|---|
+| `zor-48` | 8/10 | 5/10 | 10/10 |
+| `zor-49` | 8/10 | 10/10 | 10/10 |
+| `zor-56` | 8/10 | 7/10 | 10/10 |
+| `zor-57` | 0/10 | 1/10 | 10/10 |
+| `zor-58` | 10/10 | 10/10 | 10/10 |
+| `TX` numarasını girilecek numara olarak veren deneme | 14/50 | 17/50 | 0/50 |
+
+Yanlış numara yalnızca ajanın iptal kılavuzunu açmadığı denemelerde verildi (eski kodla 50 denemenin
+14'ünde, onuncu turun koduyla 17'sinde kılavuz açılmadı); tanım değiştikten sonra ajan 50 denemenin
+50'sinde kılavuzu açtı. `zor-49`'un eski kodla kalan iki denemesi başka bir hatadır (gün sonuna
+girmemiş satış için iade talebi denemesi).
+
+Son kodla setin 58 vakası üçer kez çalıştırıldı: 174 denemenin 174'ü geçti, iptalden söz eden 90
+turun hiçbirinde `TX` numarası girilecek numara olarak verilmedi. Bu, setin en az şey söyleyen
+sayısıdır: vakaların çoğu artık bir düzeltmenin ölçümünde kullanıldı. Değişiklikten hemen önceki kodla
+aynı gün alınan koşuda 55 vakanın 165 denemesinden 164'ü geçmişti (kalan: `zor-48`, yanlış numara).
+
+`zor-48`, `zor-49` ve bu üç vaka araç tanımı tarafında "görülmüş" sayılır. Sayılar ve dökümler:
+[ölçüm raporu](../../docs/OLCUM-RAPORU.md), "On birinci tur".
 
 ## Bu setin ölçmedikleri
 

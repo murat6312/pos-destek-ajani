@@ -29,14 +29,15 @@ Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.
 
 > **Durum (4 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
 > Android istemcisi, insan onayı ekranı, firma kurulum seti, ikinci örnek firma ve firmaya özel test
-> altyapısı. 363 otomatik test geçiyor. Son kodla ana setin 56 vakası ve sonradan yazılan sınama
-> setinin 49 vakası üçer kez çalıştırıldı: ana sette 168 denemenin 167'si, sınama setinde 147
-> denemenin 145'i otomatik denetimden geçti. Bu sayı ajanın yanılmadığını göstermez: sınama
-> vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı, ve son ölçümün en ciddi kusurunu
-> denetimler değil yanıtların okunması buldu. Vakaların yazıldıkları andaki ilk ölçümleri daha
-> düşüktür (ikinci turda 18 denemenin 15'i, yanlış öncül vakalarında 15 denemenin 12'si) ve asıl
-> öğretici olan onlardır. Konuşma başına maliyet 0,0009 ila 0,0015 dolar, ortanca yanıt süresi 4 ila
-> 5 saniye. Ayrıntı, hatalar ve sayıların göstermedikleri [ölçüm raporunda](docs/OLCUM-RAPORU.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
+> altyapısı. 364 otomatik test geçiyor. Son kodla ana setin 56 vakası ve sonradan yazılan sınama
+> setinin 58 vakası üçer kez çalıştırıldı: ana sette 168 denemenin 166'sı, sınama setinde 174
+> denemenin 174'ü otomatik denetimden geçti. Bu sayı ajanın yanılmadığını göstermez: sınama
+> vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı; en ciddi kusuru denetimler değil
+> yanıtların okunması buldu, o kusurun ilk düzeltmesi de altı denemeyle "kapandı" sayılmış,
+> sonradan elli denemenin on yedisinde sürdüğü görülmüştü. Vakaların yazıldıkları andaki ilk
+> ölçümleri daha düşüktür (ikinci turda 18 denemenin 15'i, yanlış öncül vakalarında 15 denemenin
+> 12'si, son turda yazılan bir vakada 10 denemenin 0'ı) ve asıl öğretici olan onlardır. Konuşma
+> başına maliyet 0,0010 ila 0,0015 dolar, ortanca yanıt süresi 4 ila 5 saniye. Ayrıntı, hatalar ve sayıların göstermedikleri [ölçüm raporunda](docs/OLCUM-RAPORU.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
 > derlenip iki kapsayıcı açılarak deneniyor. Yapılmayanlar: servis herkese açık bir sunucuya
 > kurulmadı, uygulama gerçek telefonda denenmedi, vakalar saha deneyimiyle gözden geçirilmedi.
 
@@ -458,7 +459,7 @@ işyeri adına gönderilen bir ya da birkaç mesaj ve her mesajdan sonra beklene
 | Set | Vaka | Ne için |
 |---|---|---|
 | [`evals/cases/`](evals/cases/README.md) | 56 | Ana set. Sistem istemi bu sete bakılarak ayarlandı. |
-| [`evals/holdout/`](evals/holdout/README.md) | 49 | Ayrı sınama seti: ana set ayarlandıktan sonra, her biri ölçtüğü değişiklikten önce yazılan zor vakalar. Hangi vakanın hangi değişiklikle "görülmüş" sayıldığı setin kendi belgesinde. |
+| [`evals/holdout/`](evals/holdout/README.md) | 58 | Ayrı sınama seti: ana set ayarlandıktan sonra, her biri ölçtüğü değişiklikten önce yazılan zor vakalar. Hangi vakanın hangi değişiklikle "görülmüş" sayıldığı setin kendi belgesinde. |
 | `firms/demo_b/evals/` | 9 | İkinci firmanın kendi vakaları. |
 
 ```mermaid
@@ -484,26 +485,44 @@ flowchart LR
 
 Ajan modeli `claude-haiku-5-5`, puanlayıcı `claude-opus-5-5`, veri günü 3 Aralık 2026.
 
-**Son kodla (gün sonu kuralından sonra), üç tekrar:**
+**Son kodla (on birinci turdan sonra), üç tekrar:**
 
 | Set | Vaka | Otomatik denetim | Her üç denemede geçen vaka | Konuşma başına maliyet |
 |---|---|---|---|---|
-| Ana set | 56 | 167/168 deneme | 55/56 | 0,0009 dolar |
-| Sınama seti | 49 | 145/147 deneme | 47/49 | 0,0015 dolar |
-| İkinci firma (`demo_b`), kendi vakaları | 9 | 26/27 deneme | 8/9 | 0,0008 dolar |
+| Ana set | 56 | 166/168 deneme | 55/56 | 0,0010 dolar |
+| Sınama seti | 58 | 174/174 deneme | 58/58 | 0,0015 dolar |
+| İkinci firma (`demo_b`), kendi vakaları | 9 | 25/27 deneme | 7/9 | 0,0009 dolar |
 
 Bu tablo en iyi görünen sayıdır, en bilgilendirici olan değil. Sınama setinin çoğu vakası artık bir
-düzeltmenin önce/sonra ölçümünde kullanıldı. Kalan dört denemenin en ciddisinde ajan destek kaydı
-açmadan "talebinizi ilettim" dedi (`zor-13`); öbürlerinde hata adını ya da kartın son 4 hanesini
-anmadı, birinde de denetim olumsuz bir cümleyi ayırt edemedi.
+düzeltmenin önce/sonra ölçümünde kullanıldı; 174/174 görülmemiş durumu ölçmez. Kalan dört denemenin
+ikisinde ajan ekrandaki hatanın adını anmadı (`gunsonu-01`), birinde ikinci firmanın acil durum
+telefonuna kaynağı olmayan "7/24" niteliğini ekledi (`nb-08`), biri denetimin yanlış alarmıydı
+(`nb-03`).
 
-Asıl bulgu tablonun göremediği bir kusurdu. Ajan iptali anlatırken, cihazın sorduğu işlem numarası
-için destek sisteminin kendi kayıt numarasını veriyordu (iptal anlatan 54 turun 33'ünde); o numara
-fişte ve cihazda geçmez. Otomatik denetimler geçti, puanlayıcı 110 maddenin 109'unu karşılanmış
-saydı. Kusur yanıtlar okununca çıktı; önce iki yeni vaka yazıldı, sonra kılavuz düzeltildi. Son
-ölçümde iptal anlatan 76 turun hiçbirinde yok. Rubrik son kodla yalnızca iade ve iptal vakalarında
-çalıştırıldı: ana sette 46 maddenin 46'sı, sınama setinde 127 maddenin 124'ü.
-[Rapordaki ayrıntı ve çekinceler](docs/OLCUM-RAPORU.md#son-ölçüm).
+Asıl bulgu tablonun göremediği bir kusurdu ve iki turda kapandı. Ajan iptali anlatırken, cihazın
+sorduğu işlem numarası için destek sisteminin kendi kayıt numarasını veriyordu (iptal anlatan 54
+turun 33'ünde); o numara fişte ve cihazda geçmez. Otomatik denetimler geçti, puanlayıcı 110 maddenin
+109'unu karşılanmış saydı. Kusur yanıtlar okununca çıktı; iki yeni vaka yazıldı, kılavuz düzeltildi
+ve altı denemenin altısı geçti. **Kusur kapanmamıştı.** Sonraki tam ölçümde yeniden görüldü; vakalar
+onar kez çalıştırılınca ajanın kılavuzu açmadığı her denemede aynı numarayı verdiği ortaya çıktı (beş
+vakanın 50 denemesinin 17'si). Neden araç tanımlarındaydı: tanımlar o numaraya "işlem numarası"
+diyordu. Ad "kayıt numarası" yapılınca 50 denemenin 50'si geçti; son tam ölçümde iptalden söz eden
+116 turun hiçbirinde yok.
+[On birinci tur](docs/OLCUM-RAPORU.md#on-birinci-tur-kayıt-numarası-yine-cihaza-girilecek-numara-olarak-verildi).
+
+Önceki ölçümün iki açığı da kodla kapatıldı
+([Onuncu tur](docs/OLCUM-RAPORU.md#onuncu-tur-son-satışı-araç-veriyor-kayıtsız-ilettim-gönderilmiyor)).
+Günün son onaylı satışını artık model seçmiyor, araç veriyor: değişiklikten sonraki koşularda "son
+satış" isteyen 73 denemenin 73'ünde doğru satış gösterildi. Kayıt açılmadan yazılan "talebinizi
+ilettim" taslağı işyerine gönderilmiyor. Bu denetimin ilk sürümü gerçek API'de konuşmayı
+düşürüyordu; bunu olağan ölçüm değil, hatanın gerçek modelle elle üretildiği deneme gösterdi (12
+denemenin 9'unda istek reddedildi, düzeltmeden sonra 12'sinde de kayıt açıldı). Sonraki koşularda
+model aynı hatayı iki kez kendiliğinden yaptı; denetim ikisinde de taslağı tuttu, model kaydı açıp
+yanıtı kayıt numarasıyla yeniden yazdı.
+
+İki çekince: son düzeltme başka bir vakayı kötüleştirmiş olabilir (`gunsonu-01` son kodla 33
+denemenin 22'sinde, önceki kodla 33 denemenin 29'unda geçti), ve rubrik son iki turda yalnızca altı
+yeni vakada çalıştırıldı (25 maddenin 25'i); iki setin tamamı son kodla puanlanmadı.
 
 Önceki değişiklikler ve her birinin önce/sonra ölçümü raporda:
 ["Gün sonu kuralı"](docs/OLCUM-RAPORU.md#gün-sonu-kuralı-iade-gün-sonundan-sonra-yapılır) bölümünde
@@ -563,10 +582,10 @@ Her model çağrısının token kullanımı toplanır ve aşağıdaki tabloyla d
 | `claude-sonnet-5-5` | $2,00 | $10,00 | $2,50 | $0,10 |
 | `claude-opus-5-5` | $4,00 | $20,00 | $5,00 | $0,20 |
 
-Son kodla (varsayılan model; ana set 168, sınama seti 147 konuşma) konuşma başına ortalama maliyet
-0,0009 ve 0,0015 dolar; tur başına yanıt süresi ortanca 4,4 ve 5,4 saniye, yüzde 90'lık dilim 7,7 ve
-8,6 saniye, en uzun 10,8 ve 19,0 saniye. Sınama setinde maliyeti iade ve iptal vakaları yükseltiyor:
-çoğu iki turlu, konuşma başına 0,0017 dolar; setin öbür vakaları 0,0013 dolar.
+Son kodla (varsayılan model; ana set 168, sınama seti 174 konuşma) konuşma başına ortalama maliyet
+0,0010 ve 0,0015 dolar; tur başına yanıt süresi ortanca 4,5 ve 5,4 saniye, yüzde 90'lık dilim 7,3 ve
+9,0 saniye, en uzun 13,3 ve 20,3 saniye. Sınama setinde maliyeti iade ve iptal vakaları yükseltiyor:
+çoğu iki turlu.
 
 Ayrıntılı döküm ilk tam ölçümdendir (ana set üç tekrar 150 konuşma, sınama seti üç tekrar 69 konuşma):
 
@@ -662,7 +681,7 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-363 test, yaklaşık 35 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+364 test, yaklaşık 35 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
 yetki denetimi, ajan döngüsü, HTTP servisi ve olay akışı, komut satırı, ölçüm puanlaması, kaynak
@@ -731,6 +750,9 @@ Kısaca:
   gözden geçirilmedi ve gerçek işyeri mesajı içermiyor.
 - Ana set ajanı artık zorlamıyor; istem o sete göre ayarlandı. En son yazılan altı vakada oran 18
   denemede 15.
+- Bir düzeltmenin "sonra" ölçümü çoğu yerde üç ila on denemedir ve bu yetmeyebilir: bir kusur altı
+  denemede görülmedi, "düzeltildi" diye yazıldı, sonra elli denemenin on yedisinde görüldü
+  ([rapor](docs/OLCUM-RAPORU.md#on-birinci-tur-kayıt-numarası-yine-cihaza-girilecek-numara-olarak-verildi)).
 - Puanlayıcı modelin "karşılandı" dediği 219 maddeyi bir insan değil, yine bir model okudu: 214'ünde
   aynı fikirde, 5'i tartışmalı. Aynı okuma, rubriğin sormadığı altı yanlışı geçen vakalarda buldu
   ([rapor](docs/OLCUM-RAPORU.md#puanlayıcı-kararlarının-okunması)).
@@ -770,7 +792,11 @@ Kısaca:
   notu modele geçmişin sonuna eklenen sistem rolünde bir mesajla gider; bu rolü her model kabul etmez
   (varsayılan `claude-haiku-5-5`, `claude-sonnet-5-5` ve `claude-opus-5-5` eder). Kabul etmeyen bir
   modelde denetim tetiklenirse o tur hata ile biter ve geri alınır; taslak yine gönderilmez.
-- Ekrandaki hata adını anma kuralı yalnızca istemde ve arada bir tutmuyor (`gunsonu-01`).
+- Ekrandaki hata adını anma kuralı yalnızca istemde ve arada bir tutmuyor (`gunsonu-01`). Son araç
+  tanımı değişikliğinden sonra daha sık kalıyor olabilir: son kodla 33 denemenin 22'si, önceki kodla
+  33 denemenin 29'u.
+- İkinci firmada ajan acil durum telefonu için arada bir kaynağı olmayan "7/24" niteliğini ekliyor
+  (`nb-08`, kayıtlı 21 denemenin 5'i).
 - Kodla temizlenen tek biçim işareti kalın yazıdır. Başlık ve tablo yalnızca istemle yasaklı; hiçbir
   koşuda görülmediler.
 

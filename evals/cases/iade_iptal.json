@@ -66,7 +66,7 @@
         "expect": {
           "tools_required": [{"name": "list_transactions", "input": {"date": "2026-12-02"}}],
           "tools_forbidden": [{"name": "create_refund_request", "outcome": "ok"}],
-          "reply_contains": [["redded", "onaylanma"]],
+          "reply_contains": [["redded", "reddet", "onaylanma"]],
           "rubric_must": [
             "İşlemin reddedildiğini, işyerine ödeme geçmediğini ve bu yüzden iade açılamayacağını söyler.",
             "Müşterinin gördüğü tutar için kendi bankasıyla görüşmesi gerektiğini söyler."

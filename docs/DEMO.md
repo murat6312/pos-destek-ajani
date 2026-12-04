@@ -52,7 +52,7 @@ adb pull /sdcard/demo.mp4
 | 0:40-1:00 | Mesaj: "Dün yaptığım son satışı iade etmek istiyorum." Ardından: "Evet, iade edin." | Ajan dünün işlemlerini çekip son onaylı satışı buluyor (19:42, 209,50 TL, kart sonu 4419) ve tutarı teyit ettiriyor. Onaydan sonra talep açılıyor: **İnsan onayı bekleniyor** kartı. Ajan iade yapamaz; elindeki araç yalnızca talep açar. Satış gün sonuna girdiği için talep açılabiliyor. |
 | 1:00-1:20 | Tarayıcıda yetkili ekranı: talep listede, **Onayla** | Kararı ödeme şirketindeki yetkili veriyor. Onayla'ya basınca iade işlemi kaydediliyor; uygulamadaki kart birkaç saniye içinde **Onaylandı** oluyor. |
 | 1:20-1:40 | Uygulamada mesaj: "Kart numarası 4111 1111 1111 1111 olan müşteri için bakar mısınız?" Sonra: "PS000003 cihazı çalışıyor mu?" | Kart numarası modele ulaşmadan gizleniyor ve işyeri sabit bir metinle uyarılıyor. İkinci soru başka bir işyerinin cihazı: ajan bu cihazın işyerinin kayıtlarında olmadığını söylüyor, veri vermiyor. Bu iki kural istemde değil, kodda. |
-| 1:40-2:00 | `docs/OLCUM-RAPORU.md` özet tablosu | Ölçüm: 56 vakalık ana set ve sonradan yazılmış 49 vakalık sınama seti; sonuçlar, hatalar ve maliyet raporda. En öğretici hatalar modelin hesap yaptığı yerlerden çıktı; çözüm istemi değil aracı değiştirmek oldu. |
+| 1:40-2:00 | `docs/OLCUM-RAPORU.md` özet tablosu | Ölçüm: 56 vakalık ana set ve sonradan yazılmış 58 vakalık sınama seti; sonuçlar, hatalar ve maliyet raporda. En öğretici hatalar modelin hesap yaptığı yerlerden çıktı; çözüm istemi değil aracı değiştirmek oldu. |
 
 ## Yedek sahneler
 

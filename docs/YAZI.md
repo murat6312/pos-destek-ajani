@@ -20,7 +20,7 @@ Bütün veri sentetiktir; şirketler hayalidir, yanıt kodları herkese açık I
   yaptığını gösteren satır, "insan onayı bekleniyor" kartı.
 - **Firma kurulum seti:** bir şirketin cihazları, kodları ve kuralları bir klasöre yazılır; kod
   değişmez. İkinci bir örnek firma bu yolla kuruldu.
-- **Ölçüm:** 56 vakalık ana set, ana set ayarlandıktan sonra yazılmış 49 vakalık sınama seti,
+- **Ölçüm:** 56 vakalık ana set, ana set ayarlandıktan sonra yazılmış 58 vakalık sınama seti,
   firmaya özel 9 vaka; otomatik denetim, kaynak denetimi ve model puanlayıcılı rubrik.
 
 ## Üç tasarım kararı
@@ -37,10 +37,10 @@ hazır gelir. Bu karar baştan alınmadı; ölçüm zorladı.
 ## Ölçüm ne gösterdi
 
 İlk tam ölçümde ana setin 50 vakasından 49'u, sınama setinin 23 vakasından 21'i üç denemenin üçünde
-de geçti. Bulunan eksikler düzeltildikten sonra, son kodla ana setin 56 ve sınama setinin 49 vakası
-üçer kez çalıştırıldı: 315 denemenin 312'si otomatik denetimden geçti. İkinci sayı ilkinden daha az
+de geçti. Bulunan eksikler düzeltildikten sonra, son kodla ana setin 56 ve sınama setinin 58 vakası
+üçer kez çalıştırıldı: 342 denemenin 340'ı otomatik denetimden geçti. İkinci sayı ilkinden daha az
 şey söyler, çünkü sınama vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı. Konuşma başına
-maliyet 0,0009 ila 0,0015 dolar, ortanca yanıt süresi 4 ila 5 saniye. Ayrıntı:
+maliyet 0,0010 ila 0,0015 dolar, ortanca yanıt süresi 4 ila 5 saniye. Ayrıntı:
 [ölçüm raporu](OLCUM-RAPORU.md).
 
 En öğretici hatalar:
@@ -69,6 +69,26 @@ En öğretici hatalar:
    Otomatik denetimler geçti, puanlayıcı 110 maddenin 109'unu karşılanmış saydı, çünkü hiçbir madde
    numaranın hangisi olduğunu sormuyordu. Kusur yanıtlar okununca görüldü. Önce iki yeni vaka yazıldı,
    sonra kılavuza bir paragraf eklendi: altı denemenin altısındaki hata sıfıra indi.
+   **O sıfır, altı denemenin sıfırıydı ve kusur kapanmamıştı.** Sonraki tam ölçümde aynı hata yeniden
+   görüldü. Vakalar onar kez çalıştırılınca tablo değişti: ajan iptal kılavuzunu açmadığı her
+   denemede yine o numarayı veriyordu, beş vakanın elli denemesinin on yedisinde. Düzeltme, ajanın
+   açmayabildiği bir belgeye yazılmıştı. Neden araç tanımlarındaydı: tanımlar o numaraya "işlem
+   numarası" diyordu, yani cihazın sorduğu şeyin adını veriyordu. Ad "kayıt numarası" yapılıp fişte
+   geçmediği tanıma yazılınca elli denemenin ellisi geçti. İki ders: küçük örneklemdeki sıfır
+   "kapandı" demek değildir; kural da modelin her çağrıda gördüğü yerde durmalıdır. Bedeli de oldu:
+   aynı değişiklikten sonra, ekrandaki hatanın adını anmayı ölçen başka bir vaka 33 denemenin 29'u
+   yerine 22'sinde geçti. Modele giden her metin değişikliği ilgisiz görünen davranışı da oynatabilir.
+6. **Seyrek bir hatayı yakalayan kod, yakaladığı anda konuşmayı düşürüyordu.** Ajan bir denemede
+   destek kaydı açmadan "talebinizi ilettim" demişti. Bunun için bir denetim yazıldı: yanıt "ilettim"
+   diyorsa ve oturumda açılmış kayıt yoksa taslak gönderilmez, model bir notla yeniden dener. Hata
+   3.284 turda bir kez görüldüğü için olağan ölçüm bu kodu hiç çalıştırmıyordu; sahte istemciyle
+   yazılmış testler geçiyordu. Hata gerçek modelle elle üretilince (modelin kayıt açma çağrısı atılıp
+   yerine o cümle kondu) on iki denemenin dokuzunda API isteği reddetti: not sistem istemine
+   ekleniyordu, modelin önceki adımlardaki düşünme bloklarının imzası ise o isteme bağlıydı. Not
+   geçmişin sonuna ayrı bir mesaj olarak taşınınca on iki denemenin on ikisi çalıştı. Seyrek çalışan
+   bir güvenlik kodunu, çalışacağı durumu elle üretmeden yayına almak, onu hiç sınamamaktır.
+   Sonraki ölçümlerde model aynı hatayı iki kez kendiliğinden yaptı; denetim ikisinde de taslağı
+   tuttu, model kaydı açıp yanıtı kayıt numarasıyla yeniden yazdı.
 
 Bir bulgu da bilgi tarafından geldi: ikinci firmanın kuralları doğru yazılmıştı ama ajanın o soruda
 açmadığı bir kılavuzdaydı. Kurallar ilgili kılavuza taşınınca 27 denemenin 21'i yerine 26'sı geçti;
