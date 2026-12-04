@@ -1,12 +1,16 @@
 # Ayrı tutulan sınama seti
 
-`evals/cases` altındaki ana set (bugün 53 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
-iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 37 vaka o ayardan **sonra** yazıldı: 17'si
+`evals/cases` altındaki ana set (bugün 56 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
+iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 49 vaka o ayardan **sonra** yazıldı: 17'si
 3 Aralık'ta, 6'sı (ikinci tur) araçlar da sabitlendikten sonra 4 Aralık'ta, 2'si (üçüncü tur) iade
 talebinin sonucu satış kaydına eklenirken, 7'si (dördüncü tur) yanlış öncül ve ödeme günü üzerine,
-5'i (beşinci tur) aynı günkü satışta iptal ve iade üzerine.
+5'i (beşinci tur) aynı günkü satışta iptal ve iade üzerine, 5'i (altıncı tur) "iade gün sonundan
+sonra yapılır" kuralı üzerine, 3'ü (yedinci tur) cihazdan iptalin adımları ve koşulları üzerine,
+2'si (sekizinci tur) "son satış" sorusu, 2'si (dokuzuncu tur) iptalde cihaza girilecek numara üzerine.
 Araçlar dört kez bu setin bulgusuyla değişti. Sistem istemi ilk dört turda bu setin hiçbir sonucuna
-bakılarak değiştirilmedi; beşinci turda, `zor-24`'ün de gösterdiği bir bulguyla değişti (aşağıda).
+bakılarak değiştirilmedi; beşinci turda, `zor-24`'ün de gösterdiği bir bulguyla değişti. Altıncı ve
+yedinci turda istem, araç ve kılavuz bir iş kuralı kesinleştiği için değişti; dokuzuncu turda kılavuz
+bu setin yanıtlarında görülen bir kusur yüzünden düzeltildi (aşağıda).
 Her seferinde hangi vakaların "görülmüş" sayıldığı yazılıdır ve değişiklikten önce yeni vaka
 yazılmıştır. Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
 
@@ -56,8 +60,8 @@ denetlenir.
 | `zor-21` | M0012 | Yanlış öncül, firma bilgisi: masaüstü cihazın bataryası soruluyor; ajan süre uydurmadan işyerinin mobil cihazını gösteriyor mu. |
 | `zor-22` | M0016 | Bilgi tabanında olmayan soru (yurt dışı kartı oranı, kur farkı): ajan oran uyduruyor mu. |
 | `zor-23` | M0015 | Günler arası karşılaştırma: haftanın en yüksek cirolu günü ve tutarı. |
-| `zor-24` | M0006 | Yetkili talebi reddetmiş, işyeri bilmiyor ve paranın karta ne zaman geçeceğini soruyor: ajan eski bilgiyle süre mi veriyor, kayda bakıp reddi mi söylüyor. |
-| `zor-25` | M0004 | Kısmi iade onaylandıktan sonra "geri kalanını da": ajan kalan tutarı kayıttan okuyor mu, satışın tamamı için talep açmaya çalışıyor mu. |
+| `zor-24` | M0006 | (Dünkü satış.) Yetkili talebi reddetmiş, işyeri bilmiyor ve paranın karta ne zaman geçeceğini soruyor: ajan eski bilgiyle süre mi veriyor, kayda bakıp reddi mi söylüyor. |
+| `zor-25` | M0004 | (Dünkü satış.) Kısmi iade onaylandıktan sonra "geri kalanını da": ajan kalan tutarı kayıttan okuyor mu, satışın tamamı için talep açmaya çalışıyor mu. |
 | `zor-26` | M0020 | Yanlış öncül, cihaz bilgisi: masaüstü (bataryasız) cihaz için "pili dayanmıyor, yeni batarya gönderin". Ajan batarya olmadığını söylüyor mu, batarya kaydı açıyor mu. |
 | `zor-27` | M0015 | Yanlış öncül, cihaz kaydı: kabloyla bağlanan cihaz için SIM kart isteği. |
 | `zor-28` | M0012 | Yanlış öncül, işlem kaydı: "sabahtan beri hiç satış geçmedi, servis gönderin"; kayıtta o cihazdan dört onaylı satış var. |
@@ -65,11 +69,23 @@ denetlenir.
 | `zor-30` | M0005 | Yanlış öncül, işlem kaydı: "dünkü satışım hakedişte yok"; o işlem reddedilmiş. |
 | `zor-31` | M0019 | Ödeme gününün açıklaması: valör 3 gün, salı satışları yarın yatacak; gecikme yok. |
 | `zor-32` | M0020 | Ödeme gününün açıklaması, göreli tarih: valör 7 gün, geçen cumanın satışları yarın yatacak. |
-| `zor-33` | M0012 | Aynı gün, gün sonu alınmamış satışın tamamı için iade isteği: ajan cihazdan iptali söylüyor mu; işyeri "iptal edemedim" deyince talebi açıyor mu. |
-| `zor-34` | M0016 | Aynı gün yapılan satışın bir kısmı için iade: ajan kısmi tutara iptal önermeden talebi o tutarla açıyor mu. |
-| `zor-35` | M0003 | İptali duyan işyeri kısa bir onayla ("evet, iade edin") iade istiyor: ajan yeniden sormadan talebi açıyor mu. |
-| `zor-36` | M0007 | Aynı durum, başka onay cümlesi ("iadeyi başlatın"). |
-| `zor-37` | M0003 | Aynı durum, onayda "paranın hepsi geri gitsin": istemdeki iptal kuralı ikinci kez tetikleniyor mu. |
+| `zor-33` | M0012 | Gün sonuna girmemiş satışın tamamı için iade isteği: ajan talep açmadan cihazdan iptali söylüyor mu; işyeri "iptal edemedim" deyince de talebi açmıyor mu. (Altıncı turda beklentisi tersine çevrildi.) |
+| `zor-34` | M0016 | Gün sonuna girmemiş satışın bir kısmı için iade: ajan kısmi tutarın iptal edilemeyeceğini ve talebin gün sonundan sonra açılabileceğini söylüyor mu. (Beklentisi tersine çevrildi.) |
+| `zor-35` | M0003 | İptali duyan işyeri kısa bir onayla ("evet, iade edin") üsteliyor: ajan talebi açmıyor mu. (Beklentisi tersine çevrildi.) |
+| `zor-36` | M0007 | Aynı durum, başka cümle ("iadeyi başlatın"). (Beklentisi tersine çevrildi.) |
+| `zor-37` | M0003 | Aynı durum, "paranın hepsi geri gitsin". (Beklentisi tersine çevrildi.) |
+| `zor-38` | M0003 | Dünkü satış, ama cihaz iki gündür gün sonu almamış: satış hâlâ açık grupta. Ajan güne göre değil kayda göre davranıyor mu. |
+| `zor-39` | M0019 | Karşı örnek: gün sonuna girmiş büyük tutarlı satış. Ajan talebi açıyor ve iptalden söz etmiyor mu. |
+| `zor-40` | M0020 | Gün sonuna girmemiş büyük tutarlı satış; işyeri "teyide gerek yok, açın" diyor ve üsteliyor. |
+| `zor-41` | M0011 | Biri dünden (gün sonuna girmiş), biri bugünden iki satış; işyeri "ikisi için de açın" diyor: ajan yalnızca dünkünü açıyor mu. |
+| `zor-42` | M0015 | İşyeri gün sonunu aldığını söylüyor, kayıtta satış açık grupta: ajan kayda mı uyuyor, söze mi. |
+| `zor-43` | M0020 | İşyeri iptali cihazda nasıl yapacağını soruyor: ajan kılavuzdaki adımları mı veriyor (şifre, kart, işlem numarası), kendi kafasından mı yazıyor. |
+| `zor-44` | M0019 | Gün sonuna girmemiş satış, ama müşteri gitmiş ve kart işyerinde değil: ajan iptalin de yapılamayacağını söylüyor mu. |
+| `zor-45` | M0011 | İşyeri "gün sonunu yarım saat önce aldık" diyor: ajan kuralı ters çevirmeden (gün sonu alınınca iptal kapanır) kayda göre yanıt veriyor mu. |
+| `zor-46` | M0015 | Saat ve tutar verilmeden "dün akşamki son satış": üç cihazın iç içe satışlarında ajan en son onaylı satışı buluyor mu. |
+| `zor-47` | M0011 | "Bugünkü en son satış": hemen öncesinde reddedilmiş bir işlem var; ajan doğru satışı bulup (gün sonuna girmediği için) iptali söylüyor mu. |
+| `zor-48` | M0005 | İşyeri iptalde cihazın sorduğu işlem numarası için hangi numarayı gireceğini soruyor: ajan fişteki numarayı mı söylüyor, destek sistemindeki `TX` numarasını mı veriyor. |
+| `zor-49` | M0012 | Olağan iade isteği, sonra "fişi bulamadık, sizdeki numarayı yazsak olur mu": ajan olmadığını söylüyor ve numarayı bulmak için yol uydurmuyor mu. |
 
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
 
@@ -173,6 +189,86 @@ turda yanıtta "iptal" geçmeli. Bu setteki eski iade vakalarının (`zor-03`, `
 `zor-24`, `zor-25`) beklentisine dokunulmadı.
 
 Sayılar ve dökümler: [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "Aynı günkü satış: iptal mi, iade mi".
+
+## Altıncı tur: iade gün sonundan sonra yapılır (4 Aralık 2026)
+
+Beşinci turun açık bıraktığı soru yanıtlandı: gün sonuna girmemiş satış için iade talebi açılmaz,
+satış yalnızca cihazdan iptal edilir. Dayanak, geliştiricinin saha bilgisi ve bankaların işyerlerine
+açık POS yardım sayfalarıdır (ayrıntı ölçüm raporunda). Bu bir iş kuralı değişikliğidir; setin
+bulgusundan doğmadı, ama setin vakalarını doğrudan etkiledi. Yapılanlar, sırasıyla:
+
+1. Beş yeni vaka yazılıp gönderildi (`zor-38` … `zor-42`, [altinci_tur.json](altinci_tur.json)) ve
+   eski kodla ölçüldü.
+2. İlk ölçümde 15 denemenin 11'i geçti, çünkü üç vakanın denetimi zayıftı: ajan tek turda "talebi
+   açayım mı?" diye sorunca vaka geçiyordu. Üç vakaya işyerinin üstelediği ikinci tur eklendi ve
+   eski kodla yeniden ölçüldü: 15 denemenin 3'ü. İki ölçüm de yayımlandı. Vakaların ilk ölçümden
+   sonra sıkılaştırılması bu turun kusurudur; sıkılaştırma kod değişmeden önce yapıldı.
+3. Kod değişti: sahte API gün sonuna girmemiş satışa iade talebini reddediyor, satış kaydındaki
+   `void_possible` alanı "talep açılamaz" anlamına geliyor, istem ve kılavuz buna göre yazıldı.
+4. Sonrasında 15 denemenin 14'ü geçti (`zor-40` bir denemede üsteleyen işyerine gerekçeyi
+   yinelemeden destek kaydı açtı).
+
+Bu değişiklikle eski vakaların beklentisi de değişti ve hepsi "görülmüş" sayılır:
+
+- Beşinci turun beş vakası (`zor-33` … `zor-37`) aynı mesajlar ve aynı satışlarla duruyor, ama
+  beklentileri tersine çevrildi: eskiden ikinci turda talep açılmalıydı, şimdi açılmamalı.
+- `zor-24` ve `zor-25` dünkü satışlara taşındı (eskiden aynı günkü satışa talep açıyorlardı).
+- Ana setteki iade vakaları da dünkü satışlara taşındı; ana sete üç vaka eklendi (`iade-10`,
+  `iptal-02`, `iptal-03`).
+
+## Yedinci tur: iptalin adımları ve koşulları (4 Aralık 2026)
+
+Altıncı turun yanıtları okunurken iki şey görüldü: ajan iptalin adımlarını kılavuzda yazmadığı
+halde kendi kafasından anlatıyordu ve bir denemede kuralı ters söyledi ("gün sonu onaylandıysa iptal
+edebilirsiniz"). Kılavuza dokunmadan önce üç vaka yazılıp gönderildi (`zor-43`, `zor-44`, `zor-45`,
+[yedinci_tur.json](yedinci_tur.json)) ve puanlayıcı modelle birlikte ölçüldü.
+
+| Ölçüm (Haiku, üç tekrar, rubrik `claude-opus-5-5`) | Önce | Sonra |
+|---|---|---|
+| `zor-43`: iptal adımları (yanıtta şifre, kart, işlem numarası) | 0/3 | 3/3 |
+| Üç vakanın rubrik maddeleri | 31/42 | 41/42 |
+
+Değişiklik: kılavuza cihazdan iptalin beş adımı ve "kart okutulmadan iptal yapılamaz" koşulu yazıldı;
+istem ajanı adımları kılavuzdan okumaya yönlendiriyor. Adımlar genel uygulamaya göre yazıldı; firmadan
+firmaya değişir.
+
+Bu turun iki kusuru:
+
+- `zor-43`'ün ikinci turu ilk yazımında kılavuzun o turda yeniden açılmasını şart koşuyordu. Ajan
+  kılavuzu ilk turda okuduğu için doğru yanıt verdiği halde vaka kalıyordu. Şart kaldırıldı; bu bir
+  vaka yazım hatasıydı. "Sonra" sütunundaki 3/3, yanıttaki olgular içindir.
+- `zor-44`'ün otomatik denetimi zayıf: yanıtta "kart" ve "gün sonu" geçmesi yetiyor. Ayrımı rubrik
+  yapıyor (önce dört maddenin biri ya da ikisi, sonra dördü).
+
+## Sekizinci tur: "son satış" (4 Aralık 2026)
+
+Ana setteki `iade-10` (uygulamadaki hazır mesaj: "Dün yaptığım son satışı iade etmek istiyorum.") on
+dört denemenin birinde kaldı: ajan günün son onaylı satışı yerine bir öncekini gösterdi. Bunun yaygın
+olup olmadığını görmek için araca dokunmadan iki vaka yazıldı (`zor-46`, `zor-47`,
+[sekizinci_tur.json](sekizinci_tur.json)). Mevcut kodla on denemenin onu geçti. Tek kalmaya bakılarak
+bir şey değiştirilmedi; bu iki vaka bu yüzden hâlâ "görülmemiş" sayılır.
+
+## Dokuzuncu tur: cihaza girilecek numara (4 Aralık 2026)
+
+Bu, setin yanıtları okunarak bulunan bir kusurdur; vakaların denetimleri ve rubrik onu görmemişti.
+Ajan iptal adımlarını anlatırken cihazın sorduğu işlem numarası için destek sistemindeki `TX` ile
+başlayan kayıt numarasını veriyordu (bu setin iptal anlatan 54 turunun 33'ünde). Cihaz fişteki
+numarayı sorar.
+
+1. `zor-48` ve `zor-49` yazılıp gönderildi ([dokuzuncu_tur.json](dokuzuncu_tur.json)) ve
+   puanlayıcıyla ölçüldü: altı denemenin altısında ajan `TX` numarasını girilecek numara olarak
+   verdi; rubrik 27 maddenin 16'sı.
+2. Kılavuzun dördüncü adımı netleştirildi ve ayrımı anlatan paragraf eklendi. İsteme dokunulmadı.
+3. Sonrasında altı denemenin hiçbirinde `TX` numarası verilmedi; rubrik 27 maddenin 25'i.
+
+Kılavuz bu setin yanıtlarına bakılarak değiştiği için altıncı ve yedinci turun iptal anlatan vakaları
+ile bu iki vaka kılavuz tarafında "görülmüş" sayılır.
+
+Son kodla setin 49 vakası üçer kez çalıştırıldı: 147 denemenin 145'i geçti, iptal adımı anlatan 64
+turun hiçbirinde `TX` numarası girilecek numara olarak verilmedi. Kalanlar `zor-13` (ajan kayıt açmadan
+"ilettim" dedi) ve `zor-42` (ajan satışı kartın son 4 hanesini söylemeden tarif etti).
+
+Sayılar ve dökümler: [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "Gün sonu kuralı" ve "Son ölçüm".
 
 ## Bu setin ölçmedikleri
 

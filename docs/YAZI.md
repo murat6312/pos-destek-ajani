@@ -20,7 +20,7 @@ Bütün veri sentetiktir; şirketler hayalidir, yanıt kodları herkese açık I
   yaptığını gösteren satır, "insan onayı bekleniyor" kartı.
 - **Firma kurulum seti:** bir şirketin cihazları, kodları ve kuralları bir klasöre yazılır; kod
   değişmez. İkinci bir örnek firma bu yolla kuruldu.
-- **Ölçüm:** 53 vakalık ana set, ana set ayarlandıktan sonra yazılmış 37 vakalık sınama seti,
+- **Ölçüm:** 56 vakalık ana set, ana set ayarlandıktan sonra yazılmış 49 vakalık sınama seti,
   firmaya özel 9 vaka; otomatik denetim, kaynak denetimi ve model puanlayıcılı rubrik.
 
 ## Üç tasarım kararı
@@ -37,10 +37,11 @@ hazır gelir. Bu karar baştan alınmadı; ölçüm zorladı.
 ## Ölçüm ne gösterdi
 
 İlk tam ölçümde ana setin 50 vakasından 49'u, sınama setinin 23 vakasından 21'i üç denemenin üçünde
-de geçti. Bulunan eksikler düzeltildikten sonra, son kodla ana setin 53 ve sınama setinin 37 vakası
-üçer kez çalıştırıldı: 270 denemenin tamamı otomatik denetimden geçti. İkinci sayı ilkinden daha az
+de geçti. Bulunan eksikler düzeltildikten sonra, son kodla ana setin 56 ve sınama setinin 49 vakası
+üçer kez çalıştırıldı: 315 denemenin 312'si otomatik denetimden geçti. İkinci sayı ilkinden daha az
 şey söyler, çünkü sınama vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı. Konuşma başına
-maliyet 0,0009 ila 0,0013 dolar, ortanca yanıt süresi 5 saniye. Ayrıntı: [ölçüm raporu](OLCUM-RAPORU.md).
+maliyet 0,0009 ila 0,0015 dolar, ortanca yanıt süresi 4 ila 5 saniye. Ayrıntı:
+[ölçüm raporu](OLCUM-RAPORU.md).
 
 En öğretici hatalar:
 
@@ -58,8 +59,16 @@ En öğretici hatalar:
    satış için iade talebi bekliyordu; kılavuz ise o durumda "işyeri cihazdan iptal eder" diyordu.
    Küçük model beklentiyi karşıladı, çelişki görünmedi. Aynı ajan daha büyük bir modelle denenince
    model kılavuza uydu ve vakadan kaldı. Hata vakadaydı: vakayı, kılavuzu ve istemi aynı kişi
-   yazınca "geçti" sonucu ikisinin birden yanlış olduğu yeri gizleyebiliyor. Ajan artık iptali
-   hatırlatıyor, sonra talebi açıyor.
+   yazınca "geçti" sonucu ikisinin birden yanlış olduğu yeri gizleyebiliyor. Kuralı sonunda saha
+   bilgisi kesinleştirdi: iade gün sonundan sonra yapılır. Ajan gün sonuna girmemiş satış için talep
+   açmıyor, cihazdan iptalin adımlarını kılavuzdan veriyor; sahte sistem de böyle bir talebi
+   reddediyor.
+5. **Bir düzeltme yeni bir hata doğurdu ve ölçüm görmedi.** Kılavuza iptalin adımları yazılınca ajan,
+   cihazın sorduğu işlem numarası için destek sisteminin kendi kayıt numarasını vermeye başladı:
+   iptal adımı anlatan 54 turun 33'ünde. O numara fişte ve cihazda geçmez; işyeri iptali yapamazdı.
+   Otomatik denetimler geçti, puanlayıcı 110 maddenin 109'unu karşılanmış saydı, çünkü hiçbir madde
+   numaranın hangisi olduğunu sormuyordu. Kusur yanıtlar okununca görüldü. Önce iki yeni vaka yazıldı,
+   sonra kılavuza bir paragraf eklendi: altı denemenin altısındaki hata sıfıra indi.
 
 Bir bulgu da bilgi tarafından geldi: ikinci firmanın kuralları doğru yazılmıştı ama ajanın o soruda
 açmadığı bir kılavuzdaydı. Kurallar ilgili kılavuza taşınınca 27 denemenin 21'i yerine 26'sı geçti;
@@ -79,8 +88,9 @@ koda ve isteme dokunulmadı.
   denenmedi. Docker imajı yalnızca otomatik derleme makinesinde, model çağrısı olmadan denendi.
 - Yalnızca Türkçe ve en çok üç turluk konuşmalar ölçüldü. İkinci model yalnızca sınama setinde, tek
   koşuyla denendi: 32 vakanın 31'i (küçük model 29), yaklaşık 19 kat maliyetle.
-- Gün sonuna girmemiş satışa iade talebi açılıp açılamayacağı gerçek sisteme göre değişir; burada
-  açılıyor. Bu ve benzeri kurallar saha bilgisiyle doğrulanmadı.
+- İptal ve iade kuralı geliştiricinin saha bilgisine ve herkese açık kaynaklara dayanıyor. İptalin
+  adımları genel uygulamadır; cihaza ve firmaya göre değişir. Vakalar bir destek ekibiyle gözden
+  geçirilmedi.
 
 ## Gerçek bir şirkette farklı ne olurdu
 

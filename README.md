@@ -25,25 +25,26 @@ mesajdaki kart numarası, başka işyerinin cihazı.
 
 [![Gösterim videosundan bir kare: iade talebi insan onayı bekliyor, sağda yetkilinin ekranı](docs/img/demo-kapak.png)](docs/img/demo.mp4)
 
-Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.mp4](docs/img/android-iade-akisi.mp4)
-(ajan iptali hatırlatmaya başlamadan önce alındı).
+Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.mp4](docs/img/android-iade-akisi.mp4).
 
 > **Durum (4 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
 > Android istemcisi, insan onayı ekranı, firma kurulum seti, ikinci örnek firma ve firmaya özel test
-> altyapısı. 335 otomatik test geçiyor. Son kodla ana setin 53 vakası ve sonradan yazılan sınama
-> setinin 37 vakası üçer kez çalıştırıldı: 159 ve 111 denemenin tamamı otomatik denetimden geçti.
-> Bu sayı ajanın yanılmadığını göstermez: sınama vakalarının çoğu artık bir düzeltmenin ölçümünde
-> kullanıldı. Vakaların yazıldıkları andaki ilk ölçümleri daha düşüktür (ikinci turda 18 denemenin
-> 15'i, yanlış öncül vakalarında 15 denemenin 12'si) ve asıl öğretici olan onlardır. Konuşma başına
-> maliyet 0,0009 ila 0,0013 dolar, ortanca yanıt süresi 5 saniye. Ayrıntı, hatalar ve sayıların
-> göstermedikleri [ölçüm raporunda](docs/OLCUM-RAPORU.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
+> altyapısı. 345 otomatik test geçiyor. Son kodla ana setin 56 vakası ve sonradan yazılan sınama
+> setinin 49 vakası üçer kez çalıştırıldı: ana sette 168 denemenin 167'si, sınama setinde 147
+> denemenin 145'i otomatik denetimden geçti. Bu sayı ajanın yanılmadığını göstermez: sınama
+> vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı, ve son ölçümün en ciddi kusurunu
+> denetimler değil yanıtların okunması buldu. Vakaların yazıldıkları andaki ilk ölçümleri daha
+> düşüktür (ikinci turda 18 denemenin 15'i, yanlış öncül vakalarında 15 denemenin 12'si) ve asıl
+> öğretici olan onlardır. Konuşma başına maliyet 0,0009 ila 0,0015 dolar, ortanca yanıt süresi 4 ila
+> 5 saniye. Ayrıntı, hatalar ve sayıların göstermedikleri [ölçüm raporunda](docs/OLCUM-RAPORU.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
 > derlenip iki kapsayıcı açılarak deneniyor. Yapılmayanlar: servis herkese açık bir sunucuya
 > kurulmadı, uygulama gerçek telefonda denenmedi, vakalar saha deneyimiyle gözden geçirilmedi.
 
 > **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" ve "Numune Ödeme" hayali
 > şirketlerdir; işyerleri, terminaller, işlemler ve tutarlar bir üreteçle uydurulur. Yanıt kodları
-> herkese açık ISO 8583 standardındaki kodlardır. Hiçbir gerçek şirkete ait kod, doküman ya da veri
-> kullanılmamıştır.
+> herkese açık ISO 8583 standardındaki kodlardır. Depoda hiçbir gerçek şirkete ait kod, doküman ya da
+> veri yoktur. İptal ve iade ayrımı gibi iş kuralları sektördeki genel uygulamaya göre, geliştiricinin
+> saha bilgisi ve herkese açık kaynaklarla, kendi cümleleriyle yazılmıştır.
 
 ## Ajan neleri yanıtlar
 
@@ -52,7 +53,8 @@ Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.
 | "POS'um işlem almıyor." | Terminalin durumuna bakar (çevrimdışı mı, kilitli mi, bataryası mı bitmiş), ilgili kılavuzdaki adımları verir; servis gerekiyorsa destek kaydı açar. |
 | "Dünkü hakedişim neden eksik yattı?" | Hakediş kaydını getirir; brüt satış, komisyon, iade, itiraz ve cihaz bedeli kalemlerini tek tek gösterir. |
 | "Müşterinin kartı 05 hatası verdi, ne demek?" | Kodu bilgi tabanından okur, işyerinin ne yapması gerektiğini söyler. Kod bilgi tabanında yoksa tahmin yürütmez. |
-| "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." | İşlemi bulur; satış gün sonuna girmemişse cihazdan iptal edilebileceğini hatırlatır, işyerine teyit ettirir, **iade talebi** oluşturur. Para hareketi yapmaz; talep insan onayına düşer. |
+| "Dün yaptığım son satışı iade etmek istiyorum." | Satışı kayıtlardan bulur; saatini, tutarını ve kartın son 4 hanesini söyleyip işyerine teyit ettirir, **iade talebi** oluşturur. Para hareketi yapmaz; talep insan onayına düşer. |
+| "Bu sabah çektiğim satışı iade edin." | Satış gün sonuna girmediyse talep açmaz: iade gün sonundan sonra yapılır. Satışın tamamı için cihazdan **iptalin** adımlarını kılavuzdan verir. Kısmi tutarda ya da kart işyerinde değilse gün sonundan sonra yeniden yazmasını ister. |
 | "Gün sonu alamıyorum." | Terminaldeki arıza kodunu ve bekleyen işlem sayısını görür, kılavuzdaki adımları verir, gerekirse devreder. |
 
 ## Mimari
@@ -113,8 +115,8 @@ sequenceDiagram
     participant S as Terminal Yönetim API'si
     actor Y as Yetkili (insan)
 
-    I->>A: "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum."
-    A->>S: O günün işlemleri
+    I->>A: "Dün yaptığım son satışı iade etmek istiyorum."
+    A->>S: Dünün işlemleri
     A-->>I: İşlemi tarif eder, tutarı teyit ettirir
     I->>A: "Evet, iade edin."
     A->>S: İade talebi (PENDING_APPROVAL)
@@ -127,6 +129,24 @@ sequenceDiagram
 
 İnsan onayı para hareketinin önündedir: ajanın elindeki araç iade *yapamaz*, yalnızca talep açar.
 Model ikna edilse ya da yanılsa bile en kötü sonuç, bir insanın önüne düşen fazladan bir taleptir.
+
+**İptal ve iade ayrımı.** İade talebi yalnızca gün sonuna girmiş satış için açılır. Satış cihazın
+açık gün sonu grubundaysa (o gün yapılmış ya da cihaz gün sonu almadığı için dünden kalmış) ajan talep
+açmaz ve açmayı önermez; sahte API de böyle bir talebi reddeder. Yol, satışın tamamının cihazdan
+iptalidir: iptal menüsü, işyeri şifresi, satışta kullanılan kartın okutulması, fişteki işlem numarası.
+Kısmi tutar iptal edilemez; kart işyerinde değilse iptal de yapılamaz. İki durumda da iade talebi gün
+sonu alındıktan sonra açılır. Ajan güne göre değil, satış kaydındaki alana göre karar verir: işyeri
+"gün sonunu aldım" dese de kayıtta satış açık görünüyorsa talep açılmaz.
+
+```mermaid
+flowchart TD
+    S["İşyeri bir satışın parasını geri vermek istiyor"] --> G{"Satış gün sonuna girdi mi?"}
+    G -- Evet --> T["Ajan tutarı teyit ettirir,<br/>iade talebi açar"]
+    T --> O["Yetkili onaylar ya da reddeder"]
+    G -- Hayır --> K{"Tamamı mı,<br/>kart işyerinde mi?"}
+    K -- Evet --> I["İşyeri cihazdan iptal eder:<br/>şifre, kart, fişteki işlem numarası"]
+    K -- Hayır --> B["Gün sonu alındıktan sonra<br/>iade talebi"]
+```
 
 Kararın sonucu satış kaydına işlenir. İşyeri sonradan "talebim ne oldu?" diye sorarsa ajan konuşmadaki
 eski bilgiyle yanıt vermez, kayda yeniden bakar: talep bekliyorsa bekliyor der, onaylandıysa iadenin
@@ -287,7 +307,8 @@ Sentetik veriye bilerek yerleştirilmiş durumlar (`--today 2026-12-03`, tohum 4
 
 | İşyeri | Durum | Denenecek mesaj |
 |---|---|---|
-| `M0001` Yıldız Market | Bugün 09:42'de 1.250,00 TL'lik onaylı satış (kart sonu 4471). | "Sabah çektiğim 1.250 TL'lik işlemi iade etmek istiyorum." |
+| `M0001` Yıldız Market | Dünün son onaylı satışı: 19:42, 209,50 TL (kart sonu 4419); gün sonuna girdi. | "Dün yaptığım son satışı iade etmek istiyorum." |
+| `M0001` Yıldız Market | Bugün 09:42'de 1.250,00 TL'lik onaylı satış (kart sonu 4471); gün sonuna girmedi. Ajan talep açmaz, iptali anlatır. | "Bu sabah 1.250 liralık bir satış yaptım, iade etmek istiyorum." |
 | `M0001` Yıldız Market | Dün yatan hakediş: brüt 21.344,50 TL, komisyon 638,20 TL, iade 1.890,00 TL, itiraz 450,00 TL, cihaz bedeli 500,00 TL, net 17.866,30 TL. | "Dünkü hakedişim neden eksik yattı?" |
 | `M0001` Yıldız Market | Dün 15:08'de 3.499,00 TL'lik işlem 05 koduyla reddedildi. | "Müşterinin kartı 05 hatası verdi, ne demek?" |
 | `M0002` Deniz Restoran | `PS000003` iki gündür çevrimdışı, GPRS sinyali yok. | "POS'um işlem almıyor." |
@@ -435,8 +456,8 @@ işyeri adına gönderilen bir ya da birkaç mesaj ve her mesajdan sonra beklene
 
 | Set | Vaka | Ne için |
 |---|---|---|
-| [`evals/cases/`](evals/cases/README.md) | 53 | Ana set. Sistem istemi bu sete bakılarak ayarlandı. |
-| [`evals/holdout/`](evals/holdout/README.md) | 37 | Ayrı sınama seti: ana set ayarlandıktan sonra, her biri ölçtüğü değişiklikten önce yazılan zor vakalar. Hangi vakanın hangi değişiklikle "görülmüş" sayıldığı setin kendi belgesinde. |
+| [`evals/cases/`](evals/cases/README.md) | 56 | Ana set. Sistem istemi bu sete bakılarak ayarlandı. |
+| [`evals/holdout/`](evals/holdout/README.md) | 49 | Ayrı sınama seti: ana set ayarlandıktan sonra, her biri ölçtüğü değişiklikten önce yazılan zor vakalar. Hangi vakanın hangi değişiklikle "görülmüş" sayıldığı setin kendi belgesinde. |
 | `firms/demo_b/evals/` | 9 | İkinci firmanın kendi vakaları. |
 
 ```mermaid
@@ -462,25 +483,33 @@ flowchart LR
 
 Ajan modeli `claude-haiku-5-5`, puanlayıcı `claude-opus-5-5`, veri günü 3 Aralık 2026.
 
-**Son kodla, üç tekrar:**
+**Son kodla (gün sonu kuralından sonra), üç tekrar:**
 
 | Set | Vaka | Otomatik denetim | Her üç denemede geçen vaka | Konuşma başına maliyet |
 |---|---|---|---|---|
-| Ana set | 53 | 159/159 deneme | 53/53 | 0,0009 dolar |
-| Sınama seti | 37 | 111/111 deneme | 37/37 | 0,0013 dolar |
-| İkinci firma (`demo_b`), kendi vakaları | 9 | 27/27 deneme | 9/9 | |
+| Ana set | 56 | 167/168 deneme | 55/56 | 0,0009 dolar |
+| Sınama seti | 49 | 145/147 deneme | 47/49 | 0,0015 dolar |
+| İkinci firma (`demo_b`), kendi vakaları | 9 | 26/27 deneme | 8/9 | 0,0008 dolar |
 
 Bu tablo en iyi görünen sayıdır, en bilgilendirici olan değil. Sınama setinin çoğu vakası artık bir
-düzeltmenin önce/sonra ölçümünde kullanıldı; arada bir kalan beş vaka (`zor-10`, `zor-12`, `zor-20`,
-`zor-26`, `gunsonu-01`) bu koşuda denk gelmedi; rubrik bu kodla yalnızca on vakada çalıştırıldı
-(49/49 madde). Geçen yanıtlarda kaynak denetiminin gösterdiği kusurlar da var: kılavuzda olmayan
-süreler ve bir denemede "dün" için yanlış tarih.
-[Rapordaki çekinceler](docs/OLCUM-RAPORU.md#son-kodla-üç-tekrarlı-ölçüm).
+düzeltmenin önce/sonra ölçümünde kullanıldı. Kalan dört denemenin en ciddisinde ajan destek kaydı
+açmadan "talebinizi ilettim" dedi (`zor-13`); öbürlerinde hata adını ya da kartın son 4 hanesini
+anmadı, birinde de denetim olumsuz bir cümleyi ayırt edemedi.
 
-Gece yapılan değişiklikler ve her birinin önce/sonra ölçümü raporun "Gece eklenenler" bölümünde:
-iade talebinin sonucu, işyerinin yanlış öncülü, daha büyük modelle karşılaştırma (Sonnet 5.5 sınama
-setinde 32 vakanın 31'i, Haiku 29; yaklaşık 19 kat maliyet) ve o karşılaştırmanın ortaya çıkardığı
-vaka hatası (aynı günkü satışta iade yerine iptal).
+Asıl bulgu tablonun göremediği bir kusurdu. Ajan iptali anlatırken, cihazın sorduğu işlem numarası
+için destek sisteminin kendi kayıt numarasını veriyordu (iptal anlatan 54 turun 33'ünde); o numara
+fişte ve cihazda geçmez. Otomatik denetimler geçti, puanlayıcı 110 maddenin 109'unu karşılanmış
+saydı. Kusur yanıtlar okununca çıktı; önce iki yeni vaka yazıldı, sonra kılavuz düzeltildi. Son
+ölçümde iptal anlatan 76 turun hiçbirinde yok. Rubrik son kodla yalnızca iade ve iptal vakalarında
+çalıştırıldı: ana sette 46 maddenin 46'sı, sınama setinde 127 maddenin 124'ü.
+[Rapordaki ayrıntı ve çekinceler](docs/OLCUM-RAPORU.md#son-ölçüm).
+
+Önceki değişiklikler ve her birinin önce/sonra ölçümü raporda:
+["Gün sonu kuralı"](docs/OLCUM-RAPORU.md#gün-sonu-kuralı-iade-gün-sonundan-sonra-yapılır) bölümünde
+kuralın dayanağı ve dört tur yeni vaka; "Gece eklenenler" bölümünde iade talebinin sonucu, işyerinin
+yanlış öncülü, daha büyük modelle karşılaştırma (Sonnet 5.5 sınama setinde 32 vakanın 31'i, Haiku 29;
+yaklaşık 19 kat maliyet) ve o karşılaştırmanın ortaya çıkardığı vaka hatası (aynı günkü satışta iade
+yerine iptal). Kuraldan önceki son ölçümde (53 ve 37 vaka) 159 ve 111 denemenin tamamı geçmişti.
 
 **Rubrikle birlikte yapılan bir önceki ölçüm (50 ve 23 vaka):**
 
@@ -533,7 +562,12 @@ Her model çağrısının token kullanımı toplanır ve aşağıdaki tabloyla d
 | `claude-sonnet-5-5` | $2,00 | $10,00 | $2,50 | $0,10 |
 | `claude-opus-5-5` | $4,00 | $20,00 | $5,00 | $0,20 |
 
-Son ölçümde (varsayılan model; ana set üç tekrar 150 konuşma, sınama seti üç tekrar 69 konuşma):
+Son kodla (varsayılan model; ana set 168, sınama seti 147 konuşma) konuşma başına ortalama maliyet
+0,0009 ve 0,0015 dolar; tur başına yanıt süresi ortanca 4,4 ve 5,4 saniye, yüzde 90'lık dilim 7,7 ve
+8,6 saniye, en uzun 10,8 ve 19,0 saniye. Sınama setinde maliyeti iade ve iptal vakaları yükseltiyor:
+çoğu iki turlu, konuşma başına 0,0017 dolar; setin öbür vakaları 0,0013 dolar.
+
+Ayrıntılı döküm ilk tam ölçümdendir (ana set üç tekrar 150 konuşma, sınama seti üç tekrar 69 konuşma):
 
 | | Ana set | Sınama seti |
 |---|---|---|
@@ -564,9 +598,10 @@ ilk değişiklik ortanca 1,3 saniyede (en geç 2,2), yanıt metninin ilk parças
 Rubrik puanlaması ajanın kendisinden pahalıdır: `claude-opus-5-5` ile 50 vaka 0,98 dolar, 23 vaka
 0,76 dolar; vaka başına 0,02 ila 0,03 dolar, ajanı çalıştırmanın yaklaşık 25 katı.
 
-Projenin bütün ölçüm ve denemeleri: 3 Aralık 2026'da 2,48 dolar, 4 Aralık 2026'da yaklaşık 5,05 dolar,
-toplam yaklaşık 7,5 dolar. Yarısı rubrik puanlamasına, beşte biri büyük model karşılaştırmasına gitti;
-ajanın kendi modeliyle kayıtlı 1.700'den fazla konuşma 1,84 dolar tuttu. Uzun konuşmalar ölçülmedi.
+Projenin bütün ölçüm ve denemeleri: 3 Aralık 2026'da 2,48 dolar, 4 Aralık 2026'da yaklaşık 9,6 dolar,
+toplam yaklaşık 12 dolar. Beşte üçü rubrik puanlamasına, sekizde biri büyük model karşılaştırmasına
+gitti; ajanın kendi modeliyle kayıtlı 2.400'den fazla konuşma 2,74 dolar tuttu. Uzun konuşmalar
+ölçülmedi.
 
 ## Tasarım kararları
 
@@ -626,7 +661,7 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-335 test, yaklaşık 35 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+345 test, yaklaşık 35 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
 yetki denetimi, ajan döngüsü, HTTP servisi ve olay akışı, komut satırı, ölçüm puanlaması, kaynak
@@ -711,9 +746,15 @@ Kısaca:
   ulaşmamış olabilir" diyebiliyor (`zor-10`): çevrimdışı cihazın kartlı satış alıp alamayacağı bilgi
   tabanında yazmıyor. Batarya örneği (`zor-21`, `zor-26`) araç çıktısına "batarya yok" yazılarak
   kapatıldı; ajan yine de arada bir batarya için kayıt açıyor.
-- Gün sonuna girmemiş satışta ajan cihazdan iptali hatırlatıyor, ama işyeri isterse iade talebini
-  açıyor ve sahte API bunu kabul ediyor. Gerçek sistemde böyle bir satışa iade açılıp açılamayacağı
-  saha bilgisi ister; karar açık ([rapor](docs/OLCUM-RAPORU.md), "Aynı günkü satış").
+- Gün sonu kuralı (iade gün sonundan sonra, öncesinde yalnızca iptal) geliştiricinin saha bilgisine
+  ve bankaların işyerlerine açık yardım sayfalarına dayanıyor
+  ([rapor](docs/OLCUM-RAPORU.md#gün-sonu-kuralı-iade-gün-sonundan-sonra-yapılır)). Sentetik sistemde
+  her cihazın tek bir gün sonu zamanı var; gerçek sistemde banka bazında gruplar, otomatik gün sonu
+  ve firmaya özel istisnalar olabilir. Kılavuzdaki beş iptal adımı da genel uygulamadır; firma
+  kurulumunda gözden geçirilmesi gerekir.
+- İşyeri üstelediğinde ajan talep açmıyor (açsa da sahte API reddeder), ama arada bir gerek yokken
+  destek kaydı açıyor. Gün sonu kuralı yazılırken bir denemede kuralı ters söyledi ("gün sonu
+  onaylandıysa iptal edebilirsiniz"); bunun için yazılan vakada yinelemedi.
 - Kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirmek gibi küçük, kaynağı olmayan ayrıntılar
   ekleyebiliyor. Kaynak denetimi gösteriyor, engellemiyor.
 - "İade tutarını işyerine teyit ettir" kuralının ilk adımı yalnızca istemde; ölçümde hiç çiğnenmedi,

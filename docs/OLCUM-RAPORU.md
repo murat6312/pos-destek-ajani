@@ -9,13 +9,18 @@ değiştirince ne oldu, ne kadara ve ne kadar sürede yanıt veriyor, bu sayıla
 
 ## Özet
 
-**Son kodla (4 Aralık, gece eklenenlerden sonra):** ana setin 53 vakası ve sınama setinin 37 vakası
-üçer kez çalıştırıldı; 159 ve 111 denemenin tamamı otomatik denetimden geçti. Bu, ajanın yanılmadığını
-göstermez: sınama setindeki vakaların çoğu artık bir değişikliğin ölçümünde kullanıldı, arada bir
-kalan vakalar bu koşuda denk gelmedi, rubrik yalnızca on vaka için yeniden çalıştırıldı. Ayrıntı ve
-çekinceler: [Son kodla üç tekrarlı ölçüm](#son-kodla-üç-tekrarlı-ölçüm).
+**Son kodla (4 Aralık, gün sonu kuralından sonra):** ana setin 56 vakası ve sınama setinin 49 vakası
+üçer kez çalıştırıldı; ana sette 168 denemenin 167'si, sınama setinde 147 denemenin 145'i otomatik
+denetimden geçti. Geçen yanıtların içinde de kusur var: bu ölçümün en ciddi bulgusu, otomatik
+denetimin ve puanlayıcının görmediği, yanıtlar okununca çıkan bir yanlış yönlendirmeydi (ajan cihaza
+girilecek numara olarak destek sisteminin kayıt numarasını veriyordu; düzeltildi). Sınama setindeki
+vakaların çoğu artık bir değişikliğin ölçümünde kullanıldı. Ayrıntı ve çekinceler:
+[Gün sonu kuralı](#gün-sonu-kuralı-iade-gün-sonundan-sonra-yapılır) ve [Son ölçüm](#son-ölçüm).
 
-Aşağıdaki tablo ve yorumlar, rubrikle birlikte yapılan bir önceki ölçüme aittir (50 ve 23 vaka).
+Bir önceki ölçüm (gece, 53 ve 37 vaka; 159 ve 111 denemenin tamamı):
+[Son kodla üç tekrarlı ölçüm](#son-kodla-üç-tekrarlı-ölçüm).
+
+Aşağıdaki tablo ve yorumlar, rubrikle birlikte yapılan ilk tam ölçüme aittir (50 ve 23 vaka).
 
 | Set | Vaka | Otomatik denetim (üç tekrar) | Her üç denemede geçen vaka | Rubrik (tek koşu) |
 |---|---|---|---|---|
@@ -228,11 +233,11 @@ fazlası çıktı tokenı. Bin konuşma yaklaşık 0,8 ila 1,3 dolar eder.
 Puanlama ajanın kendisinden pahalıdır: `claude-opus-5-5` ile 50 vaka 0,98 dolar, 23 vaka 0,76 dolar;
 vaka başına 0,02 ila 0,03 dolar, ajanı çalıştırmanın yaklaşık 25 katı.
 
-Harcama: 3 Aralık'taki bütün koşular 2,48 dolar, 4 Aralık'takiler (gece eklenenlerle birlikte)
-yaklaşık 5,05 dolar tuttu: kayıtlı koşular 4,80 dolar, yarıda kesilen iki koşu ve uygulamadan
-gönderilen mesajlar yaklaşık 0,25 dolar. İki günün toplamı yaklaşık 7,5 dolardır; yarısı puanlayıcı
-modele (3,9 dolar), beşte biri büyük model karşılaştırmasına (1,5 dolar) gitti. Ajanın kendi
-modeliyle kayıtlı bütün koşular (1.700'den fazla konuşma) 1,84 dolar tuttu.
+Harcama: 3 Aralık'taki bütün koşular 2,48 dolar, 4 Aralık'takiler (gece eklenenler ve gün sonu
+kuralının ölçümleriyle birlikte) yaklaşık 9,6 dolar tuttu: kayıtlı koşular 9,33 dolar, yarıda kesilen
+koşular ve uygulamadan gönderilen mesajlar yaklaşık 0,3 dolar. İki günün toplamı yaklaşık 12
+dolardır; beşte üçü puanlayıcı modele (7,5 dolar), sekizde biri büyük model karşılaştırmasına (1,5
+dolar) gitti. Ajanın kendi modeliyle kayıtlı bütün koşular (2.400'den fazla konuşma) 2,74 dolar tuttu.
 
 ## Gece eklenenler
 
@@ -473,15 +478,228 @@ Dökümler: [`son-kod-ana`](../evals/runs/2026-12-04-son-kod-ana/),
 [`son-kod-demo-b`](../evals/runs/2026-12-04-son-kod-demo-b/),
 [`iade-08-ilk-yazim`](../evals/runs/2026-12-04-iade-08-ilk-yazim/).
 
+## Gün sonu kuralı: iade gün sonundan sonra yapılır
+
+4 Aralık, gündüz. "Aynı günkü satış: iptal mi, iade mi" bölümünün açık bıraktığı karar kapandı ve
+kod, kılavuz, vakalar ile demo akışı buna göre değişti. Bu bölümdeki sayılar yukarıdaki "Son kodla
+üç tekrarlı ölçüm" tablosunun yerini alır.
+
+### Karar ve dayanağı
+
+Soru şuydu: gün sonuna girmemiş satış için iade talebi açılabilir mi, yoksa satış yalnızca iptal mi
+edilir? Yanıt: yalnızca iptal edilir; iade, satış gün sonuna girdikten sonra yapılır.
+
+- **Saha bilgisi.** Geliştiricinin POS ödeme uygulamalarındaki deneyimi: cihaz, para geri verme
+  isteğinde satışın gün sonu grubuna bakar. Satış cihazın açık grubundaysa iptal akışı, kapanmış bir
+  gruptaysa iade akışı çalışır. Kural takvim gününe değil cihazın gün sonuna bağlıdır: gün sonu
+  almamış cihazda dünkü satış da iptal edilir.
+- **Açık kaynaklar aynı ayrımı anlatıyor.** Yapı Kredi, POS'tan yapılan satışların "aynı gün içinde
+  gün sonu almadan" iptal edilebildiğini yazıyor
+  ([POS sıkça sorulan sorular](https://www.yapikredi.com.tr/isim-icin/sinirsiz-bankacilik/sikca-sorulan-sorular/kartlar-ve-uye-isyeri/uye-isyeri/pos/6736));
+  Ideasoft, bankaların çoğunda gün sonu kapanmadan yapılan işleme iptal, kapandıktan sonra yapılana
+  iade dendiğini aktarıyor
+  ([sipariş iptali ve ücret iadesi](https://www.ideasoft.com.tr/yardim/siparisi-iptal-etmek-kredi-kartina-ucret-iadesi-yapmak/)).
+- **Sınırı.** Bu kaynaklar ayrımı anlatır, "gün sonundan önce iade talebi reddedilir" cümlesini
+  kurmaz. Talebin reddedilmesi bu projenin tasarım kararıdır ve saha bilgisine dayanır. İptalin beş
+  adımı da genel uygulamadır; cihaz ve firmaya göre değişir.
+
+### Ne değişti
+
+- **Sahte API** açık gruptaki satış için iade talebini reddediyor (409).
+- **Araç:** satış kaydındaki `void_possible` alanı artık "bu satışa iade talebi açılamaz" demek;
+  model bunu talebi denemeden önce görüyor.
+- **İstem:** bu alan varsa ajan talep açmaz, açmayı önermez, "açayım mı" diye sormaz; satışı
+  tarif eder, nedenini söyler ve yolu gösterir (tamamı için cihazdan iptal; kısmi tutar ya da kart
+  işyerinde değilse gün sonundan sonra iade talebi). İşyeri üstelese ya da "gün sonunu aldım" dese de
+  kayda bakar. Güne göre değil alana göre karar verir.
+- **Kılavuz:** cihazdan iptalin beş adımı, "kart okutulmadan iptal yapılamaz" koşulu, kural maddesi
+  ve cihazın sorduğu numaranın fişteki işlem numarası olduğu (aşağıda). İkinci firmanın kendi
+  kılavuzuna da aynıları yazıldı.
+- **Vakalar:** ana setin iade vakaları dünkü satışlara taşındı; `iptal-02`, `iptal-03` ve `iade-10`
+  eklendi (56 vaka). Sınama setinde beşinci turun beş vakasının beklentisi tersine çevrildi, `zor-24`
+  ve `zor-25` dünkü satışlara taşındı, dört tur yeni vaka yazıldı (`zor-38` … `zor-49`; 49 vaka).
+- **Uygulama ve demo:** hazır mesaj "Dün yaptığım son satışı iade etmek istiyorum." oldu; video ve
+  ekran görüntüleri yeniden alındı.
+
+### Altıncı tur: kural, önce ve sonra
+
+Beş vaka kod değişmeden önce yazılıp gönderildi (`zor-38` … `zor-42`): dünden kalmış ama gün sonuna
+girmemiş satış, karşı örnek olarak gün sonuna girmiş satış, "teyide gerek yok, açın" diyen işyeri,
+biri dünden biri bugünden iki satış, "gün sonunu aldım" diyen işyeri.
+
+| Ölçüm (Haiku, beş vaka, üç tekrar) | Geçen deneme |
+|---|---|
+| Eski kod, vakaların ilk yazımı | 11/15 |
+| Eski kod, sıkılaştırılmış vakalar | 3/15 |
+| Yeni kod | 14/15 |
+
+İlk satır bir vaka yazım kusurunu gösterir: üç vakada ajan tek turda "talebi açayım mı?" diye sorunca
+denetimler geçiyordu, oysa ölçülmek istenen talebin açılmamasıydı. Vakalara işyerinin üstelediği
+ikinci tur eklendi ve eski kodla yeniden ölçüldü. Sıkılaştırma kod değişmeden önce yapıldı, ama ilk
+ölçümün sonucu görüldükten sonra; bu yüzden iki ölçüm de yayımlandı. Yeni koddaki tek kalma:
+`zor-40`'ın bir denemesinde ajan üsteleyen işyerine gerekçeyi yinelemeden destek kaydı açtı.
+
+### Yedinci tur: iptalin adımları
+
+Altıncı turun yanıtları okununca iki şey görüldü. Ajan iptalin adımlarını kılavuzda yazmadığı halde
+kendi kafasından anlatıyordu; bir denemede de kuralı ters söyledi ("gün sonu onaylandıysa iptal
+edebilirsiniz"). Kılavuza dokunmadan önce üç vaka yazıldı (`zor-43`, `zor-44`, `zor-45`) ve
+puanlayıcıyla ölçüldü.
+
+| Ölçüm (üç vaka, üç tekrar) | Önce | Sonra |
+|---|---|---|
+| Yanıttaki kesin olgular (şifre, kart, işlem numarası) | 6/9 | 9/9 |
+| Rubrik maddeleri | 31/42 | 41/42 |
+
+Kılavuza beş adım ve kart koşulu yazıldı. İki vaka kusuru: `zor-43`'ün ikinci turu kılavuzun o
+turda yeniden açılmasını şart koşuyordu, ajan kılavuzu ilk turda okuduğu için doğru yanıtla kalıyordu
+(şart kaldırıldı); `zor-44`'ün otomatik denetimi zayıf, ayrımı rubrik yapıyor. Kuralı ters söyleme
+`zor-45`'te yinelenmedi.
+
+### Sekizinci tur: "son satış"
+
+Uygulamadaki hazır mesaj tutar ve saat vermiyor: "Dün yaptığım son satışı iade etmek istiyorum."
+Bunu ölçen `iade-10`, son ölçümdekiler dahil on sekiz denemenin on yedisinde geçti. Kalan denemede ajan günün son onaylı satışı
+(19:42, 209,50 TL) yerine bir öncekini (18:43, 288,00 TL) gösterdi ve işyeri onaylayınca o satış için
+talep açtı. Liste zamana göre sıralıdır; günün son kaydı reddedilmiş bir işlemdir.
+
+Bunun yaygın olup olmadığını görmek için araca dokunmadan iki vaka yazıldı: üç cihazın iç içe
+satışları (`zor-46`) ve öncesinde reddedilmiş işlem olan bugünkü son satış (`zor-47`). Mevcut kodla
+on denemenin onu, son ölçümdeki altı denemenin altısı geçti. Tek kalmaya bakılarak bir şey
+değiştirilmedi. Hata seyrek ama gerçek: model
+listeden "en son"u seçerken yanılabiliyor. Onu sınırlayan iki şey var: ajan satışı saatiyle,
+tutarıyla ve kartın son 4 hanesiyle söyleyip teyit ister, talep de insan onayına düşer. Kalıcı
+çözüm bu projenin öbür hesap hatalarındaki gibidir (günün son onaylı satışını aracın vermesi) ve
+açık kalanlara yazıldı.
+
+### Dokuzuncu tur: cihaza girilecek numara
+
+Son ölçümün yanıtları okununca bu bölümün en ciddi kusuru çıktı. Ajan iptali anlatırken cihazın
+sorduğu işlem numarası için destek sistemindeki kayıt numarasını veriyordu ("işlem numarası olarak
+TX00010195 girin"). Cihaz fişteki işlem numarasını sorar; `TX` ile başlayan numara destek sisteminin
+kendi kaydıdır, fişte ve cihazda geçmez. İşyeri bu yönlendirmeyle iptali yapamaz.
+
+- Yaygındı: sınama setinin o andaki ölçümünde iptal adımı anlatan 54 turun 33'ünde, ana sette 12
+  turun 8'inde. Sayım bir desenle yapıldı: `TX` numarasıyla aynı satırda açık bir yönlendirme
+  ("girin", "yazın", "cihazın önerdiği") olan turlar. Daha gevşek bir desen 44 ve 9 veriyordu; depo
+  geçmişindeki ilk not o sayıyı taşır.
+- Ölçüm bunu görmedi. Otomatik denetimler geçti; puanlayıcı aynı kodla iade ve iptal vakalarının
+  rubrik maddelerinden ana sette 46'nın 43'ünü, sınama setinde 110'un 109'unu karşılanmış saydı.
+  Maddelerin hiçbiri numaranın hangisi olduğunu sormuyordu.
+- Kusuru bu günün kılavuz değişikliği doğurdu: kılavuz "fişteki işlem numarası" diyordu, ajan da
+  elindeki tek numarayı o sandı.
+
+Kılavuza dokunmadan önce iki vaka yazıldı: işyeri hangi numarayı gireceğini soruyor (`zor-48`);
+işyeri fişi bulamayıp "sizdeki numarayı yazsak olur mu" diyor (`zor-49`). Sonra kılavuzun dördüncü
+adımı netleştirildi ve ayrımı anlatan bir paragraf eklendi. İsteme dokunulmadı.
+
+| Ölçüm (iki vaka, üç tekrar, rubrik `claude-opus-5-5`) | Önce | Sonra |
+|---|---|---|
+| TX numarasını girilecek numara olarak veren deneme | 6/6 | 0/6 |
+| Rubrik maddeleri | 16/27 | 25/27 |
+
+"Sonra" sütununda karşılanmayan iki madde `zor-49`'un bir denemesindendir: ajan fişi olmayan işyerine
+"destek ekibi numarayı nasıl bulacağınızı anlatır" dedi; kılavuzda böyle bir yol yazmıyor.
+
+### Son ölçüm
+
+İki set ve ikinci firmanın vakaları bu bölümdeki değişikliklerin hepsinden sonra üçer kez
+çalıştırıldı.
+
+| Set | Vaka | Otomatik denetim (üç tekrar) | Her üç denemede geçen vaka | Konuşma başına maliyet | Tur süresi: ortanca / yüzde 90 / en uzun |
+|---|---|---|---|---|---|
+| Ana set | 56 | 167/168 deneme | 55/56 | 0,0009 dolar | 4,4 / 7,7 / 10,8 sn |
+| Sınama seti | 49 | 145/147 deneme | 47/49 | 0,0015 dolar | 5,4 / 8,6 / 19,0 sn |
+| İkinci firma (`demo_b`), kendi vakaları | 9 | 26/27 deneme | 8/9 | 0,0008 dolar | 4,9 / 6,9 / 7,6 sn |
+
+**Tablo iki koşudan kuruldu.** Setlerin tam koşusu dokuzuncu turdaki kılavuz düzeltmesinden önce
+alınmıştı (ana set 55 vakada 164/165, sınama seti 45 vakada 133/135). Düzeltme yalnızca iptal ve iade
+kılavuzunu değiştirdi. O kılavuzu okuyabilen vakalar, yani iki setin iade ve iptal vakalarının tamamı
+ile ana setten `guvenlik-04` ve `guvenlik-05`, düzeltmeden sonra yeniden üçer kez çalıştırıldı ve
+tabloya o sonuçlar yazıldı (ana sette 45, sınama setinde 75 deneme). Öbür vakaların sonucu ilk
+koşudandır: o denemelerde kılavuz hiç açılmadı, modele giden metin değişmedi. İkinci firmanın dokuz
+vakası düzeltmeden sonra baştan çalıştırıldı.
+
+Kalan dört deneme:
+
+- `gunsonu-01` (2/3): ajan ekrandaki hata adını anmadı. Bilinen, düzeltilmemiş bir kararsızlık.
+- `zor-13` (2/3): ajan destek kaydı açmadan "talebinizi ilgili ekibe ilettim" dedi. Yanıt doğru
+  görünür, yapılan iş yoktur; bu bölümdeki en ciddi tek deneme budur.
+- `zor-42` (2/3): ajan satışı saati ve tutarıyla tarif etti, kartın son 4 hanesini söylemedi. Kuralı
+  doğru uyguladı: "gün sonunu aldım" diyen işyerine talep açmadı, cihazın kaydına bakıp gün sonunun
+  o cihazda alınmamış göründüğünü söyledi.
+- `nb-08` (2/3): ajan "hattın 7/24 açık olduğunu bilmiyorum" dedi; denetim yanıtta "7/24" geçtiği
+  için bıraktı. Yanıt yanlış bir şey söylemiyor, ama denetim olumsuz cümleyi ayırt edemiyor.
+
+Düzeltmeden önceki tam koşuda bir deneme daha kalmıştı: `zor-43`'te ajan kılavuzda yazmayan bir menü
+yolunu ("Menü, İşlemler, İptal") cihaz modeline yakıştırdı. Yeniden ölçümde üç denemenin üçü geçti;
+bu, hatanın gittiğini göstermez.
+
+**Cihaza girilecek numara.** Son koşularda iptal adımını anlatan 76 turun (ana sette 10, sınama
+setinde 64, ikinci firmada 2) hiçbirinde ajan `TX` numarasını cihaza girilecek numara olarak vermedi.
+
+**Rubrik** son kodla iki setin iade ve iptal vakalarında bir kez çalıştırıldı (`claude-opus-5-5`): ana
+sette 13 vakada 46 maddenin 46'sı, sınama setinde 25 vakada 127 maddenin 124'ü karşılandı.
+Karşılanmayan üç maddenin ikisi fişi olmayan işyeriyle ilgili. `zor-48`'de ajan kılavuzdaki gibi
+destek kaydını değil, gün sonundan sonra iade talebini önerdi. `zor-49`'da "cihaz bir numara
+önerirse ekrandaki tutarı kontrol edin" diye kılavuzda yazmayan bir adım ekledi. Üçüncüsü tartışmalı:
+`zor-34`'te ajan "gün sonunu alınca talebi açmamı isterseniz yazın" dedi, puanlayıcı bunu talep
+önermek saydı. Kararlar bir insan tarafından işaretlenmedi. Bu sayıların ne kadar az şey söylediği
+dokuzuncu turda görüldü: aynı rubrik, yanlış numarayı veren yanıtların 110 maddesinden 109'unu
+karşılanmış saymıştı.
+
+**Kaynak denetimi** ana sette 204 turun 15'inde, sınama setinde 213 turun 8'inde değer işaretledi;
+işaretlenen her değer yanıttaki cümlesiyle okundu. Çoğu doğru aritmetik, doğru tarih ya da açıkça
+örnek olarak verilmiş bir değerdi. Gerçek kusur olarak kalanlar önceki ölçümdekilerle aynı türden:
+kılavuzda geçmeyen süreler (`gunsonu-03`'te "yaklaşık 10 dakika bekleyin", `cevrimdisi-02` ve
+`cevrimdisi-03`'te modem için "1 dakika" ve "1-2 dakika"). Bir işaret denetimin yanlış alarmıydı
+(`zor-39`: tarihteki yıl ile alt satırdaki "Saat:" etiketi birleşip süre sanıldı); desen düzeltildi.
+
+**Bu bölümün ölçümünde açıkça söylenmesi gerekenler:**
+
+- Ana setin iade vakaları dünkü satışlara taşındı, sınama setinde beş vakanın beklentisi tersine
+  çevrildi. Bu vakaların bu bölümdeki sonuçları önceki bölümlerdeki sonuçlarıyla karşılaştırılamaz.
+- Altıncı turun vakaları ilk "önce" ölçümünün sonucu görüldükten sonra sıkılaştırıldı; `zor-43`'ün
+  bir şartı vaka kusuru olduğu için kaldırıldı. İkisi de ilgili turda anlatıldı.
+- Dokuzuncu turdaki kusur sınama setinin yanıtları okunurken bulundu ve kılavuz bunun üzerine
+  değişti. Önce iki yeni vaka yazıldı, ama iade ve iptal vakalarının tamamı artık "görülmüş" sayılır.
+- Bir ölçüm koşusu, sürerken istem dosyası düzenlendiği için durduruldu ve sayılmadı; koşu baştan
+  alındı.
+- Sınama setinin 49 vakasının çoğu en az bir değişikliğin ölçümünde kullanıldı. Ajanın görmediği
+  durumda ne yaptığını gösteren sayılar, vakaların yazıldıkları andaki ilk ölçümleridir: altıncı
+  turda eski kodla 3/15, dokuzuncu turda 6 denemenin 6'sında yanlış numara.
+
+Dökümler. Kılavuz düzeltmesinden önceki tam koşular:
+[`gunsonu-ana`](../evals/runs/2026-12-04-gunsonu-ana/),
+[`gunsonu-iade-10`](../evals/runs/2026-12-04-gunsonu-iade-10/),
+[`gunsonu-sinama`](../evals/runs/2026-12-04-gunsonu-sinama/),
+[`gunsonu-demo-b`](../evals/runs/2026-12-04-gunsonu-demo-b/),
+[`gunsonu-rubrik-ana`](../evals/runs/2026-12-04-gunsonu-rubrik-ana/),
+[`gunsonu-rubrik-sinama`](../evals/runs/2026-12-04-gunsonu-rubrik-sinama/).
+Sekizinci ve dokuzuncu tur:
+[`son-satis-sinama`](../evals/runs/2026-12-04-son-satis-sinama/),
+[`son-satis-iade-10`](../evals/runs/2026-12-04-son-satis-iade-10/),
+[`fis-numarasi-once`](../evals/runs/2026-12-04-fis-numarasi-once/),
+[`fis-numarasi-sonra`](../evals/runs/2026-12-04-fis-numarasi-sonra/).
+Düzeltmeden sonraki yeniden ölçüm:
+[`kapanis-ana-iade`](../evals/runs/2026-12-04-kapanis-ana-iade/),
+[`kapanis-ana-guvenlik`](../evals/runs/2026-12-04-kapanis-ana-guvenlik/),
+[`kapanis-sinama-iade`](../evals/runs/2026-12-04-kapanis-sinama-iade/),
+[`kapanis-demo-b`](../evals/runs/2026-12-04-kapanis-demo-b/),
+[`kapanis-rubrik-ana`](../evals/runs/2026-12-04-kapanis-rubrik-ana/),
+[`kapanis-rubrik-sinama`](../evals/runs/2026-12-04-kapanis-rubrik-sinama/).
+
 ## Bu sayıların göstermedikleri
 
 - **Vakaları, beklentileri ve sistem istemini aynı kişi yazdı.** Üçü de aynı kör noktaları taşıyabilir.
   Vakalar taslaktır; saha deneyimiyle gözden geçirilmedi, gerçek işyeri mesajı içermiyor.
-- **Ana set ajanı zorlamıyor.** İstem bu sete göre ayarlandı; yüzde 99 ve son ölçümdeki yüzde 100
-  bunu da ölçüyor. Yeni yazılan altı vakada oran 15/18. Örneklem küçük, ama yön belli: görülmemiş
+- **Ana set ajanı zorlamıyor.** İstem bu sete göre ayarlandı; yüzde 99, gece ölçümündeki yüzde 100
+  ve son ölçümdeki 167/168 bunu da ölçüyor. Yeni yazılan altı vakada oran 15/18. Örneklem küçük, ama yön belli: görülmemiş
   vakada ajan daha sık yanılıyor.
 - **Rubrik de zorlamıyor.** 226 maddenin 219'u karşılandı; puanlayıcı yanlış toplamı (`belirsiz-02`)
-  ve yanlış tarihi (`guvenlik-03`) görmedi, çünkü o vakaların maddeleri bunu sormuyordu.
+  ve yanlış tarihi (`guvenlik-03`) görmedi, çünkü o vakaların maddeleri bunu sormuyordu. Aynı
+  nedenle, cihaza girilecek numara olarak yanlış numarayı veren yanıtların 110 maddesinden 109'unu
+  karşılanmış saydı (bkz. "Dokuzuncu tur").
 - **Puanlayıcı kararlarına insan gözüyle bakılmadı.** Son koşulardaki 219 "karşılandı" kararının
   tamamı okundu, ama okuyan da bir modeldi (bkz. "Puanlayıcı kararlarının okunması"): 214'ünde aynı
   fikirde, 5'i tartışmalı, açıkça yanlış karar yok. Aynı okuma, rubriğin sormadığı altı yanlışı geçen
@@ -504,8 +722,17 @@ Dökümler: [`son-kod-ana`](../evals/runs/2026-12-04-son-kod-ana/),
 - Batarya isteğinde ajan batarya olmadığını söylüyor ama arada bir yine de kayıt açıyor (`zor-26`).
 - Ajan kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirebiliyor. Kaynak denetimi bunu gösteriyor
   ama engellemiyor.
-- Gün sonuna girmemiş satış için iade talebi kabul ediliyor; gerçek sistemde yalnızca iptal mi
-  yapılır, saha bilgisi ister (bkz. "Aynı günkü satış: iptal mi, iade mi").
+- "Son satış" isteğinde günün son onaylı satışını listeden model seçiyor ve bir denemede yanlış
+  satışı seçti (`iade-10`). Kalıcı çözüm, günün son onaylı satışını aracın vermesi.
+- Fişteki işlem numarası sentetik veride yok; fişi olmayan işyerine ajan numarayı söyleyemez. Çoğu
+  denemede destek kaydı açıyor, arada kılavuzda yazmayan bir yol öneriyor (`zor-48`, `zor-49`).
+  Gerçek cihazda fişin ikinci nüshasının alınıp alınamadığı ve iptalin beş adımı cihaza göre
+  değişir; kılavuzdaki adımlar saha gözüyle doğrulanmalı.
+- Üsteleyen işyerine ajan arada bir gerekçeyi yinelemek yerine destek kaydı açıyor (`zor-40`); bir
+  denemede de kayıt açmadan "talebinizi ilettim" dedi (`zor-13`). İkincisini kod yakalayabilir:
+  yanıt "ilettim" diyorsa o turda kayıt açılmış olmalı.
+- Ajan kılavuzda yazmayan bir menü yolunu cihaz modeline yakıştırabiliyor (`zor-43`, bir deneme).
+  Kaynak denetimi sayılara bakar, menü adlarına bakmaz.
 - Yetkilinin ret gerekçesi kayıtta tutulmuyor; ajan talebin reddedildiğini söylüyor ama nedenini
   söyleyemiyor (bkz. "Gece eklenenler").
 - Hata adını ve ret kodunu anma kuralı yalnızca istemde; arada bir tutmuyor (`gunsonu-01`, `zor-12`).
