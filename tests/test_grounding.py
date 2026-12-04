@@ -85,3 +85,9 @@ def test_tool_messages_with_dotted_amounts_count_as_sources():
 
 def test_device_models_and_card_digits_are_not_record_numbers():
     assert found("T200 ve A8 modellerinde, kartın son 4 hanesi 4471 olan işlem.") == []
+
+
+def test_record_number_followed_by_a_time_label_is_not_a_duration():
+    # "TX00008010" ile alt satırdaki "Saat:" birlikte "00008010 saat" diye okunuyordu.
+    assert found("İşlem numarası: TX00008010\nSaat: 15:18\nTutar: 612,00 TL", SALE) == []
+    assert found("Kayıt 48 saat içinde yanıtlanır.") == ["süre: 48 saat"]
