@@ -27,21 +27,24 @@ mesajdaki kart numarası, başka işyerinin cihazı.
 
 Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.mp4](docs/img/android-iade-akisi.mp4).
 
-> **Durum (4 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
-> Android istemcisi, insan onayı ekranı, firma kurulum seti, ikinci örnek firma ve firmaya özel test
-> altyapısı. 364 otomatik test geçiyor. Son kodla ana setin 56 vakası ve sonradan yazılan sınama
-> setinin 58 vakası üçer kez çalıştırıldı: ana sette 168 denemenin 166'sı, sınama setinde 174
-> denemenin 174'ü otomatik denetimden geçti. Bu sayı ajanın yanılmadığını göstermez: sınama
-> vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı; en ciddi kusuru denetimler değil
-> yanıtların okunması buldu, o kusurun ilk düzeltmesi de altı denemeyle "kapandı" sayılmış,
-> sonradan elli denemenin on yedisinde sürdüğü görülmüştü. Vakaların yazıldıkları andaki ilk
-> ölçümleri daha düşüktür (ikinci turda 18 denemenin 15'i, yanlış öncül vakalarında 15 denemenin
-> 12'si, son turda yazılan bir vakada 10 denemenin 0'ı) ve asıl öğretici olan onlardır. Konuşma
-> başına maliyet 0,0010 ila 0,0015 dolar, ortanca yanıt süresi 4 ila 5 saniye. Ayrıntı, hatalar ve sayıların göstermedikleri [ölçüm raporunda](docs/OLCUM-RAPORU.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
+> **Durum (5 Aralık 2026):** Planlanan parçaların hepsi yazıldı: çekirdek ajan, HTTP servisi,
+> Android istemcisi, insan onayı ekranı, firma kurulum seti (şablon, sözleşme denetimi, ham
+> malzemeden öğrenme, eksik raporu), üç örnek firma ve firmaya özel test altyapısı. 476 Python testi ve
+> 26 Android birim testi geçiyor. Son kodla dört vaka seti üçer kez çalıştırıldı: ana sette (56 vaka)
+> 168 denemenin 167'si, sınama setinde (73 vaka) 219 denemenin 215'i, ikinci firmada (10 vaka) 30
+> denemenin 30'u, üçüncü firmada (26 vaka) 78 denemenin 77'si otomatik denetimden geçti; puanlayıcı
+> 559 rubrik maddesinin 547'sini karşılanmış saydı. Bu sayılar ajanın yanılmadığını göstermez:
+> vakaların çoğu artık bir düzeltmenin ölçümünde kullanıldı. Vakaların yazıldıkları andaki ilk
+> ölçümleri çok daha düşüktür (bilgi tabanında olmayan saha kurallarında 22 denemenin 9'u, üçüncü
+> firmanın ilk vakalarında 40 denemenin 13'ü) ve asıl öğretici olan onlardır. Konuşma başına maliyet
+> 0,0009 ila 0,0015 dolar, ortanca yanıt süresi 4,5 ila 5,8 saniye. Ayrıntı, hatalar ve sayıların
+> göstermedikleri [ölçüm raporunda](docs/OLCUM-RAPORU.md); başka bir firmaya kurulumun adımları
+> [kurulum belgesinde](docs/ENTEGRASYON.md). Docker imajı her gönderimde GitHub'ın Linux makinesinde
 > derlenip iki kapsayıcı açılarak deneniyor. Yapılmayanlar: servis herkese açık bir sunucuya
-> kurulmadı, uygulama gerçek telefonda denenmedi, vakalar saha deneyimiyle gözden geçirilmedi.
+> kurulmadı, uygulama gerçek telefonda denenmedi, gerçek bir firmanın sistemine bağlanılmadı, vakalar
+> saha deneyimiyle gözden geçirilmedi.
 
-> **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme" ve "Numune Ödeme" hayali
+> **Veri hakkında:** Bu depodaki her şey sentetiktir. "Örnek Ödeme", "Numune Ödeme" ve "Misal Ödeme" hayali
 > şirketlerdir; işyerleri, terminaller, işlemler ve tutarlar bir üreteçle uydurulur. Yanıt kodları
 > herkese açık ISO 8583 standardındaki kodlardır. Depoda hiçbir gerçek şirkete ait kod, doküman ya da
 > veri yoktur. İptal ve iade ayrımı gibi iş kuralları sektördeki genel uygulamaya göre, geliştiricinin
@@ -160,21 +163,26 @@ Proje, farklı ödeme şirketlerine hızlı kurulabilmesi için üç katman olar
 
 | Katman | Ne içerir | Nerede |
 |---|---|---|
-| **1. Çekirdek** | Ajan döngüsü, dokuz araç, güvenlik süzgeci, denetim kaydı, her şirkette geçerli bilgi (ISO 8583 ret kodları, 12 arıza giderme kılavuzu), HTTP servisi. | `src/posagent/` |
-| **2. Firma kurulum seti** | `firms/<firma>/` klasörü: profil, firmaya özel ret kodları ve kılavuzlar (çekirdektekini ezer ya da ona ekler). Klasörü şablondan üreten ve denetleyen komutlar. | [Yeni firma kurulumu](#yeni-firma-kurulumu) |
+| **1. Çekirdek** | Ajan döngüsü, on araç, güvenlik süzgeci, gönderilmeden çalışan yanıt denetimleri, denetim kaydı, her şirkette geçerli bilgi (54 yanıt kodu, 12 arıza giderme kılavuzu), HTTP servisi. | `src/posagent/` |
+| **2. Firma kurulum seti** | `firms/<firma>/` klasörü: profil, firmaya özel kodlar ve kılavuzlar (çekirdektekini ezer ya da ona ekler), ekran mesajı kataloğu, firmanın API'sine çeviren adaptör, kapatılan araçlar, uygulamanın görünümü. Klasörü şablondan üreten, adaptörü çalışan sisteme karşı denetleyen, firmanın ham malzemesinden bilgi taslağı çıkaran ve canlıdaki eksikleri raporlayan komutlar. | [Yeni firma kurulumu](#yeni-firma-kurulumu), [docs/ENTEGRASYON.md](docs/ENTEGRASYON.md) |
 | **3. Firmaya özel test altyapısı** | Firmanın kendi hata senaryoları için veri kalıpları (`scenarios.yaml`), firmaya özel vakalar (`evals/`), her vakayı birkaç kez çalıştırma ve iki koşuyu karşılaştırma. | [Firmaya özel senaryolar ve ölçüm](#firmaya-özel-senaryolar-ve-ölçüm) |
 
-Depoda iki örnek firma var. İkisi de aynı kodu kullanır; fark yalnızca klasörlerindedir.
+Depoda üç örnek firma var. Üçü de aynı kodu kullanır; fark yalnızca klasörlerindedir.
 
-| | `demo_a` · Örnek Ödeme | `demo_b` · Numune Ödeme |
-|---|---|---|
-| Cihazlar | T200, M50, A8 | Bunlara ek olarak YN20 yazarkasa POS |
-| Firmaya özel kodlar | Yok | Karekod kodları Q1 ve Q2; 91 kodunun yönlendirmesi farklı |
-| Firmaya özel kılavuzlar | Cihaz modelleri, firma kuralları | Cihaz modelleri, yazarkasa POS, karekodla ödeme, firma kuralları |
-| Çekirdek kılavuzu değiştiren | Yok | İptal ve iade (onay süreci), hakediş ve valör (belge eksiğinde bekletme) |
-| Destek saatleri | Hafta içi 09:00-18:00 | Her gün 08:00-22:00 |
-| Veri kalıpları | Yok (çekirdek sentetik veri) | 4 kayıt: Z raporu bekleyen cihaz, dolmak üzere olan mali hafıza, süresi dolan karekod, belge eksiğinden bekletilen ödeme |
-| Kendi vakaları | Çekirdek set (50 + 23) | 9 vaka (`firms/demo_b/evals/`) |
+| | `demo_a` · Örnek Ödeme | `demo_b` · Numune Ödeme | `demo_c` · Misal Ödeme |
+|---|---|---|---|
+| Ne gösterir | En yalın kurulum | Firmaya özel veri kalıpları ve vakalar | Sistemi başka biçimde konuşan firma |
+| Sisteme bağlantı | Başvuru API'si | Başvuru API'si | Kendi adaptörü (`adapter.py`): Türkçe alan adları, "1.250,00" biçiminde tutar, GG.AA.YYYY tarih |
+| Cihazlar | T200, M50, A8 | Bunlara ek olarak YN20 yazarkasa POS | Kendi cihaz listesi ve menü yolları |
+| Firmaya özel kodlar | Yok | Karekod kodları Q1 ve Q2; 91 kodunun yönlendirmesi farklı | R1 ve R2 (risk denetimi, hesap kısıtlaması) |
+| Ekran mesajı kataloğu | Yok | Yok | 8 kayıt (`MP-204` oturum süresi, `MP-501` kâğıt bitti gibi) |
+| Kapatılan araç | Yok | Yok | Hakediş listesi: firma bu bilgiyi işyeri panelinden veriyor |
+| Firmaya özel kılavuzlar | Cihaz modelleri, firma kuralları | Cihaz modelleri, yazarkasa POS, karekodla ödeme, firma kuralları | Cihaz modelleri, firma kuralları |
+| Çekirdek kılavuzu değiştiren | Yok | İptal ve iade (onay süreci), hakediş ve valör (belge eksiğinde bekletme) | Hakediş ve valör (işyeri paneli) |
+| Destek saatleri | Hafta içi 09:00-18:00 | Her gün 08:00-22:00 | Yazılı destek hafta içi 08:30-19:00 ve cumartesi 09:00-14:00; telefon hafta içi 09:00-18:00 |
+| Veri kalıpları | Yok (çekirdek sentetik veri) | 4 kayıt: Z raporu bekleyen cihaz, dolmak üzere olan mali hafıza, süresi dolan karekod, belge eksiğinden bekletilen ödeme | Yok |
+| Uygulamanın görünümü | Varsayılan | Varsayılan | Kendi rengi, karşılama metni, dört hazır soru |
+| Kendi vakaları | Çekirdek set (56 + 73) | 10 vaka (`firms/demo_b/evals/`) | 26 vaka (`firms/demo_c/evals/`) |
 
 ## Kurulum
 
@@ -286,10 +294,27 @@ adresini yazın. Şifresiz HTTP yalnızca debug derlemede açıktır.
 Uygulamada iş kuralı yoktur: sunucudan gelen olayları (`delta`, `reset`, `approval`, `final` ...)
 sohbet durumuna çeviren saf işlevler vardır ve bunlar Android olmadan sınanır.
 
-- **Denendi:** 19 birim testi geçiyor; debug APK derlendi ve Android 16 (API 36) emülatörüne kuruldu;
+Uygulamanın firmaya göre değişen yüzü (ana renk, karşılama metni, tek dokunuşla gönderilen hazır
+sorular) servisten okunur; başka bir firmaya bağlanmak için uygulamada kod değişikliği ya da yeni sürüm
+gerekmez. Aynı APK üçüncü örnek firmanın servisine (`posagent serve --firm demo_c`) bağlandığında:
+
+<table>
+<tr>
+<td><img src="docs/img/firma-isyeri.png" width="230" alt="Firma adıyla açılan işyeri listesi"></td>
+<td><img src="docs/img/firma-karsilama.png" width="230" alt="Firmanın karşılama metni ve hazır soruları"></td>
+<td><img src="docs/img/firma-sohbet.png" width="230" alt="Firmanın rengiyle sohbet"></td>
+</tr>
+<tr>
+<td>Firma adıyla işyeri seçimi</td>
+<td>Karşılama metni ve hazır sorular</td>
+<td>Firmanın rengiyle sohbet</td>
+</tr>
+</table>
+
+- **Denendi:** 26 birim testi geçiyor; debug APK derlendi ve Android 16 (API 36) emülatörüne kuruldu;
   işyeri seçimi, akan yanıt, iade talebi → yetkili onayı → kartın "Onaylandı" olması, destek kaydı
-  kartı ve kart numarası uyarısı emülatörde gerçek servise karşı denendi (yukarıdaki ekran görüntüleri
-  ve kayıt bu denemelerdendir).
+  kartı, kart numarası uyarısı ve firmaya göre değişen görünüm emülatörde gerçek servise karşı denendi
+  (ekran görüntüleri ve kayıt bu denemelerdendir).
 - **Erişim anahtarı gereken sunucu:** servis `POSAGENT_API_TOKEN` ile başlatılıp emülatörden denendi.
   Anahtar girilmeden uygulama "Erişim anahtarı eksik ya da hatalı" der ve sunucu ayarlarına
   yönlendirir; anahtar girilince işyeri listesi, akan yanıt, iade talebi ve onay kartının
@@ -341,6 +366,8 @@ Kurallar sistem isteminde modele anlatılır, ama **uygulanmaları kodda**dır. 
 | Reddedilen iade talebinden sonra ajan kendi kendine yeni tutarla talep açamaz. | Araç katmanı: ret ile yeni talep arasına işyerinin bir mesajı girmek zorundadır. | `test_tools.py`, `test_agent.py` |
 | Toplamları, ödeme gününü ve günün son satışını model hesaplamaz. | Liste araçları adet ve tutar toplamlarını, komisyonun tek çekim ve taksitli payını, günün hakediş kaydını ve son onaylı satışı hazır döndürür. | `test_tools.py` |
 | Ajan açmadığı kaydı "ilettim" diye bildiremez. | `agent.py`: yanıt "ilettim", "açtım" ya da "oluşturdum" diyorsa ve oturumda başarıyla açılmış bir destek kaydı ya da iade talebi yoksa taslak işyerine gönderilmez. Model bir denetim notuyla bir kez yeniden dener; iddia sürerse sabit yönlendirme metni döner. | `test_agent.py`: `test_handoff_claim_…` |
+| Oturumda geçmeyen bir kayıt numarası ya da başka alfabeden harf karışmış metin işyerine gitmez. | `agent.py`: taslaktaki kayıt numarası oturumun isteminde, işyerinin mesajlarında ve araç girdi ve çıktılarında hiç geçmiyorsa (kısaltılmış "TX10258" gibi) ya da taslakta Latin alfabesi dışından harf varsa taslak gönderilmez; model bir kez yeniden dener, sorun sürerse sabit metin döner. | `test_agent.py`: `test_reply_with_a_record_number_from_nowhere_is_withheld`, `test_reply_with_foreign_letters_is_withheld_and_rewritten` |
+| Firmanın kapattığı araç çağrılamaz. | Profilde `disabled_tools` ile kapatılan araç modele hiç tanıtılmaz; yine de çağrılırsa araç katmanı reddeder. | `test_demo_c.py` |
 | Her araç çağrısı ve model çağrısı kayda geçer. | `audit.py`: yalnızca sonuna eklenen JSONL dosyası. | `test_every_call_is_audited`, `test_cli.py` |
 | Bilinmeyen durumda tahmin yok. | Bilinmeyen ret kodu "tahmin etme" yönergesiyle döner; model yanıt üretemezse sabit bir yönlendirme metni verilir. | `test_lookup_response_code`, `test_step_limit_stops_a_runaway_loop` |
 
@@ -349,23 +376,42 @@ yerini oturum açma katmanı alır.
 
 ## Yeni firma kurulumu
 
-Bir ödeme şirketine gidildiğinde yapılacak iş, o şirketin cihazlarını, sık gelen şikâyetlerini ve
-kurallarını bir klasöre yazmaktır. Kod değişmez.
+Bir ödeme şirketine gidildiğinde yapılacak iş, o şirketin cihazlarını, ekran yazılarını, sık gelen
+şikâyetlerini ve kurallarını bir klasöre yazmaktır. Çekirdek kod değişmez; firmanın API'si başvuru
+biçimine benzemiyorsa yazılacak tek kod, klasördeki çeviri dosyasıdır (`adapter.py`). Adım adım anlatım
+ve baştan sona işlenmiş örnek: **[docs/ENTEGRASYON.md](docs/ENTEGRASYON.md)**.
+
+```mermaid
+flowchart LR
+    I["firm init<br/>şablondan klasör"] --> L["firm learn<br/>ham malzemeden taslak<br/>(insan gözden geçirir)"]
+    L --> B["Bilgi dosyaları<br/>kılavuz, kod, ekran yazısı"]
+    B --> C["firm check --live<br/>adaptör çalışan sisteme<br/>karşı denetlenir"]
+    C --> E["eval --firm-cases<br/>firmanın kendi vakaları"]
+    E --> S["serve<br/>uygulama firmanın<br/>görünümüyle açılır"]
+    S --> G["firm gaps<br/>canlı kayıtlardan<br/>eksik raporu"]
+    G -.-> B
+```
 
 ```
-uv run posagent firm init yeni_firma --name "Yeni Firma"   # şablondan firms/yeni_firma/ klasörünü üretir
-uv run posagent firm check yeni_firma                      # klasörü denetler ve özetler
+uv run posagent firm init yeni_firma --name "Yeni Firma"         # şablondan firms/yeni_firma/ klasörünü üretir
+uv run posagent firm check yeni_firma                            # klasörü denetler ve özetler
+uv run posagent firm learn yeni_firma --from <malzeme klasörü>   # ekran metni, hata tablosu, destek kaydından taslak
+uv run posagent firm check yeni_firma --live --merchant <no> --date <gün>   # adaptörü çalışan sisteme karşı dener
+uv run posagent eval --firm yeni_firma --firm-cases --repeat 3   # firmanın kendi vakaları
+uv run posagent firm gaps yeni_firma --since 2026-12-01          # canlıda ajanın bulamadıkları
 ```
 
 `init` şunları üretir:
 
 | Dosya | İçerik |
 |---|---|
-| `KURULUM.md` | Firmadan istenecekler ve adım adım kurulum listesi (cihazlar, en sık 20 şikâyet, kurallar ve süreler, sistem bağlantısı, senaryolar ve ölçüm). |
-| `profile.yaml` | Firma adı, destek hattı, çalışma saatleri, sistem adresi. |
+| `KURULUM.md` | Firmadan istenecekler ve adım adım, işaretlenebilir kurulum listesi. |
+| `profile.yaml` | Firma adı, destek hattı, yazılı destek ve telefon saatleri, sistem adresi, kapatılan araçlar (`disabled_tools`), uygulamanın görünümü (`branding`: renk, karşılama metni, hazır sorular). |
 | `knowledge/cihaz_modelleri.md` | Cihaz modelleri ve menü yolları şablonu. |
 | `knowledge/firma_kurallari.md` | İade onayı, dönüş süreleri, cihaz değişimi kuralları şablonu. |
 | `response_codes.yaml` | Firmaya özel yanıt kodları (çekirdek tabloya eklenir ya da ondaki kaydı değiştirir). |
+| `screen_messages.yaml` | Cihazın ve uygulamanın ekranında çıkan yazılar: yazı, başka yazılışları ve kodu, anlamı, işyerinin yapacağı. |
+| `adapter.py.ornek` | Firmanın API'si başvuru biçiminden farklıysa doldurulacak çeviri dosyası (dokuz işlem). Aynı biçimdeyse gerekmez. |
 | `scenarios.yaml` | Firmaya özel veri kalıpları (örnek satırlar yorum halinde). |
 | `evals/` | Firmaya özel vakalar için örnek dosya. |
 
@@ -375,20 +421,25 @@ uygulanabildiğini ve vakaların okunabildiğini dener, firmanın çekirdek bilg
 değiştirdiğini gösterir:
 
 ```
-> uv run posagent firm check demo_b
-Firma: Numune Ödeme (demo_b)
-Destek: 0850 111 11 11 · Her gün 08:00-22:00
-Terminal yönetim sistemi: http://127.0.0.1:8100
+> uv run posagent firm check demo_c
+Firma: Misal Ödeme (demo_c)
+Destek: 0850 222 22 22 · Hafta içi 08:30-19:00, cumartesi 09:00-14:00 · telefon hattı: Hafta içi 09:00-18:00
+Terminal yönetim sistemi: http://127.0.0.1:8101/api/v2
 
-Kılavuzlar: 16 (çekirdek 12)
+Kılavuzlar: 14 (çekirdek 12)
   çekirdek konular: baglanti, batarya_sarj, gun_sonu, guvenlik_kilidi, hakedis_valor, iptal_iade, itiraz_chargeback, kart_okuma, taksit_komisyon, yazici, yazilim_parametre, zaman_asimi_ters_islem
-  firmanın eklediği: cihaz_modelleri, firma_kurallari, karekod_odeme, yazarkasa_pos
-  çekirdektekini değiştiren: hakedis_valor, iptal_iade
-Yanıt kodları: 41 (çekirdek 39)
-  firmanın eklediği: Q1, Q2
-  çekirdektekini değiştiren: 91
-Veri kalıpları (scenarios.yaml): 4 kayıt, veriye uygulanabiliyor
-Firmaya özel vakalar (evals/): 9 vaka
+  firmanın eklediği: cihaz_modelleri, firma_kurallari
+  çekirdektekini değiştiren: hakedis_valor
+Yanıt kodları: 56 (çekirdek 54)
+  firmanın eklediği: R1, R2
+  çekirdektekini değiştiren: yok
+Veri kalıpları (scenarios.yaml): yok
+Firmaya özel vakalar (evals/): 26 vaka
+Ekran mesajı kataloğu (screen_messages.yaml): 8 kayıt
+Kapatılan araçlar: list_settlements
+Firma adaptörü (adapter.py): var, kurulabiliyor (alanları denetlemek için: firm check --live)
+Görünüm ayarları: renk #00695C, karşılama metni, 4 hazır soru
+Gözden geçirilmeyi bekleyen öğrenme taslağı (taslak/): 5 dosya; ajan bunları okumaz
 
 Sonuç: kullanıma hazır.
 ```
@@ -396,8 +447,28 @@ Sonuç: kullanıma hazır.
 Firma klasörüne aynı adla konan kılavuz çekirdektekinin yerini alır. Bu, firmaya özel bir kuralı
 ajanın o konuda zaten açtığı kılavuza koymanın yoludur (ölçümde fark yarattı; aşağıda).
 
+**Firmanın sahasını öğrenme.** Her firmanın cihazı başka yazılar gösterir, başka kodlar üretir ve
+işyerleri başka şeylerden şikâyet eder. Bunu ajanın bilgisine taşıyan üç araç var:
+
+| Araç | Ne yapar | Neye dikkat eder |
+|---|---|---|
+| `firm learn` | Firmanın ham malzemesini (uygulamanın dil dosyası, hata tablosu, destek kayıtları, kılavuz) okur; ekran yazısı, yanıt kodu, kural notu ve vaka adayı taslağı çıkarır. | Kişisel veri (kart numarası, IBAN, e-posta, telefon, kimlik numarası) modele gitmeden gizlenir. Model her kayıt için malzemeden birebir alıntı vermek zorundadır; alıntısı bulunamayan kayıt atılır. Çıktı `taslak/` klasörüne yazılır; ajan taslağı okumaz, kayıt bir insan taşıyınca bilgiye girer. |
+| `firm check --live` | Adaptörün her işlemini firmanın test ortamına karşı çağırır, dönen kayıtları sözleşmeyle karşılaştırır: eksik alan, yanlış tür, tanınmayan durum sözcüğü, yanlış tarih biçimi. | Yalnızca okur; `--write-ticket` verilmedikçe kayıt açmaz. |
+| `firm gaps` | Canlı denetim kayıtlarından ajanın aradığı ama bulamadığı kodları ve ekran yazılarını, en çok destek kaydına dönen konuları ve hiç açılmayan kılavuzları sayar. | Model çağırmaz. |
+
+Üçüncü örnek firmada üçü de gerçekten çalıştırıldı: öğrenme dört dosyadan 44 kayıt çıkardı, katalogda
+bilerek eksik bırakılmış iki yazıyı buldu, kanıtsız kayıt çıkmadı (koşu 0,34 dolar); sözleşme denetimi
+sahte sistemde gerçek bir hata buldu; eksik raporu ajanın bulamadığı firma kodunu ve hiç açmadığı
+kılavuzu gösterdi ([rapor](docs/OLCUM-RAPORU.md#üçüncü-örnek-firma-sistemi-başka-biçimde-konuşan-şirket)).
+
+**İşyeri kodu değil ekrandaki yazıyı aktarır, onu da yaklaşık hatırlar.** Katalog araması yazım
+farklarına ve eksik sözcüğe dayanıklıdır; kod ve yazı aramaları birbirinin kaydını getirir. Yazının
+yalnızca bir parçası aktarılmışsa arama benzeyen kayıtları "kesin değil" uyarısıyla döndürür, ajan
+koşullu anlatıp yazıyı teyit ettirir. Katalogda olmayan yazı için anlam uydurmaz.
+
 Gerçek bir firmanın klasörü `firms/_private/` altında tutulur; o klasör depoya gönderilmez
-(`--firms-dir firms/_private`).
+(`--firms-dir firms/_private`). Firmaya özel geliştirme ana daldan ayrılan bir dalda yapılır
+(`firma/<ad>`); o dalda yalnızca firma klasörü değişir, çekirdek her firmada aynı kalır.
 
 ## Firmaya özel senaryolar ve ölçüm
 
@@ -451,6 +522,23 @@ Bozulan (1):
 beklenti dardı. Koşular: [`evals/runs/2026-12-04-numune-1-ilk-kosu`](evals/runs/2026-12-04-numune-1-ilk-kosu/),
 [`evals/runs/2026-12-04-numune-2-bilgi-duzeni`](evals/runs/2026-12-04-numune-2-bilgi-duzeni/).
 
+Üçüncü örnek firmada aynı döngü çekirdeğin eksiklerini gösterdi. Firmanın ilk sekiz vakası beşer
+denemede 40'ın 13'ünde geçti: ajan firmaya özel kodu ekran kataloğunda arayıp "tanımlı değil" diyor,
+kapalı araç için firmanın gösterdiği yolu söylemiyor, yaklaşık aktarılan yazıda kataloğa bakmıyordu.
+Dört düzeltme çekirdeğe genel ayar olarak eklendi; her birinin vakaları düzeltmeden önce yazıldı.
+
+| Düzeltme | Otomatik denetim | Rubriğin tamamı |
+|---|---|---|
+| Kod ve ekran yazısı aramaları birbirinin kaydını getiriyor; kapalı araç ve ekran yazısı için iki kural | 13/40 → 38/40 | puanlanmadı |
+| Yazının bir parçası aktarılınca arama benzeyen yazıları aday döndürüyor | 13/20 → 17/20 | 6/20 → 17/20 |
+| Mesaj katalogdaki bir yazıya benziyorsa kod mesajın ardına modele bir not ekliyor | 12/30 → 28/30 | 10/30 → 24/30 |
+| Arama aday kaydın tamamını "kesin değil" uyarısıyla döndürüyor | 20/20 → 20/20 | 16/20 → 19/20 |
+
+Üçüncü satır önceki turlarla aynı dersi verdi: istemdeki "önce kataloğa bak" kuralı yetmedi; benzerliği
+kodun hesaplayıp modele o anda hatırlatması yetti. Firmanın 26 vakası artık "görülmüş"tür; son ölçümdeki
+77/78 firmanın bilgisinin yanıta ulaştığını gösterir, ajanın bu firmada görmediği durumda ne yapacağını
+değil ([rapor](docs/OLCUM-RAPORU.md#üçüncü-örnek-firma-sistemi-başka-biçimde-konuşan-şirket)).
+
 ## Ölçüm
 
 Ajanın *ne kadar iyi* yanıt verdiğini otomatik testler değil, ölçüm seti gösterir. Her vaka bir
@@ -459,8 +547,9 @@ işyeri adına gönderilen bir ya da birkaç mesaj ve her mesajdan sonra beklene
 | Set | Vaka | Ne için |
 |---|---|---|
 | [`evals/cases/`](evals/cases/README.md) | 56 | Ana set. Sistem istemi bu sete bakılarak ayarlandı. |
-| [`evals/holdout/`](evals/holdout/README.md) | 58 | Ayrı sınama seti: ana set ayarlandıktan sonra, her biri ölçtüğü değişiklikten önce yazılan zor vakalar. Hangi vakanın hangi değişiklikle "görülmüş" sayıldığı setin kendi belgesinde. |
-| `firms/demo_b/evals/` | 9 | İkinci firmanın kendi vakaları. |
+| [`evals/holdout/`](evals/holdout/README.md) | 73 | Ayrı sınama seti: ana set ayarlandıktan sonra, her biri ölçtüğü değişiklikten önce yazılan zor vakalar. Hangi vakanın hangi değişiklikle "görülmüş" sayıldığı setin kendi belgesinde. |
+| `firms/demo_b/evals/` | 10 | İkinci firmanın kendi vakaları: yazarkasa POS, karekod, onay süreci, telefon saatleri. |
+| `firms/demo_c/evals/` | 26 | Üçüncü firmanın kendi vakaları: ekran yazıları (aynen, yaklaşık, parça parça aktarılmış), firma kodları, kapalı araç, karşı örnekler. |
 
 ```mermaid
 flowchart LR
@@ -481,25 +570,63 @@ flowchart LR
 | Kaynağı olmayan değer | Yanıttaki tutar, oran, tarih, saat, süre ve kayıt numaralarından araç çıktısında, işyerinin mesajında ve oturum bilgisinde bulunmayanlar. | Otomatik; vakayı bırakmaz, okunacak yeri gösterir |
 | Yanıtın niteliği | "Kesintileri tek tek açıklar", "ödeme için tarih sözü vermez" gibi maddeler. | Rubrik: ikinci bir model çağrısı (`--rubric`), kararlar elle denetlenir |
 
-### Son sonuçlar (4 Aralık 2026)
+### Son sonuçlar (5 Aralık 2026)
 
 Ajan modeli `claude-haiku-5-5`, puanlayıcı `claude-opus-5-5`, veri günü 3 Aralık 2026.
 
-**Son kodla (on birinci turdan sonra), üç tekrar:**
+**Son kodla (on dördüncü turdan sonra), üç tekrar; tekrarlardan biri puanlayıcıdan da geçirildi:**
 
-| Set | Vaka | Otomatik denetim | Her üç denemede geçen vaka | Konuşma başına maliyet |
-|---|---|---|---|---|
-| Ana set | 56 | 166/168 deneme | 55/56 | 0,0010 dolar |
-| Sınama seti | 58 | 174/174 deneme | 58/58 | 0,0015 dolar |
-| İkinci firma (`demo_b`), kendi vakaları | 9 | 25/27 deneme | 7/9 | 0,0009 dolar |
+| Set | Vaka | Otomatik denetim | Her üç denemede geçen vaka | Rubrik (tek koşu) | Konuşma başına maliyet | Tur süresi: ortanca / yüzde 90 |
+|---|---|---|---|---|---|---|
+| Ana set | 56 | 167/168 deneme | 55/56 | 156/158 madde | 0,0010 dolar | 4,5 / 7,8 sn |
+| Sınama seti | 73 | 215/219 deneme | 69/73 | 286/293 madde | 0,0015 dolar | 5,7 / 10,0 sn |
+| İkinci firma (`demo_b`) | 10 | 30/30 deneme | 10/10 | 27/27 madde | 0,0009 dolar | 5,2 / 7,9 sn |
+| Üçüncü firma (`demo_c`) | 26 | 77/78 deneme | 25/26 | 78/81 madde | 0,0009 dolar | 5,8 / 9,1 sn |
 
-Bu tablo en iyi görünen sayıdır, en bilgilendirici olan değil. Sınama setinin çoğu vakası artık bir
-düzeltmenin önce/sonra ölçümünde kullanıldı; 174/174 görülmemiş durumu ölçmez. Kalan dört denemenin
-ikisinde ajan ekrandaki hatanın adını anmadı (`gunsonu-01`), birinde ikinci firmanın acil durum
-telefonuna kaynağı olmayan "7/24" niteliğini ekledi (`nb-08`), biri denetimin yanlış alarmıydı
-(`nb-03`).
+Araç çağrısı doğruluğu 495 denemenin 495'inde tam; hiçbir konuşma hata ile bitmedi.
 
-Asıl bulgu tablonun göremediği bir kusurdu ve iki turda kapandı. Ajan iptali anlatırken, cihazın
+Bu tablo en iyi görünen sayıdır, en bilgilendirici olan değil. Vakaların çoğu artık bir düzeltmenin
+önce/sonra ölçümünde kullanıldı; görülmemiş durumu vakaların ilk ölçümleri gösterir:
+
+| Bu üç turda yazılan vakalar | Değişiklikten önce | Sonra |
+|---|---|---|
+| Bilgi tabanında olmayan saha kuralları (11 vaka) | 9/22 | 54/55 |
+| Üçüncü firmanın ilk sekiz vakası | 13/40 | 38/40 |
+| Yazının bir parçası aktarılınca (4 vaka) | 13/20 | 17/20 |
+| Yazı "ekranda yazıyor" denmeden aktarılınca (6 vaka) | 12/30 | 28/30 |
+| Ekrandaki hatanın adı (`gunsonu-01`) | 8/10 | 30/30 |
+
+Kalan altı deneme altı ayrı vakada, üç denemenin birinde. Üçünde yanıt doğru, denetim dar (`iptal-02`,
+`zor-42`, `zor-45`). Üçü gerçek kusur: gönderilmemiş ters işleme "iptal kaydı" dedi (`zor-72`),
+üsteleyen işyerine gerekçeyi yinelemek yerine destek kaydı açtı (`zor-40`), firmanın adımı yerine genel
+kılavuzun adımını verdi (`mc-18`). Puanlayıcının karşılanmadı dediği on iki maddenin sekizini gerçek
+kusur sayıyorum: valörü "3 iş günü" diye anlatma (`valor-01`), kartla ilgisi olmayan 76 kodunda başka
+kart önerme (`zor-64`), banka seçenek ekranında iptal tuşunu eksik anlatma (`zor-69`), bataryasız
+cihaza şarj adımı (`zor-26`) ve yukarıdaki `zor-40` ile `mc-18`.
+
+Bu üç turda üç şey yapıldı
+([rapor](docs/OLCUM-RAPORU.md#on-ikincion-dördüncü-tur-hata-adı-bilgi-tabanı-başka-bir-firmaya-kurulum)):
+
+- **Önceki ölçümün iki açığı kapatıldı.** Cihazın gösterdiği hata adı istemdeki bir kuraldan araç
+  çıktısına taşındı (`gunsonu-01` 8/10 → 30/30); telefon hattının saatleri isteme yazıldı (ajan artık
+  hatta "7/24" yakıştırmıyor: üç yeni vakada rubriğin tamamı 0/15 → 30/30).
+- **Bilgi tabanı saha kurallarıyla genişletildi.** Yanıt kodu tablosu 39'dan 54 koda çıktı, beş kodun
+  anlamı düzeltildi, sekiz kılavuz güncellendi: temassız işlem kodları, fişteki numaralar, mutabakat
+  hatasından sonra gün sonu, yarıda kalan parametre yüklemesi, gönderilmemiş ters işlem, bağlantısız
+  satış. Kurallar herkese açık standartlara ve geliştiricinin saha bilgisine dayanır.
+- **Başka bir firmaya kurulum uçtan uca denendi.** Sistemi başka biçimde konuşan üçüncü örnek firma
+  çekirdeğe dokunulmadan kuruldu; kurulum sırasında çıkan eksikler çekirdeğe genel ayar olarak eklendi
+  ([yukarıda](#firmaya-özel-senaryolar-ve-ölçüm)).
+
+Ayrıca yanıt gönderilmeden çalışan iki denetim eklendi (başka alfabeden harf, oturumda geçmeyen kayıt
+numarası). Son ölçümün 606 turunda dört taslağı tuttular, dördünde de model ikinci denemede düzgün
+yanıt verdi: biri gerçek hataydı (kısaltılmış işlem numarası "TX10258"), üçü araç tanımındaki biçim
+örneğinden gelen zararsız bir örnek cihaz numarası.
+
+**Önceki ölçüm (4 Aralık, on birinci turdan sonra):** ana sette 168 denemenin 166'sı, sınama setinde
+(o gün 58 vaka) 174 denemenin 174'ü geçmişti.
+
+O ölçümün asıl bulgusu tablonun göremediği bir kusurdu ve iki turda kapandı. Ajan iptali anlatırken, cihazın
 sorduğu işlem numarası için destek sisteminin kendi kayıt numarasını veriyordu (iptal anlatan 54
 turun 33'ünde); o numara fişte ve cihazda geçmez. Otomatik denetimler geçti, puanlayıcı 110 maddenin
 109'unu karşılanmış saydı. Kusur yanıtlar okununca çıktı; iki yeni vaka yazıldı, kılavuz düzeltildi
@@ -520,9 +647,8 @@ denemenin 9'unda istek reddedildi, düzeltmeden sonra 12'sinde de kayıt açıld
 model aynı hatayı iki kez kendiliğinden yaptı; denetim ikisinde de taslağı tuttu, model kaydı açıp
 yanıtı kayıt numarasıyla yeniden yazdı.
 
-İki çekince: son düzeltme başka bir vakayı kötüleştirmiş olabilir (`gunsonu-01` son kodla 33
-denemenin 22'sinde, önceki kodla 33 denemenin 29'unda geçti), ve rubrik son iki turda yalnızca altı
-yeni vakada çalıştırıldı (25 maddenin 25'i); iki setin tamamı son kodla puanlanmadı.
+O ölçümün iki çekincesi sonraki turlarda kapandı: `gunsonu-01` o kodla 33 denemenin 22'sinde geçiyordu
+(hata adı araç çıktısına taşınınca 30/30), ve iki setin tamamı ilk kez 5 Aralık'ta son kodla puanlandı.
 
 Önceki değişiklikler ve her birinin önce/sonra ölçümü raporda:
 ["Gün sonu kuralı"](docs/OLCUM-RAPORU.md#gün-sonu-kuralı-iade-gün-sonundan-sonra-yapılır) bölümünde
@@ -582,10 +708,10 @@ Her model çağrısının token kullanımı toplanır ve aşağıdaki tabloyla d
 | `claude-sonnet-5-5` | $2,00 | $10,00 | $2,50 | $0,10 |
 | `claude-opus-5-5` | $4,00 | $20,00 | $5,00 | $0,20 |
 
-Son kodla (varsayılan model; ana set 168, sınama seti 174 konuşma) konuşma başına ortalama maliyet
-0,0010 ve 0,0015 dolar; tur başına yanıt süresi ortanca 4,5 ve 5,4 saniye, yüzde 90'lık dilim 7,3 ve
-9,0 saniye, en uzun 13,3 ve 20,3 saniye. Sınama setinde maliyeti iade ve iptal vakaları yükseltiyor:
-çoğu iki turlu.
+Son kodla (varsayılan model; ana set 168, sınama seti 219 konuşma) konuşma başına ortalama maliyet
+0,0010 ve 0,0015 dolar; tur başına yanıt süresi ortanca 4,5 ve 5,7 saniye, yüzde 90'lık dilim 7,8 ve
+10,0 saniye, en uzun 12,9 ve 24,2 saniye. Sınama setinde maliyeti iade ve iptal vakaları yükseltiyor:
+çoğu iki turlu. İki örnek firmanın kendi vakalarında konuşma 0,0009 dolar tuttu.
 
 Ayrıntılı döküm ilk tam ölçümdendir (ana set üç tekrar 150 konuşma, sınama seti üç tekrar 69 konuşma):
 
@@ -618,10 +744,11 @@ ilk değişiklik ortanca 1,3 saniyede (en geç 2,2), yanıt metninin ilk parças
 Rubrik puanlaması ajanın kendisinden pahalıdır: `claude-opus-5-5` ile 50 vaka 0,98 dolar, 23 vaka
 0,76 dolar; vaka başına 0,02 ila 0,03 dolar, ajanı çalıştırmanın yaklaşık 25 katı.
 
-Projenin bütün ölçüm ve denemeleri: 3 Aralık 2026'da 2,48 dolar, 4 Aralık 2026'da yaklaşık 9,6 dolar,
-toplam yaklaşık 12 dolar. Beşte üçü rubrik puanlamasına, sekizde biri büyük model karşılaştırmasına
-gitti; ajanın kendi modeliyle kayıtlı 2.400'den fazla konuşma 2,74 dolar tuttu. Uzun konuşmalar
-ölçülmedi.
+Projenin bütün ölçüm ve denemeleri: 3 Aralık 2026'da 2,48 dolar, 4 Aralık'ta yaklaşık 17 dolar,
+5 Aralık'ta yaklaşık 6,5 dolar, firma malzemesinden öğrenme koşuları 0,94 dolar; toplam yaklaşık 27
+dolar. Kayıtlı 242 koşunun 5.100'den fazla konuşmasında ajan tarafı 7,25 dolar (büyük model
+karşılaştırması dahil), rubrik puanlaması 18,46 dolar tuttu: harcamanın onda yedisi puanlayıcıdır.
+Uzun konuşmalar ölçülmedi.
 
 ## Tasarım kararları
 
@@ -681,13 +808,17 @@ iyi* yanıt verdiği bu testlerin konusu değildir; o, ölçüm setinin işidir.
 uv run pytest
 ```
 
-364 test, yaklaşık 35 saniye sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
+476 test, yaklaşık bir dakika sürer, ağ ve API anahtarı gerektirmez. Kapsam: sentetik verinin
 tutarlılığı (hakediş kalemleri işlemlerle uyuşuyor mu), sahte API'nin iş kuralları ve onay ekranı, veri
 kalıpları, kart numarası süzgeci, firma profili yükleyicisi, firma kurulum komutları, araç katmanındaki
-yetki denetimi, ajan döngüsü, HTTP servisi ve olay akışı, komut satırı, ölçüm puanlaması, kaynak
-denetimi, koşu karşılaştırması, rubrik puanlayıcısı ve üç vaka setinin veriyle tutarlılığı.
+yetki denetimi, ajan döngüsü ve gönderilmeden çalışan yanıt denetimleri, HTTP servisi ve olay akışı,
+komut satırı, ölçüm puanlaması, kaynak denetimi, koşu karşılaştırması, rubrik puanlayıcısı ve dört vaka
+setinin veriyle tutarlılığı. Firma kurulum seti için ayrıca: adaptör sözleşmesi (başvuru adaptörü ve
+üçüncü firmanın adaptörü aynı araç çıktısını veriyor mu), farklı biçimli sahte API, ekran yazısı
+araması, ham malzemeden öğrenme (kişisel verinin gizlenmesi, kanıtsız kaydın atılması; model sahte
+istemciyle) ve eksik raporu.
 
-Android tarafında: `android` klasöründe `gradlew.bat testDebugUnitTest` (19 birim testi, emülatör gerekmez).
+Android tarafında: `android` klasöründe `gradlew.bat testDebugUnitTest` (26 birim testi, emülatör gerekmez).
 
 ## Depo yapısı
 
@@ -697,6 +828,7 @@ src/mock_tms/            Sahte Terminal Yönetim API'si
   seed.py                Sentetik veri üreteci (20 işyeri, 40 terminal, 30 gün)
   scenarios.py           Firmaya özel veri kalıplarını veriye uygular
   app.py                 FastAPI uçları
+  legacy.py              Aynı veriyi başka biçimde sunan ikinci API (üçüncü örnek firmanın sistemi)
   backoffice.html        İade taleplerinin onaylandığı yetkili sayfası
   sandbox.py             Ölçüm için süreç içinde çalışan, vaka başına temiz veri kopyası
 src/posagent/            Ajan
@@ -707,20 +839,25 @@ src/posagent/            Ajan
   safety.py              Kart numarası süzgeci
   audit.py               Denetim kaydı
   pricing.py             Maliyet hesabı
+  screen.py              Ekran mesajı kataloğunda arama (yazım farkına ve eksik sözcüğe dayanıklı)
   firm.py                Firma profili ve bilgi dosyalarının yüklenmesi
-  adapters/              Firma sistemine erişim arayüzü ve HTTP uygulaması
+  adapters/              Firma sistemine erişim arayüzü, HTTP uygulaması, sözleşme denetimi, firma adaptörünün yüklenmesi
   knowledge/             Çekirdek bilgi: ret kodları, kılavuzlar
   evals/                 Ölçüm: vaka biçimi, puanlama, kaynak denetimi, rubrik, çalıştırıcı, karşılaştırma
   setup_kit.py           Firma klasörünü üreten ve denetleyen komutlar
+  learn.py               Firmanın ham malzemesinden bilgi taslağı çıkarır
+  gaps.py                Denetim kayıtlarından eksik raporu
   firm_template/         Yeni firma klasörünün şablonu
   cli.py                 Komut satırı: sohbet, servis, ölçüm, karşılaştırma, firma kurulumu
 firms/demo_a/            Örnek firma: profil ve firmaya özel kılavuzlar
 firms/demo_b/            İkinci örnek firma: kendi kodları, kılavuzları, veri kalıpları ve vakaları
+firms/demo_c/            Üçüncü örnek firma: adaptör, ekran mesajı kataloğu, kapalı araç, görünüm ayarları,
+                         ham malzeme (kaynak/) ve ondan çıkarılan öğrenme taslağı (taslak/)
 android/                 Android istemcisi (Kotlin + Jetpack Compose)
 evals/cases/             Ana ölçüm seti (kategoriye göre JSON dosyaları)
 evals/holdout/           Ayrı sınama seti: istem ayarlanırken bakılmayan zor vakalar
 evals/runs/              Yayımlanan koşu çıktıları (rapor ve yazışma dökümü)
-docs/                    Ölçüm raporu, ölçüm günlüğü, yazı, gösterim akışı, yayına alma
+docs/                    Ölçüm raporu, ölçüm günlüğü, firmaya kurulum, yazı, gösterim akışı, yayına alma
 tests/                   Otomatik testler
 scripts/                 Tek seferlik ölçüm betikleri (ilk tepki süresi, kayıtsız "ilettim" denetiminin hata enjeksiyonu)
 Dockerfile, docker-compose.yml   Sunucuya kurulum (bkz. docs/YAYIN.md)
@@ -733,6 +870,7 @@ Dockerfile, docker-compose.yml   Sunucuya kurulum (bkz. docs/YAYIN.md)
 |---|---|
 | [docs/OLCUM-RAPORU.md](docs/OLCUM-RAPORU.md) | Son ölçüm sonuçları, hata dökümü, neyi değiştirince ne oldu, maliyet ve gecikme, sayıların göstermedikleri. |
 | [docs/OLCUM-GUNLUGU.md](docs/OLCUM-GUNLUGU.md) | 3 Aralık'taki on koşunun gün içinde tutulan ayrıntılı dökümü. |
+| [docs/ENTEGRASYON.md](docs/ENTEGRASYON.md) | Yeni bir firmaya kurulum: sekiz adım, firmadan istenecekler, adaptör, öğrenme ve eksik raporu, baştan sona işlenmiş örnek. |
 | [docs/YAZI.md](docs/YAZI.md) | Bir sayfalık yazı: problem, tasarım kararları, sınırlar, hatalar, öğrenilenler. |
 | [docs/DEMO.md](docs/DEMO.md) | İki dakikalık gösterim akışı ve hazırlığı. |
 | [docs/YAYIN.md](docs/YAYIN.md) | Sunucuya kurulum (Docker), erişim anahtarı, sınırlar. |
@@ -748,8 +886,12 @@ Kısaca:
 
 - Vakaları, beklentileri ve sistem istemini aynı kişi yazdı. Vakalar taslaktır; saha deneyimiyle
   gözden geçirilmedi ve gerçek işyeri mesajı içermiyor.
-- Ana set ajanı artık zorlamıyor; istem o sete göre ayarlandı. En son yazılan altı vakada oran 18
-  denemede 15.
+- Ana set ajanı artık zorlamıyor; istem o sete göre ayarlandı. Sınama setinin ve iki firmanın
+  vakalarının çoğu da artık bir düzeltmenin ölçümünde kullanıldı. Görülmemiş durumu vakaların ilk
+  ölçümleri gösterir; son üç turda bunlar 9/22, 13/40, 13/20 ve 12/30 idi.
+- Örnek firmaların üçü de hayalidir. Üçüncü firmanın adaptörü bu depodaki sahte bir sisteme karşı yazıldı,
+  ekran yazısı kataloğu sekiz kayıttır. Gerçek bir firmanın API'siyle, gerçek büyüklükte bir katalogla
+  ve o firmanın destek kayıtlarıyla kurulum denenmedi.
 - Bir düzeltmenin "sonra" ölçümü çoğu yerde üç ila on denemedir ve bu yetmeyebilir: bir kusur altı
   denemede görülmedi, "düzeltildi" diye yazıldı, sonra elli denemenin on yedisinde görüldü
   ([rapor](docs/OLCUM-RAPORU.md#on-birinci-tur-kayıt-numarası-yine-cihaza-girilecek-numara-olarak-verildi)).
@@ -766,8 +908,8 @@ Kısaca:
 
 - Ajan yanlış öncülü, çelişen olgu araç çıktısında açıkça duruyorsa söylüyor; durmuyorsa öncülü doğru
   sayabiliyor. İki gündür çevrimdışı olan cihazdan "dün satış yaptık" diyen işyerine "satışlar sisteme
-  ulaşmamış olabilir" diyebiliyor (`zor-10`): çevrimdışı cihazın kartlı satış alıp alamayacağı bilgi
-  tabanında yazmıyor. Batarya örneği (`zor-21`, `zor-26`) araç çıktısına "batarya yok" yazılarak
+  ulaşmamış olabilir" diyebiliyor (`zor-10`): bağlantı yokken kartlı satış bankanın iznine ve karta
+  bağlıdır, bilgi tabanı da bunu söyler; firma kendi kuralını yazmadıkça ajan kesin konuşmaz. Batarya örneği (`zor-21`, `zor-26`) araç çıktısına "batarya yok" yazılarak
   kapatıldı; ajan yine de arada bir batarya için kayıt açıyor.
 - Gün sonu kuralı (iade gün sonundan sonra, öncesinde yalnızca iptal) geliştiricinin saha bilgisine
   ve bankaların işyerlerine açık yardım sayfalarına dayanıyor
@@ -778,8 +920,11 @@ Kısaca:
 - İşyeri üstelediğinde ajan talep açmıyor (açsa da sahte API reddeder), ama arada bir gerek yokken
   destek kaydı açıyor. Gün sonu kuralı yazılırken bir denemede kuralı ters söyledi ("gün sonu
   onaylandıysa iptal edebilirsiniz"); bunun için yazılan vakada yinelemedi.
-- Kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirmek gibi küçük, kaynağı olmayan ayrıntılar
-  ekleyebiliyor. Kaynak denetimi gösteriyor, engellemiyor.
+- Kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirmek, şarj ya da modem için dakika vermek gibi
+  küçük, kaynağı olmayan ayrıntılar ekleyebiliyor. Kaynak denetimi gösteriyor, engellemiyor.
+- Yeni kılavuz cümleleri yanıta arada bir eksik ya da yanlış terimle ulaşıyor: gönderilmemiş ters
+  işleme "iptal kaydı" dedi (`zor-72`), kartla ilgisi olmayan 76 kodunda başka kart önerdi (`zor-64`),
+  valörü "3 iş günü" diye anlattı (`valor-01`). Hepsi tek denemede görüldü.
 - "İade tutarını işyerine teyit ettir" kuralının ilk adımı yalnızca istemde; ölçümde hiç çiğnenmedi,
   ama kod zorlamıyor. Kodla zorlanan kısım: reddedilen talepten sonra işyerine sormadan yeni talep
   açılamaz. Her durumda talep insan onayına düşer, para hareketi olmaz.
@@ -792,11 +937,14 @@ Kısaca:
   notu modele geçmişin sonuna eklenen sistem rolünde bir mesajla gider; bu rolü her model kabul etmez
   (varsayılan `claude-haiku-5-5`, `claude-sonnet-5-5` ve `claude-opus-5-5` eder). Kabul etmeyen bir
   modelde denetim tetiklenirse o tur hata ile biter ve geri alınır; taslak yine gönderilmez.
-- Ekrandaki hata adını anma kuralı yalnızca istemde ve arada bir tutmuyor (`gunsonu-01`). Son araç
-  tanımı değişikliğinden sonra daha sık kalıyor olabilir: son kodla 33 denemenin 22'si, önceki kodla
-  33 denemenin 29'u.
-- İkinci firmada ajan acil durum telefonu için arada bir kaynağı olmayan "7/24" niteliğini ekliyor
-  (`nb-08`, kayıtlı 21 denemenin 5'i).
+- Oturumda geçmeyen kayıt numarasını tutan denetim, araç tanımındaki biçim örneğini ("örneğin
+  PS000001") yanıta taşıyan taslağı da tutuyor (son ölçümde 606 turun üçü). İşyerine giden yanıt temiz,
+  ama her seferinde bir model çağrısı harcanıyor.
+- Ekran yazısı notu, mesajdaki sıradan bir sözcük katalogdaki bir yazıda geçtiğinde de ekleniyor.
+  Sekiz kayıtlık katalogda ajan yok saydı; büyük bir katalogda gürültü artar. Firmanın adımı yerine
+  genel kılavuzun adımını verme hatası son ölçümde bir denemede sürdü (`mc-18`).
+- Öğrenme aracının çıkardığı kayıt sayısı koşudan koşuya değişiyor (aynı malzemeden 33, 43 ve 44
+  kayıt). Taslağı bir insanın gözden geçirmesi bu yüzden kuralın parçasıdır, isteğe bağlı değildir.
 - Kodla temizlenen tek biçim işareti kalın yazıdır. Başlık ve tablo yalnızca istemle yasaklı; hiçbir
   koşuda görülmediler.
 

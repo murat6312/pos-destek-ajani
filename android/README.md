@@ -12,6 +12,10 @@ Destek ajanının HTTP servisine bağlanan sohbet uygulaması. Kotlin + Jetpack 
   üç saniyede bir durum sorulur, karar gelince kart "Onaylandı" ya da "Reddedildi" olur ve sorgu durur.
 - **Destek kaydı:** ajan kayıt açarsa kayıt numarası ve önceliği ayrı bir kartta görünür.
 - **Hata:** bağlantı koparsa ya da sunucu hata dönerse mesaj yeniden yazılmadan "Yeniden gönder" ile tekrarlanır.
+- **Firmaya göre görünüm:** firma adı, ana renk, karşılama metni ve tek dokunuşla gönderilen hazır sorular
+  sunucunun `/api/firm` ucundan okunur (`ui/Brand.kt`). Başka bir firmanın servisine bağlanmak için kod
+  değişikliği ya da yeni sürüm gerekmez; firma renk, karşılama ya da hazır soru vermezse uygulamanın
+  kendi değerleri görünür. Örnek ekranlar: [docs/ENTEGRASYON.md](../docs/ENTEGRASYON.md#7-uygulama-deneyimi).
 
 ## Çalıştırma
 
@@ -48,7 +52,7 @@ app/src/main/kotlin/com/murattekin/posdestek/
   MainActivity.kt        tek Activity; oturum yoksa işyeri ekranı, varsa sohbet ekranı
   AppViewModel.kt        tek StateFlow<AppState>; ağ çağrıları ve onay sorgusu burada başlar
   data/
-    ApiClient.kt         OkHttp ile dört uç nokta; iptal edilebilir çağrılar
+    ApiClient.kt         OkHttp ile beş uç nokta; iptal edilebilir çağrılar
     ServerEvent.kt       sunucu olayları ve SSE satır okuyucusu (saf Kotlin)
     Models.kt            işyeri, oturum, onay kaydı
     SettingsStore.kt     sunucu adresi ve erişim anahtarı (SharedPreferences)
@@ -64,7 +68,7 @@ olmadan sınanır.
 
 ## Testler
 
-`.\gradlew.bat testDebugUnitTest` — 19 JVM testi, emülatör gerekmez:
+`.\gradlew.bat testDebugUnitTest` — 26 JVM testi, emülatör gerekmez:
 
 - `ServerEventTest`: SSE okuyucusu; baytlar 1, 2, 3 ve 7'şer geldiğinde aynı olaylar, yarıda kesilen
   olay teslim edilmez, bilinmeyen olay ve bozuk veri atlanır.
@@ -73,6 +77,8 @@ olmadan sınanır.
 - `ApiClientTest`: sahte HTTP sunucusuna karşı erişim anahtarı başlığı, hata açıklamaları, olay sırası,
   final gelmeden biten akış, süresi dolmuş oturum, bekleyen yanıtın iptali.
 - `FormatTest`: tutar yazımı.
+- `BrandTest`: firmanın rengi; eksik ya da bozuk renkte uygulamanın kendi teması, çok açık rengin beyaz
+  zeminde okunana kadar koyulaştırılması, koyu temada rengin açılması, türetilen renklerin saydam olmaması.
 
 ## Sürümler
 

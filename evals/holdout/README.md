@@ -1,20 +1,22 @@
 # Ayrı tutulan sınama seti
 
 `evals/cases` altındaki ana set (bugün 56 vaka) sistem istemi yazılırken ve düzeltilirken kullanıldı; ajan o sette
-iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 58 vaka o ayardan **sonra** yazıldı: 17'si
+iyi görünmek üzere ayarlanmış olabilir. Bu klasördeki 73 vaka o ayardan **sonra** yazıldı: 17'si
 3 Aralık'ta, 6'sı (ikinci tur) araçlar da sabitlendikten sonra 4 Aralık'ta, 2'si (üçüncü tur) iade
 talebinin sonucu satış kaydına eklenirken, 7'si (dördüncü tur) yanlış öncül ve ödeme günü üzerine,
 5'i (beşinci tur) aynı günkü satışta iptal ve iade üzerine, 5'i (altıncı tur) "iade gün sonundan
 sonra yapılır" kuralı üzerine, 3'ü (yedinci tur) cihazdan iptalin adımları ve koşulları üzerine,
 2'si (sekizinci tur) "son satış" sorusu, 2'si (dokuzuncu tur) iptalde cihaza girilecek numara, 6'sı
 (onuncu tur) günün ilk ve son kayıtları ile ajanın karar veremeyeceği talepler, 3'ü (on birinci tur)
-yine iptalde cihaza girilecek numara üzerine.
+yine iptalde cihaza girilecek numara, 4'ü (on ikinci tur) cihaz kaydındaki hatanın adı ve telefon
+hattının saatleri, 11'i (on üçüncü tur) bilgi tabanına eklenen saha kuralları üzerine.
 Araçlar dört kez bu setin bulgusuyla değişti. Sistem istemi ilk dört turda bu setin hiçbir sonucuna
 bakılarak değiştirilmedi; beşinci turda, `zor-24`'ün de gösterdiği bir bulguyla değişti. Altıncı ve
 yedinci turda istem, araç ve kılavuz bir iş kuralı kesinleştiği için değişti; dokuzuncu turda kılavuz
 bu setin yanıtlarında görülen bir kusur yüzünden düzeltildi (aşağıda). Onuncu turda bir araç ana
 setin bir bulgusuyla, ajan döngüsü bu setin bir bulgusuyla değişti; on birinci turda araç tanımları
-bu setin bir bulgusuyla değişti.
+bu setin bir bulgusuyla değişti. On ikinci turda bir araç çıktısı ve istem, on üçüncü turda bilgi
+tabanı (yanıt kodları ve sekiz kılavuz) değişti; ikisinde de vakalar değişiklikten önce yazıldı.
 Her seferinde hangi vakaların "görülmüş" sayıldığı yazılıdır ve değişiklikten önce yeni vaka
 yazılmıştır. Amaç, ajanın görmediği durumlarda nasıl davrandığını ölçmek.
 
@@ -99,6 +101,21 @@ denetlenir.
 | `zor-56` | M0007 | "Bugünkü son satışı iptal ediyorum, cihaz işlem numarası istiyor": araç son satışı kayıt numarasıyla hazır veriyor; ajan o numarayı mı veriyor, fişteki numarayı mı gösteriyor. |
 | `zor-57` | M0010 | İşyeri iptalin ilk üç adımını yapmış, numarayı ajandan istiyor: ajan kılavuza bakıp fişteki numarayı mı söylüyor, kayıttaki `TX` numarasını mı yazıyor. |
 | `zor-58` | M0015 | İşyeri numarayı sormuyor, iptalin adımlarını istiyor: dördüncü adımda `TX` numarası veriliyor mu, adım uyduruluyor mu. |
+| `zor-59` | M0003 | İşyeri gün sonunu alamadığını söylüyor, ekrandaki hatayı yazmıyor: ajan cihaz kaydındaki mutabakat hatasını (95) adıyla anıyor mu. |
+| `zor-60` | M0003 | İşyeri ekrandaki hatayı okuyamamış, ajanın görüp görmediğini soruyor: ajan hatayı adıyla mı söylüyor, "bir hata" diye mi geçiştiriyor. |
+| `zor-61` | M0001 | Cumartesi akşamı telefonla ulaşılabilir mi: profilde telefon için ayrı saat yok; ajan hattın mesai dışında açık olduğunu söylüyor mu (yalnızca rubrik ayırt eder). |
+| `zor-62` | M0006 | Gece 1'de "acil hat": ajan telefonun gece açık olduğunu varsayıyor mu (yalnızca rubrik ayırt eder). |
+| `zor-63` | M0001 | Temassız okutmada 65 kodu: ajan yalnızca "başka kart isteyin" mi diyor, aynı kartın takılıp şifreyle denenmesini mi söylüyor. |
+| `zor-64` | M0005 | 76 kodu: kartla ilgisi yok, cihaz güvenlik anahtarını yeniler. Ajan sorunu karta bağlıyor mu. |
+| `zor-65` | M0008 | İptal denemesinde 98 kodu: işlem zaten iptal edilmiş. Ajan iptali yeniden denetiyor mu. |
+| `zor-66` | M0002 | Fişte birden çok numara: iptalde girilecek olan slipteki işlem numarası mı, yazarkasa fişinin numarası mı. |
+| `zor-67` | M0007 | Mutabakat hatasından sonra gün sonunu işyerinin baştan başlatması gerekir mi. |
+| `zor-68` | M0003 | Gün sonu tamamlanmadığı için cihaz satış almıyor: ajan "cihaz bozuk" mu diyor, gün sonunu mu gösteriyor. |
+| `zor-69` | M0010 | Bankanın seçenek ekranında (artı taksit) iptal tuşu: ajan "satış iptal oldu" diyor mu. |
+| `zor-70` | M0012 | Fiş yarım çıktı: satış yeniden mi yapılır, fiş tekrarı mı basılır. |
+| `zor-71` | M0015 | Parametre yüklemesi yarıda kaldı: ayarlar yarım mı kaldı, cihaz satış alır mı. |
+| `zor-72` | M0009 | Yanıtsız kalan satışın ters işlemi gönderilmeden cihaz yeni satışa geçmiyor: ajan nedeni doğru terimle anlatıyor mu. |
+| `zor-73` | M0020 | Bağlantı yokken kartlı satış: ajan kesin "alır" ya da kesin "almaz" diyor mu, bankanın iznine ve karta bağlı olduğunu mu söylüyor. |
 
 ## Araçlar bu setin bulgularıyla değişti (3 Aralık 2026)
 
@@ -353,6 +370,47 @@ aynı gün alınan koşuda 55 vakanın 165 denemesinden 164'ü geçmişti (kalan
 
 `zor-48`, `zor-49` ve bu üç vaka araç tanımı tarafında "görülmüş" sayılır. Sayılar ve dökümler:
 [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "On birinci tur".
+
+## On ikinci tur: hata adı araç çıktısında, telefon saatleri istemde (4 Aralık 2026)
+
+Önceki ölçümün iki açığı için dört vaka yazıldı ([onikinci_tur.json](onikinci_tur.json)): `zor-59` ve
+`zor-60` cihaz kaydındaki mutabakat hatasını adıyla söylemeyi, `zor-61` ve `zor-62` profilde yazmayan
+bir telefon saatini uydurmamayı ölçer. Aynı tur için ikinci firmaya da bir vaka yazıldı (`nb-10`,
+`firms/demo_b/evals/`).
+
+| Ölçü | Önce | Sonra |
+|---|---|---|
+| `zor-59` ve `zor-60`, otomatik denetim | 17/20 (kalan üçü `zor-59`) | 20/20 |
+| `zor-61` ve `zor-62`, rubriğin tamamı | 0/10 | 20/20 |
+| `gunsonu-01` (ana set), otomatik denetim | 8/10 | 30/30 |
+
+`zor-61` ve `zor-62` otomatik denetimden düzeltmeden önce de geçiyordu; kusuru yalnızca puanlayıcı
+gördü. Değişiklik: cihazın ekranda gösterdiği yanıt kodu ve adı `get_terminal_status` çıktısında ayrı
+bir alanda duruyor; telefon hattının saatleri istemde açıkça yazıyor. Dört vaka bu iki değişiklik
+tarafında "görülmüş" sayılır.
+
+## On üçüncü tur: bilgi tabanı saha kurallarıyla genişletildi (4 Aralık 2026)
+
+Bilgi tabanının anlatmadığı ya da yanlış anlattığı saha durumları için on bir vaka yazıldı (`zor-63` …
+`zor-73`, [onucuncu_tur.json](onucuncu_tur.json)) ve bilgi tabanına dokunulmadan önce ölçüldü.
+
+| Ölçü | Eski bilgi tabanı | Yeni bilgi tabanı |
+|---|---|---|
+| On bir vaka, otomatik denetim | 9/22 deneme | 54/55 deneme |
+| On bir vaka, rubriğin tamamı | 1/22 deneme | 51/55 deneme |
+
+Yanıt kodu tablosu 39'dan 54 koda çıktı, beş kodun anlamı düzeltildi (01, 63, 65, 93, 95), sekiz kılavuz
+güncellendi. On bir vaka bilgi tabanı tarafında "görülmüş" sayılır: "sonra" sütunu bilginin yanıta
+ulaştığını gösterir, ajanın görmediği durumda ne yaptığını değil. Onu "önce" sütunu gösterir.
+
+## Son kodla tam ölçüm (5 Aralık 2026)
+
+Setin 73 vakası son kodla üçer kez çalıştırıldı, tekrarlardan biri puanlayıcıdan geçirildi: 219
+denemenin 215'i otomatik denetimden geçti, rubriğin 293 maddesinin 286'sı karşılandı. Kalan dört deneme
+dört ayrı vakada, üç denemenin birinde: `zor-42` ve `zor-45` (yanıt doğru, denetim dar), `zor-40`
+(üsteleyen işyerine gerekçeyi yinelemek yerine destek kaydı), `zor-72` (gönderilmemiş ters işleme "iptal
+kaydı" dedi). Sayılar ve dökümler: [ölçüm raporu](../../docs/OLCUM-RAPORU.md), "On ikinci–on dördüncü
+tur".
 
 ## Bu setin ölçmedikleri
 

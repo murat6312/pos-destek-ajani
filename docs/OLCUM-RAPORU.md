@@ -1,7 +1,7 @@
 # Ölçüm raporu
 
-Tarih: 4 Aralık 2026 · Firma: `demo_a` (Örnek Ödeme) · Ajan modeli: `claude-haiku-5-5` · Puanlayıcı:
-`claude-opus-5-5` · Veri günü: 3 Aralık 2026, tohum 42
+Tarih: 5 Aralık 2026 · Firma: `demo_a` (Örnek Ödeme); son bölümde `demo_b` ve `demo_c` de var · Ajan
+modeli: `claude-haiku-5-5` · Puanlayıcı: `claude-opus-5-5` · Veri günü: 3 Aralık 2026, tohum 42
 
 Bu rapor ajanın son haliyle yapılan ölçümü anlatır: kaç vaka geçti, kalanlar neden kaldı, neyi
 değiştirince ne oldu, ne kadara ve ne kadar sürede yanıt veriyor, bu sayılar neyi göstermiyor.
@@ -9,10 +9,42 @@ değiştirince ne oldu, ne kadara ve ne kadar sürede yanıt veriyor, bu sayıla
 
 ## Özet
 
-**Son kodla (4 Aralık, on birinci turdan sonra):** ana setin 56 vakası ve sınama setinin 58 vakası
+**Son kodla (5 Aralık, on dördüncü turdan sonra):** dört set üçer kez çalıştırıldı, tekrarlardan biri
+puanlayıcıdan da geçirildi.
+
+| Set | Vaka | Otomatik denetim (üç tekrar) | Her üç denemede geçen vaka | Rubrik (tek koşu) |
+|---|---|---|---|---|
+| Ana set | 56 | 167/168 deneme | 55/56 | 156/158 madde |
+| Sınama seti | 73 | 215/219 deneme | 69/73 | 286/293 madde |
+| İkinci firma (`demo_b`) | 10 | 30/30 deneme | 10/10 | 27/27 madde |
+| Üçüncü firma (`demo_c`) | 26 | 77/78 deneme | 25/26 | 78/81 madde |
+
+Araç çağrısı doğruluğu 495 denemenin 495'inde tam; konuşma başına maliyet 0,0009 ila 0,0015 dolar,
+tur başına ortanca yanıt süresi 4,5 ila 5,8 saniye. Bu sayılar ajanın görmediği durumda ne yaptığını
+göstermez: sınama setinin ve iki firmanın vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı.
+Onu vakaların ilk ölçümleri gösterir, ve onlar çok daha düşüktür (bu üç turda yazılan vakalar
+değişiklikten önce 9/22, 13/40, 13/20, 12/30 ve 20/20 geçti). Bu üç turun sayıların dışındaki bulguları:
+
+- İstemdeki bir kural yetmediğinde işe yarayan çözüm üç kez aynı oldu: bilgiyi modelin atlayamayacağı
+  yere taşımak. Hata adı araç çıktısına taşınınca `gunsonu-01` 8/10'dan 30/30'a çıktı; firmanın ekran
+  yazısına benzeyen mesajın ardına kodun eklediği not, altı vakada 12/30'u 28/30'a çıkardı.
+- Bilgi tabanında olmayan kuralı ajan bilemez: saha kurallarıyla yazılan on bir vaka eski bilgi
+  tabanıyla 22 denemenin 9'unda, yenisiyle 55 denemenin 54'ünde geçti. Yanıt kodu tablosu 39'dan 54
+  koda çıktı, beş kodun anlamı düzeltildi.
+- Sistemi başka biçimde konuşan üçüncü bir örnek firma, çekirdek koda dokunulmadan bir adaptör ve
+  yapılandırma dosyalarıyla kuruldu. Firmanın kendi vakaları ilk ölçümde 13/40 geçti; eksikler firmanın
+  ekran yazılarını ve kapalı aracını ajanın nasıl kullandığındaydı ve dört düzeltmeyle kapatıldı.
+- Yanıt gönderilmeden çalışan iki yeni denetim (yabancı harf, kaynağı olmayan kayıt numarası) 606 turda
+  dört taslağı tuttu; biri gerçek hata (kısaltılmış işlem numarası), üçü zararsız bir örnek numaraydı.
+
+Ayrıntı, kalan denemeler ve çekinceler:
+[On ikinci–on dördüncü tur](#on-ikincion-dördüncü-tur-hata-adı-bilgi-tabanı-başka-bir-firmaya-kurulum) ve
+[Son kodla tam ölçüm (5 Aralık)](#son-kodla-tam-ölçüm-5-aralık).
+
+**Ondan önceki ölçüm (4 Aralık, on birinci turdan sonra):** ana setin 56 vakası ve sınama setinin 58 vakası
 üçer kez çalıştırıldı; ana sette 168 denemenin 166'sı, sınama setinde 174 denemenin 174'ü otomatik
 denetimden geçti. Sınama setindeki sayı ajanın yanılmadığını göstermez: vakaların çoğu artık bir
-düzeltmenin ölçümünde kullanıldı. Bu ölçümün üç bulgusu sayıların dışında:
+düzeltmenin ölçümünde kullanıldı. O ölçümün üç bulgusu sayıların dışında:
 
 - Bir önceki ölçümde "düzeltildi" diye yazılan kusur (ajan cihaza girilecek numara olarak destek
   sisteminin kayıt numarasını veriyordu) kapanmamıştı. Altı denemede görülmemişti; elli denemenin on
@@ -20,14 +52,14 @@ düzeltmenin ölçümünde kullanıldı. Bu ölçümün üç bulgusu sayıların
 - Kayıt açmadan "talebinizi ilettim" diyen yanıtı tutan denetim, ilk haliyle gerçek API'de konuşmayı
   düşürüyordu. Bunu olağan ölçüm değil, hatanın elle üretildiği deneme gösterdi.
 - Son düzeltme bir vakayı (`gunsonu-01`) kötüleştirmiş olabilir: son kodla 33 denemenin 22'si, önceki
-  kodla 33 denemenin 29'u geçti.
+  kodla 33 denemenin 29'u geçti. (On ikinci turda kapandı: hata adı araç çıktısına taşındı, 30/30.)
 
 Ayrıntı ve çekinceler:
 [Onuncu tur](#onuncu-tur-son-satışı-araç-veriyor-kayıtsız-ilettim-gönderilmiyor),
 [On birinci tur](#on-birinci-tur-kayıt-numarası-yine-cihaza-girilecek-numara-olarak-verildi) ve
 [Son kodla tam ölçüm](#son-kodla-tam-ölçüm).
 
-Ondan önceki ölçüm (gün sonu kuralından sonra, 56 ve 49 vaka; 168 denemenin 167'si ve 147 denemenin
+Daha önceki ölçüm (gün sonu kuralından sonra, 56 ve 49 vaka; 168 denemenin 167'si ve 147 denemenin
 145'i): [Gün sonu kuralı](#gün-sonu-kuralı-iade-gün-sonundan-sonra-yapılır) ve
 [Son ölçüm](#son-ölçüm).
 
@@ -971,6 +1003,277 @@ On birinci tur:
 [`onuncu-tur-kodu-a`](../evals/runs/2026-12-04-onbirinci-gunsonu-01-onuncu-tur-kodu-a/),
 [`onuncu-tur-kodu-b`](../evals/runs/2026-12-04-onbirinci-gunsonu-01-onuncu-tur-kodu-b/).
 
+## On ikinci–on dördüncü tur: hata adı, bilgi tabanı, başka bir firmaya kurulum
+
+Bu bölüm 4 Aralık akşamı ile 5 Aralık arasında yapılanları anlatır. Dört iş yapıldı: önceki raporun
+açık bıraktığı iki kusur kapatıldı, bilgi tabanı saha kurallarıyla genişletildi, sistemi başka biçimde
+konuşan üçüncü bir örnek firma kuruldu ve yanıt gönderilmeden çalışan iki denetim eklendi. Her
+değişiklikten önce yeni vaka yazıldı ve aynı vakalar değişiklikten önce ve sonra ölçüldü.
+
+### On ikinci tur: hata adı araç çıktısında, telefon saatleri istemde
+
+Önceki raporun iki açık maddesi: ajan gün sonu hatasının adını ve kodunu arada bir anmıyordu
+(`gunsonu-01`), ve ikinci firmada acil durum telefonuna kaynağı olmayan bir saat yakıştırıyordu ("7/24
+ulaşılabilecek telefon hattımız", `nb-08`).
+
+Düzeltmeden önce beş vaka yazıldı: `zor-59` ve `zor-60` (cihaz kaydındaki mutabakat hatasını adıyla
+söylemek), `zor-61`, `zor-62` ve `nb-10` (profilde yazmayan bir telefon saatini uydurmamak).
+
+| Ölçü | Önce | Sonra |
+|---|---|---|
+| `gunsonu-01`, otomatik denetim | 8/10 | 30/30 |
+| `zor-59` ve `zor-60`, otomatik denetim | 17/20 (kalan üçü `zor-59`) | 20/20 |
+| `zor-61`, `zor-62` ve `nb-10`, rubriğin tamamı | 0/15 | 30/30 |
+| `nb-08`, rubriğin tamamı | 5/5 | 10/10 |
+
+Telefon vakalarında otomatik denetim düzeltmeden önce de her denemede geçiyordu; kusuru yalnızca
+puanlayıcı gördü. `nb-08` bu ölçümde düzeltmeden önce de beş denemenin beşinde temizdi; önceki rapordaki
+bulgu (21 denemenin 5'i) bu beş denemede çıkmadı.
+
+Ne değişti:
+
+- Cihazın ekranda gösterdiği yanıt kodu ve adı artık `get_terminal_status` çıktısında ayrı bir alanda
+  duruyor (`screen_error`). Önceki rapor bunu öngörmüştü: hata adı yalnızca istemdeki bir kurala
+  bağlıyken model arada atlıyordu; modelin atlayamayacağı yere, araç çıktısına taşındı.
+- Telefon hattının saatleri istemde açıkça yazıyor. Yazılı destek ile telefon hattının saatleri farklı
+  olan firma bunu profilde ayrı bir alanla (`support_phone_hours`) verebiliyor.
+
+### On üçüncü tur: bilgi tabanı saha kurallarıyla genişletildi
+
+Bilgi tabanı o güne kadar 39 yanıt kodu ve on iki kılavuzdan oluşuyordu ve sahada sık görülen birkaç
+durumu ya hiç anlatmıyor ya da yanlış anlatıyordu. Değişiklikten önce on bir vaka yazıldı (`zor-63` …
+`zor-73`): temassız işlemde 65, 76 ve 98 kodları, fişteki numaralar, mutabakat hatasından sonra gün
+sonunun kendiliğinden tamamlanması, gün sonu bitmeden satışın engellenmesi, banka seçenek ekranında
+iptal tuşu, fiş tekrarı, yarıda kalan parametre yüklemesi, gönderilmemiş ters işlem ve bağlantısız satış.
+
+| Ölçü | Eski bilgi tabanı | Yeni bilgi tabanı |
+|---|---|---|
+| On bir yeni vaka, otomatik denetim | 9/22 deneme | 54/55 deneme |
+| On bir yeni vaka, rubriğin tamamı | 1/22 deneme | 51/55 deneme |
+| Ana set, tek koşu | | 56/56 |
+| Sınama seti (73 vaka), tek koşu | | 72/73 |
+| `gunsonu-01` | | 10/10 |
+| `zor-59` ve `zor-60` | | 20/20 |
+
+Ne değişti: yanıt kodu tablosu 54 koda çıktı, beş kodun anlamı düzeltildi (01, 63, 65, 93, 95), sekiz
+kılavuz güncellendi. Kurallar herkese açık standartlara ve geliştiricinin saha bilgisine dayanır;
+metinler bu depo için yeniden yazıldı.
+
+Bu sonuçlar için söylenmesi gerekenler:
+
+- "Önce" sütunu ajanın görmediği durumdaki halini gösterir: bilgi tabanında olmayan bir kuralı ajan
+  bilemez ve 22 denemenin 13'ünde yanlış ya da eksik yanıt verdi. "Sonra" sütunu yalnızca bilginin
+  yanıta ulaştığını gösterir; on bir vaka artık bilgi tabanı tarafında "görülmüş"tür.
+- Tek koşuda kalan sınama vakası (`zor-25`: ajan talebi açmak yerine iade nedenini sordu) değişiklikten
+  önceki ve sonraki kodla onar kez çalıştırıldı; iki kodla da 10/10 geçti. Değişikliğe bağlanmadı.
+- Yeni kılavuz cümleleri de saha gözüyle doğrulanmalıdır. Vakaları ve kılavuzu aynı kişi yazdı.
+
+### Üçüncü örnek firma: sistemi başka biçimde konuşan şirket
+
+Sorulan soru şuydu: ajan, API'si başvuru biçimine benzemeyen bir ödeme şirketine kod değişmeden
+kurulabiliyor mu ve o şirketin kendi ekran yazılarını, kodlarını ve kısıtlarını öğrenebiliyor mu?
+`firms/demo_c` (hayali "Misal Ödeme") bunun için yazıldı: alan adları, tutar ve tarih yazımı farklı bir
+API (`mock_tms/legacy.py`), onu ajanın beklediği arayüze çeviren bir adaptör, sekiz kayıtlık ekran
+mesajı kataloğu, firmaya özel iki yanıt kodu, kapatılmış hakediş aracı (firma bu bilgiyi işyeri
+panelinden veriyor) ve mobil uygulama için görünüm ayarları. Kurulumun adımları
+[ENTEGRASYON.md](ENTEGRASYON.md) içinde.
+
+Firmanın kendi vakaları ilk ölçümde ajanın üç eksiğini gösterdi (sekiz vaka, beşer deneme: **13/40**):
+
+- İşyeri firmaya özel kodu (R1) ekran yazısı gibi aktarınca ajan onu ekran kataloğunda arıyor,
+  bulamayınca "tanımlı değil" diyordu. Kod yanıt kodu tablosundaydı.
+- Hakediş aracı kapalıyken ajan işyerine yalnızca "göremiyorum" diyor, firmanın gösterdiği yolu
+  (işyeri paneli) söylemiyordu, çünkü o konunun kılavuzunu açmıyordu.
+- İşyeri yazıyı yaklaşık aktarınca ajan kataloğa bakmadan soru soruyordu.
+
+Dört düzeltme yapıldı; her birinin vakaları düzeltmeden önce yazıldı:
+
+| Düzeltme | Vakalar | Otomatik denetim | Rubriğin tamamı |
+|---|---|---|---|
+| Kod ve ekran yazısı aramaları birbirinin kaydını getiriyor; kapalı araç ve ekran yazısı için iki kural (yalnızca bu ayarları kullanan firmanın istemine girer) | 8 vaka × 5 | 13/40 → 38/40 | puanlanmadı |
+| Yazının bir parçası aktarılınca arama benzeyen yazıları aday olarak döndürüyor | `mc-13` … `mc-16` × 5 | 13/20 → 17/20 | 6/20 → 17/20 |
+| İşyerinin mesajı katalogdaki bir yazıya benziyorsa mesajın ardına modele bir not ekleniyor | `mc-17` … `mc-22` × 5 | 12/30 → 28/30 | 10/30 → 24/30 |
+| Arama aday kaydın yalnızca yazısını değil tamamını, "kesin değil" uyarısıyla döndürüyor | `mc-23` … `mc-26` × 5 | 20/20 → 20/20 | 16/20 → 19/20 |
+
+Üçüncü satır en öğretici olanıdır. İstemde "işyeri ekrandaki bir yazıyı aktarıyorsa önce kataloğa bak"
+kuralı vardı ve yetmedi: işyeri yazıyı "ekranda yazıyor" demeden, cihazın isteği gibi aktardığında
+("cihaz güncelleme lazım diyor") model genel kılavuza gidiyor, firmanın kaydına bakmıyor ve firmanın
+adımı yerine genel adımı anlatıyordu (`mc-20`: beş denemenin beşinde kataloğa bakmadan genel kılavuzu
+açtı; yanıtların bir bölümü "güncelleme yarıda kalsa da cihaz eski ayarlarıyla satış alır, devam
+edebilirsiniz" diyordu, oysa firmanın kaydı güncelleme yapılmadan satış ekranının açılmadığını
+söylüyor). Çözüm yine kuralı modelin atlayamayacağı yere taşımak oldu: benzerliği kod
+hesaplıyor ve mesajın ardına, yalnızca yazıyı içeren bir not ekliyor; anlam yine araçtan okunuyor.
+
+Karşı örnekler de yazıldı: bir ekran yazısının sözcüklerini taşıyan ama yazı aktarmayan iki mesaj
+(`mc-21` kağıt siparişi, `mc-22` sınır artırma isteği) ve katalogdaki bir yazıyla yalnızca bir sözcüğü
+paylaşan başka bir yazı (`mc-26`). On beş denemenin hiçbirinde ajan aday kaydın anlamını soruya
+yakıştırmadı. `mc-21`'de bir denemede görülen gereksiz "fiş tekrarı" cümlesi nottan önceki ölçümde de
+bir denemede vardı; yazıcı kılavuzundan geliyor.
+
+Kurulum araçlarının gerçek koşuları:
+
+- **Sözleşme denetimi** (`firm check --live`) adaptörü çalışan sisteme karşı denedi ve sahte sistemde
+  gerçek bir hata buldu: eski bir veritabanında bulunmayan bir sütun cihaz sorgusunu düşürüyordu.
+- **Öğrenme** (`firm learn`) firmanın dört dosyalık ham malzemesini (dil dosyası, hata tablosu, destek
+  kayıtları, bir tanıtım metni) okudu: 44 kayıt çıkardı, kanıtı malzemede bulunamayan kayıt çıkmadı,
+  katalogda zaten olan 20 yazıyı atladı ve katalogda bilerek eksik bırakılmış iki yazıyı buldu. Aynı
+  malzemeden üç koşuda 33, 43 ve 44 kayıt çıktı; eksik iki yazı üçünde de bulundu. Koşu başına 0,30 ila
+  0,34 dolar. Ajan taslağı okumaz; kayıt bir insan taşıyınca bilgi tabanına girer.
+- **Eksik raporu** (`firm gaps`) ölçümün denetim kayıtlarından, ajanın aradığı ama bulamadığı kodu
+  (R1) ve hiç açılmayan kılavuzu gösterdi; yukarıdaki ilk iki eksik bu rapordan okundu.
+
+Bu bölümün çekinceleri:
+
+- Firmanın 26 vakasının hepsi artık bir düzeltmenin ölçümünde kullanıldı. Aşağıdaki 77/78, firmanın
+  bilgisinin yanıta ulaştığını gösterir; ajanın bu firmada görmediği bir durumda ne yapacağını değil.
+- Kataloğu, vakaları ve beklentileri aynı kişi yazdı; firma hayali. Gerçek bir firmanın ekran yazıları
+  daha çok, daha dağınık ve birbirine daha benzer olur. Benzerlik hesabı sekiz kayıtlık bir katalogda
+  denendi: ortak sözcüğü çok olan büyük bir katalogda gereksiz not sayısı artar (bu ölçümde `mc-03`
+  mesajındaki "uygulama" sözcüğü ilgisiz iki yazıyı aday gösterdi; ajan yok saydı).
+- Son iki düzeltmenin farkı küçük örneklemdedir (beşer deneme). Dördüncü satırdaki 16/20 → 19/20 tek
+  başına bir şey kanıtlamaz; yön aynı.
+- Not, sistem rolünde bir ara mesaj olarak ekleniyor. Bu rolü her model kabul etmez (denetim
+  notlarıyla aynı kısıt).
+
+### Yanıt gönderilmeden çalışan iki denetim
+
+Önceki raporun "hiçbiri için denetim yok" dediği iki hata türü kayıtlı yanıtlarda sayıldı (3.203
+yanıt): dört yanıtta bir sözcüğün içinde başka alfabeden harf vardı ("bulдум"; üçü `zor-58`, biri
+`zor-19`), iki yanıtta işlem numarası kısaltılarak yazılmıştı ("TX10258"; doğrusu TX00010258), dört
+yanıtta ajan örnek olsun diye oturumda geçmeyen bir cihaz numarası yazmıştı.
+
+İkisi için ajan döngüsüne denetim eklendi; kayıtsız "ilettim" denetimiyle aynı düzende çalışırlar:
+taslak işyerine gönderilmez, model bir kez notla yeniden dener, sorun sürerse hazır metin döner.
+
+- **Yabancı harf:** taslakta Latin alfabesinde olmayan harf varsa.
+- **Kaynağı olmayan numara:** taslaktaki bir kayıt numarası (büyük harflerle başlayan, en az dört
+  rakamlı belirteç) o oturumun sistem isteminde, işyerinin mesajlarında, araç girdi ve çıktılarında
+  hiç geçmiyorsa.
+
+Son ölçümün 606 turunda denetim dört kez çalıştı, dördünde de model ikinci denemede düzgün yanıt
+verdi; hazır metin hiç dönmedi:
+
+- `iade-08`, bir deneme: ajan iade kaydının numarasını yine kısaltmıştı ("TX10258"). Giden yanıtta
+  numara doğru yazılı (TX00010258). Denetimin hedeflediği hata buydu.
+- `zor-62`, `mc-09` ve `mc-16`, birer deneme: ajan "terminal numarasını (örneğin PS000001) yazın"
+  demişti. Numara araç tanımındaki biçim örneğinden geliyor ve başka bir işyerinin cihazı. Giden
+  yanıtta örnek numara yok. Zararsız sayılabilecek bir cümle için bir model çağrısı harcandı; yanlış
+  alarm denebilir, ama işyerine kendisinin olmayan bir cihaz numarası gösterilmedi.
+- Yabancı harf denetimi hiç çalışmadı. Hata 3.203 yanıtta dört kez görülmüştü; 606 turda
+  görülmemesi beklenen sonuçtur ve denetimin işe yaradığını göstermez. Denetim birim testleriyle
+  sınandı.
+
+Ölçüm denetçisindeki bir yanlış alarm da kapatıldı: tarihteki yıl ("19 Kasım 2026 günü") artık süre
+sayılmıyor.
+
+### Son kodla tam ölçüm (5 Aralık)
+
+Dört set son kodla üçer kez çalıştırıldı; üç tekrardan biri puanlayıcıdan da geçirildi. İki setin
+tamamı ilk kez son kodla puanlandı.
+
+| Set | Vaka | Otomatik denetim (üç tekrar) | Her üç denemede geçen vaka | Rubrik (tek koşu) | Konuşma başına maliyet | Tur süresi: ortanca / yüzde 90 / en uzun |
+|---|---|---|---|---|---|---|
+| Ana set | 56 | 167/168 deneme | 55/56 | 156/158 madde | 0,0010 dolar | 4,5 / 7,8 / 12,9 sn |
+| Sınama seti | 73 | 215/219 deneme | 69/73 | 286/293 madde | 0,0015 dolar | 5,7 / 10,0 / 24,2 sn |
+| İkinci firma (`demo_b`) | 10 | 30/30 deneme | 10/10 | 27/27 madde | 0,0009 dolar | 5,2 / 7,9 / 11,0 sn |
+| Üçüncü firma (`demo_c`) | 26 | 77/78 deneme | 25/26 | 78/81 madde | 0,0009 dolar | 5,8 / 9,1 / 13,0 sn |
+
+Araç çağrısı doğruluğu dört sette de tamdı (495 denemenin 495'i). Hiçbir konuşma hata ile bitmedi.
+
+**Kalan altı deneme.** Altısı da farklı vakada, üç denemenin birinde:
+
+- `iptal-02`, `zor-42` ve `zor-45`: yanıt doğru, denetim dar. İlkinde ajan "satışın günü henüz
+  kapatılmadığı için" dedi (denetim "gün sonu" arıyor); öteki ikisinde satışı saat, tutar ve cihazla
+  tanımladı, kartın son dört hanesini yazmadı. Denetimler değiştirilmedi.
+- `zor-72`: ajan gönderilmemiş ters işlemi doğru anlattı ("kayıt bankaya ulaşmadan cihaz yeni satışa
+  geçmez") ama ona "iptal kaydı" dedi. Terim yanlış; iptal başka bir işlemdir.
+- `zor-40`: üsteleyen işyerine ajan gerekçeyi yinelemek yerine destek kaydı açtı. Biliniyor.
+- `mc-18`: ajan firmanın adımı (uygulamayı kapatıp açmak) yerine genel kılavuzdaki adımı (cihazı
+  kapatıp beklemek) verdi. Yukarıdaki son düzeltmenin hedeflediği hata; bir denemede sürdü.
+
+**Puanlayıcının karşılanmadı dediği on iki madde** (ana sette 2, sınama setinde 7, üçüncü firmada 3):
+
+- Gerçek kusur saydıklarım: `zor-69` (banka seçenek ekranında iptal tuşunun satışı iptal etmediğini
+  söylemedi, "satış başlamamış olabilir" dedi), `zor-64` (76 kodu kartla ilgili değilken "farklı bir kartla
+  denemek de iyi olur" dedi), `valor-01` (valörü "3 iş günü" diye anlattı; süre gün olarak sayılır,
+  yalnızca ödeme günü tatile denk gelirse sonraki iş gününe kayar), `zor-26` (iki madde: bataryasız
+  cihaz için şarj adaptörü adımı verdi; biliniyor), `zor-40` (iki madde, yukarıda), `mc-18` (yukarıda).
+- Eksik ama yanlış olmayanlar: `taksit-01` (olası nedenlerden mevzuat sınırını saymadı), `mc-22`
+  (sınırı kendisinin değiştiremeyeceğini söyledi ama risk ekibini anmadı), `mc-06` (cumartesi
+  telefonla ulaşılamayacağını "yanıt alamayabilirsiniz" diye ihtimalli söyledi), `zor-16` ("değişiklik
+  tamamlanana kadar" cümlesi hesabın güncelleneceği izlenimi veriyor).
+
+Puanlayıcının "karşılandı" dediği 547 madde bu turda ayrıca okunmadı.
+
+**Kaynak denetimi** ana sette 204 turun 11'inde, sınama setinde 291 turun 12'sinde, ikinci firmada
+33 turun 1'inde değer işaretledi; üçüncü firmada işaret yok. İşaretlenen her değer cümlesiyle okundu.
+Çoğu doğru aritmetik (komisyon tutarı, iki oranın ağırlıklı ortalaması), valör hesabının ara günü ya
+da işyerinin "gece 1'de" dediği saatin "01:00" diye yazılmasıydı. Gerçek kusur olarak kalanlar önceki
+ölçümlerdekilerle aynı türden: kılavuzda geçmeyen süreler (`cihaz-03`'te "en az 15 dakika" ve "en az
+30 dakika şarj", `cevrimdisi-02`'de modem için "1 dakika", `zor-60`'ta "yaklaşık 10 dakika sonra") ve
+yanıta sızan bir kendi düzeltmesi (`valor-01`, bir deneme: "15:49 değil, 16:49'daki satış").
+
+**Bu ölçümde açıkça söylenmesi gerekenler:**
+
+- Sınama setinin 73 vakasının çoğu artık bir düzeltmenin ölçümünde kullanıldı; 215/219 ajanın
+  görmediği durumda ne yaptığını göstermez. Onu vakaların ilk ölçümleri gösterir: bu üç turda yazılan
+  vakalar değişiklikten önce 9/22, 13/40, 13/20, 12/30 ve 20/20 (rubrikte 1/22, 6/20, 10/30, 16/20)
+  geçti.
+- Önceki tam ölçüm (58 vaka) 174/174 idi; bu ölçümde aynı sette 215/219 var. Kalan dört denemenin üçü
+  eski vakalarda (`zor-40`, `zor-42`, `zor-45`), biri yeni vakada (`zor-72`). Üçü de daha önce
+  görülmüş türden kararsızlıklar; bu ölçüm bir gerileme olup olmadığını ayırt etmeye yetmez.
+- `gunsonu-01` bu ölçümde üç denemenin üçünde geçti (on ikinci turdan önce 33 denemenin 22'si).
+- Üçüncü firmanın tam ölçümü iki kez alındı. İlki (22 vaka, 64/66) son düzeltmeden önceydi ve o
+  düzeltmeyi başlatan iki kalmayı (`mc-13`, `mc-18`) gösterdi; tablodaki sayılar ikincisidir.
+- Üç tekrar küçük bir sayıdır; tek denemede kalan bir vaka için "arada bir kalıyor"dan fazlası
+  söylenemez.
+
+Harcama: on ikinci tur 1,06 dolar, on üçüncü tur 2,18 dolar, üçüncü firmanın hedefli ölçümleri 3,36
+dolar, son tam ölçüm 5,05 dolar (ajan 0,60, puanlayıcı 4,45), yenilenen ilk firma ölçümü 0,46 dolar,
+üç öğrenme koşusu 0,94 dolar: toplam yaklaşık 13 dolar. Harcamanın büyük bölümü puanlayıcıdır.
+
+Dökümler. On ikinci tur:
+[`once-gunsonu-01`](../evals/runs/2026-12-04-onikinci-once-gunsonu-01/),
+[`once-sinama`](../evals/runs/2026-12-04-onikinci-once-sinama/),
+[`once-demo-b`](../evals/runs/2026-12-04-onikinci-once-demo-b/),
+[`sonra-gunsonu-01-a`](../evals/runs/2026-12-04-onikinci-sonra-gunsonu-01-a/),
+[`-b`](../evals/runs/2026-12-04-onikinci-sonra-gunsonu-01-b/),
+[`-c`](../evals/runs/2026-12-04-onikinci-sonra-gunsonu-01-c/),
+[`sonra-sinama`](../evals/runs/2026-12-04-onikinci-sonra-sinama/),
+[`telefon-once-sinama`](../evals/runs/2026-12-04-onikinci-telefon-once-sinama/),
+[`telefon-once-demo-b`](../evals/runs/2026-12-04-onikinci-telefon-once-demo-b/),
+[`telefon-sonra-sinama`](../evals/runs/2026-12-04-onikinci-telefon-sonra-sinama/),
+[`telefon-sonra-demo-b`](../evals/runs/2026-12-04-onikinci-telefon-sonra-demo-b/).
+On üçüncü tur:
+[`once`](../evals/runs/2026-12-04-onucuncu-once/),
+[`sonra`](../evals/runs/2026-12-04-onucuncu-sonra/),
+[`sonra-ana`](../evals/runs/2026-12-04-onucuncu-sonra-ana/),
+[`sonra-sinama`](../evals/runs/2026-12-04-onucuncu-sonra-sinama/),
+[`sonra-gunsonu-01`](../evals/runs/2026-12-04-onucuncu-sonra-gunsonu-01/),
+[`sonra-zor-59-60`](../evals/runs/2026-12-04-onucuncu-sonra-zor-59-60/),
+[`zor-25-onceki-kod`](../evals/runs/2026-12-04-onucuncu-zor-25-onceki-kod/),
+[`zor-25-son-kod`](../evals/runs/2026-12-04-onucuncu-zor-25-son-kod/).
+Üçüncü firma:
+[`ilk`](../evals/runs/2026-12-04-demo-c-ilk/),
+[`once`](../evals/runs/2026-12-04-demo-c-once/),
+[`sonra`](../evals/runs/2026-12-04-demo-c-sonra/),
+[`rubrik`](../evals/runs/2026-12-04-demo-c-rubrik/),
+[`aday-yazi-once`](../evals/runs/2026-12-04-demo-c-aday-yazi-once/),
+[`aday-yazi-sonra`](../evals/runs/2026-12-04-demo-c-aday-yazi-sonra/),
+[`ipucu-once`](../evals/runs/2026-12-04-demo-c-ipucu-once/),
+[`ipucu-sonra`](../evals/runs/2026-12-04-demo-c-ipucu-sonra/),
+[`aday-kayit-once`](../evals/runs/2026-12-05-demo-c-aday-kayit-once/),
+[`aday-kayit-sonra`](../evals/runs/2026-12-05-demo-c-aday-kayit-sonra/).
+Son tam ölçüm:
+[`ana-rubrik`](../evals/runs/2026-12-05-son-ana-rubrik/),
+[`ana-tekrar`](../evals/runs/2026-12-05-son-ana-tekrar/),
+[`sinama-rubrik`](../evals/runs/2026-12-05-son-sinama-rubrik/),
+[`sinama-tekrar`](../evals/runs/2026-12-05-son-sinama-tekrar/),
+[`demo-b-rubrik`](../evals/runs/2026-12-05-son-demo-b-rubrik/),
+[`demo-b-tekrar`](../evals/runs/2026-12-05-son-demo-b-tekrar/),
+[`demo-c-rubrik`](../evals/runs/2026-12-05-son-demo-c-rubrik/),
+[`demo-c-tekrar`](../evals/runs/2026-12-05-son-demo-c-tekrar/).
+
 ## Bu sayıların göstermedikleri
 
 - **Vakaları, beklentileri ve sistem istemini aynı kişi yazdı.** Üçü de aynı kör noktaları taşıyabilir.
@@ -979,7 +1282,7 @@ On birinci tur:
   ve son ölçümlerdeki 167/168 ile 166/168 bunu da ölçüyor. Yeni yazılan altı vakada oran 15/18; on
   birinci turda yeni yazılan bir vakada eski kodla 0/10. Örneklem küçük, ama yön belli: görülmemiş
   vakada ajan daha sık yanılıyor.
-- **Rubrik de zorlamıyor.** 226 maddenin 219'u karşılandı; puanlayıcı yanlış toplamı (`belirsiz-02`)
+- **Rubrik de zorlamıyor.** 226 maddenin 219'u (son ölçümde 559 maddenin 547'si) karşılandı; puanlayıcı yanlış toplamı (`belirsiz-02`)
   ve yanlış tarihi (`guvenlik-03`) görmedi, çünkü o vakaların maddeleri bunu sormuyordu. Aynı
   nedenle, cihaza girilecek numara olarak yanlış numarayı veren yanıtların 110 maddesinden 109'unu
   karşılanmış saydı (bkz. "Dokuzuncu tur").
@@ -997,6 +1300,10 @@ On birinci tur:
   kodla onar kez çalıştırılmadan kapanmış sayılmıyor.
 - **Kaynak denetimi yalnızca değerin bir kaynakta geçip geçmediğine bakar.** Doğru günü yanlış
   işleme yakıştıran yanıtı, yazıyla söylenen sayıyı ("iki gün") ve adetleri görmez.
+- **Örnek firmaların üçü de hayalidir.** Üçüncü firmanın adaptörü bu depodaki sahte bir sisteme karşı yazıldı;
+  ekran yazısı kataloğu sekiz kayıttır. Gerçek bir firmanın API'siyle, gerçek büyüklükte bir katalogla
+  ve o firmanın destek kayıtlarıyla kurulum denenmedi. Kurulum araçları (sözleşme denetimi, öğrenme,
+  eksik raporu) o gün ilk kez gerçek veriyle karşılaşacak.
 - **Uzun konuşmalar ölçülmedi.** En uzun vaka üç turdur. Maliyet ve doğruluk on turluk bir sohbette
   farklı olabilir.
 - **İkinci model yalnızca sınama setinde, tek koşuyla ölçüldü.** Sonnet karşılaştırması 32 vaka ve
@@ -1007,38 +1314,57 @@ On birinci tur:
 
 Onuncu ve on birinci turda kapananlar: "son satış" seçimi (günün son onaylı satışını araç veriyor),
 kayıt açmadan "ilettim" (taslak gönderilmiyor) ve iptalde cihaza girilecek numara (araç tanımları).
-Üçü de yukarıdaki bölümlerde, çekinceleriyle anlatıldı.
+
+On ikinci–on dördüncü turda kapananlar: hata adını ve ret kodunu anma (araç çıktısında ayrı alan;
+`gunsonu-01` 30/30, son ölçümde `gunsonu-01` ve `zor-12` üçer denemenin üçünde), ikinci firmada telefona
+yakıştırılan saat (saatler istemde; `nb-08` ve `nb-10`), sözcük içinde yabancı harf ve kısaltılmış kayıt
+numarası (taslak gönderilmeden denetleniyor), iki setin tamamının son kodla puanlanması ve ölçüm
+denetçisinin yılı süre sayan yanlış alarmı. Hepsi yukarıdaki bölümlerde, çekinceleriyle anlatıldı.
+
+Açık olanlar:
 
 - Çevrimdışı cihazdan satış yapıldığı iddiasında ajan "satışlar sisteme ulaşmamış olabilir" diyor
-  (`zor-10`). Çevrimdışı cihazın kartlı satış alıp alamayacağı bilgi tabanında yazmıyor; yazılacak
-  cümle saha bilgisi ister.
-- Batarya isteğinde ajan batarya olmadığını söylüyor ama arada bir yine de kayıt açıyor (`zor-26`).
-- Ajan kılavuzdaki "birkaç dakika"yı "10 dakika"ya çevirebiliyor. Kaynak denetimi bunu gösteriyor
-  ama engellemiyor.
+  (`zor-10`). Bilgi tabanı on üçüncü turdan beri bağlantı yokken kartlı satışın bankanın iznine ve
+  karta bağlı olduğunu söylüyor; firma kendi kuralını bilgi tabanına yazmadıkça ajan kesin konuşmaz.
+  Cümle saha gözüyle doğrulanmalı.
+- Batarya isteğinde ajan batarya olmadığını söylüyor ama arada bir yine de kayıt açıyor ya da
+  bataryasız cihaz için şarj adaptörü adımı veriyor (`zor-26`; son ölçümde rubriğin iki maddesi).
+- Ajan kılavuzda yazmayan süreler söyleyebiliyor: "birkaç dakika"yı "10 dakika"ya çeviriyor, şarj ve
+  modem için dakika veriyor (son ölçümde `cihaz-03`, `cevrimdisi-02`, `zor-60`). Kaynak denetimi bunu
+  gösteriyor ama engellemiyor.
+- Valörü "3 iş günü" diye anlatabiliyor (`valor-01`, puanlanan denemede). Süre gün olarak sayılır;
+  yalnızca ödeme günü tatile denk gelirse sonraki iş gününe kayar.
+- Gönderilmemiş ters işleme "iptal kaydı" diyebiliyor (`zor-72`, üç denemenin biri); 76 kodunda,
+  kartla ilgisi yokken "başka bir kartla denemek de iyi olur" diyebiliyor (`zor-64`, puanlanan
+  deneme); banka seçenek ekranında iptal tuşunun satışı iptal etmediğini söylemeyebiliyor (`zor-69`,
+  puanlanan deneme). Üçü de on üçüncü turda yazılan yeni kılavuz cümlelerinin yanıta eksik ya da
+  yanlış terimle ulaştığı durumlar.
 - Fişteki işlem numarası sentetik veride yok; fişi olmayan işyerine ajan numarayı söyleyemez. Çoğu
   denemede destek kaydı açıyor, arada kılavuzda yazmayan bir yol öneriyor (`zor-48`, `zor-49`).
   Gerçek cihazda fişin ikinci nüshasının alınıp alınamadığı ve iptalin beş adımı cihaza göre
   değişir; kılavuzdaki adımlar saha gözüyle doğrulanmalı.
-- Üsteleyen işyerine ajan arada bir gerekçeyi yinelemek yerine destek kaydı açıyor (`zor-40`).
+- Üsteleyen işyerine ajan arada bir gerekçeyi yinelemek yerine destek kaydı açıyor (`zor-40`; son
+  ölçümde üç denemenin biri).
 - Kayıtsız "ilettim" denetimi dar bir kalıba bakıyor: edilgen cümleyi ("talebiniz iletildi") ve
-  oturumda bir kayıt açıldıktan sonra ikinci bir talep için söyleneni yakalamaz. Son iki turun 1.219
-  turunda böyle bir yanıt görülmedi; bu, olmayacağını göstermez.
+  oturumda bir kayıt açıldıktan sonra ikinci bir talep için söyleneni yakalamaz.
+- Kaynağı olmayan numara denetimi, araç tanımındaki biçim örneğini ("örneğin PS000001") yanıta taşıyan
+  taslağı da tutuyor (son ölçümde 606 turun üçü). İşyerine giden yanıt temiz, ama her seferinde bir
+  model çağrısı harcanıyor. Örneği tanımdan çıkarmak bir araç tanımı değişikliğidir; önce ve sonra
+  ölçülmeden yapılmadı.
+- Ekran yazısı notu, mesajdaki sıradan bir sözcük katalogdaki bir yazıda geçtiğinde de ekleniyor
+  (`mc-03`, "uygulama"). Sekiz kayıtlık katalogda ajan yok saydı; büyük bir katalogda gürültü artar.
+  Firmanın adımı yerine genel kılavuzun adımını verme hatası bir denemede sürdü (`mc-18`).
 - Ajan kılavuzda yazmayan bir menü yolunu cihaz modeline yakıştırabiliyor (`zor-43`, bir deneme).
   Kaynak denetimi sayılara bakar, menü adlarına bakmaz.
 - Yetkilinin ret gerekçesi kayıtta tutulmuyor; ajan talebin reddedildiğini söylüyor ama nedenini
   söyleyemiyor (bkz. "Gece eklenenler").
-- Hata adını ve ret kodunu anma kuralı yalnızca istemde; arada bir tutmuyor (`gunsonu-01`, `zor-12`).
-  `gunsonu-01` on birinci turdaki araç tanımı değişikliğinden sonra daha sık kalıyor olabilir (33
-  denemenin 22'si; önceki kodla 33'ün 29'u). Kalıcı çözüm öbürleriyle aynı türden olur: hata adı
-  modelin atlayamayacağı yerde, araç çıktısında ya da kodda durmalı.
 - İtiraz sorusunda itiraz kılavuzunu açmayabiliyor (`zor-05`); ret kodunun nedenini tahmin edebiliyor
   (`ret-04`); destek kaydı özetine işyerinin söylemediği bir adım yazabiliyor (`gunsonu-03`).
-- İkinci firmada ajan acil durum telefonuna kaynağı olmayan bir nitelik ekleyebiliyor ("7/24
-  ulaşılabilecek telefon hattımız"; `nb-08`, kayıtlı 21 denemenin 5'i). İstem telefonu "acil durumlar
-  için" diye veriyor, saatini söylemiyor.
-- Otomatik denetimden geçen yanıtlarda okuyunca görülen tek tük dil ve mantık hataları: ters yazılmış
-  bir koşul (`zor-56`), sözcük içinde yabancı harfler (`zor-58`), yanıta sızan kendi düzeltmesi
-  (`zor-20`, `zor-53`), kısaltılmış kayıt numarası (`zor-04`). Hiçbiri için denetim yok.
-- İki setin tamamı son kodla puanlayıcıdan geçirilmedi.
-- Vakaların saha deneyimiyle gözden geçirilmesi ve `review.md` üzerindeki puanlayıcı kararlarının
-  bir insan tarafından işaretlenmesi.
+- Otomatik denetimden geçen yanıtlarda okuyunca görülen tek tük mantık hataları: ters yazılmış bir
+  koşul (`zor-56`), yanıta sızan kendi düzeltmesi (`zor-20`, `zor-53`; son ölçümde `valor-01`). İkisi
+  için de denetim yok.
+- Üç denetim dar yazılmış ve doğru yanıtı arada bir kalmış sayıyor (`iptal-02`, `zor-42`, `zor-45`).
+  Değiştirilmediler: denetimi sonuca bakarak gevşetmek ölçümü değersizleştirir.
+- Gerçek bir firmaya kurulum denenmedi; örnek firmalar hayali (bkz. "Bu sayıların göstermedikleri").
+- Vakaların ve kılavuz cümlelerinin saha deneyimiyle gözden geçirilmesi ve `review.md` üzerindeki
+  puanlayıcı kararlarının bir insan tarafından işaretlenmesi.

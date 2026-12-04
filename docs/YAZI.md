@@ -12,16 +12,19 @@ Bütün veri sentetiktir; şirketler hayalidir, yanıt kodları herkese açık I
 
 ## Ne yapıldı
 
-- **Çekirdek ajan** (Python, Claude API, araç kullanımı): dokuz araç, elle yazılmış kısa bir ajan
-  döngüsü, kart numarası süzgeci, her adımı yazan denetim kaydı.
+- **Çekirdek ajan** (Python, Claude API, araç kullanımı): on araç, elle yazılmış kısa bir ajan
+  döngüsü, kart numarası süzgeci, gönderilmeden çalışan yanıt denetimleri, her adımı yazan denetim kaydı.
 - **Sahte terminal yönetim sistemi** (FastAPI + SQLite): 20 işyeri, 40 terminal, 30 günlük işlem ve
   hakediş; iade taleplerinin onaylandığı yetkili ekranı.
 - **HTTP servisi ve Android uygulaması** (Kotlin + Jetpack Compose): akan yanıt, ajanın o an ne
   yaptığını gösteren satır, "insan onayı bekleniyor" kartı.
-- **Firma kurulum seti:** bir şirketin cihazları, kodları ve kuralları bir klasöre yazılır; kod
-  değişmez. İkinci bir örnek firma bu yolla kuruldu.
-- **Ölçüm:** 56 vakalık ana set, ana set ayarlandıktan sonra yazılmış 58 vakalık sınama seti,
-  firmaya özel 9 vaka; otomatik denetim, kaynak denetimi ve model puanlayıcılı rubrik.
+- **Firma kurulum seti:** bir şirketin cihazları, kodları, ekran yazıları ve kuralları bir klasöre
+  yazılır; çekirdek kod değişmez. Firmanın API'si farklı biçimdeyse klasöre bir çeviri dosyası konur
+  ve çalışan sisteme karşı denetlenir. Firmanın ham malzemesinden (uygulamanın dil dosyası, hata
+  tablosu, destek kayıtları) bilgi taslağı çıkaran ve canlıda ajanın bulamadıklarını raporlayan iki
+  araç var. Üç örnek firma bu yolla kuruldu; üçüncüsü sistemi başka biçimde konuşuyor.
+- **Ölçüm:** 56 vakalık ana set, ana set ayarlandıktan sonra yazılmış 73 vakalık sınama seti, iki
+  firmanın kendi 10 ve 26 vakası; otomatik denetim, kaynak denetimi ve model puanlayıcılı rubrik.
 
 ## Üç tasarım kararı
 
@@ -37,11 +40,12 @@ hazır gelir. Bu karar baştan alınmadı; ölçüm zorladı.
 ## Ölçüm ne gösterdi
 
 İlk tam ölçümde ana setin 50 vakasından 49'u, sınama setinin 23 vakasından 21'i üç denemenin üçünde
-de geçti. Bulunan eksikler düzeltildikten sonra, son kodla ana setin 56 ve sınama setinin 58 vakası
-üçer kez çalıştırıldı: 342 denemenin 340'ı otomatik denetimden geçti. İkinci sayı ilkinden daha az
-şey söyler, çünkü sınama vakalarının çoğu artık bir düzeltmenin ölçümünde kullanıldı. Konuşma başına
-maliyet 0,0010 ila 0,0015 dolar, ortanca yanıt süresi 4 ila 5 saniye. Ayrıntı:
-[ölçüm raporu](OLCUM-RAPORU.md).
+de geçti. On dört tur düzeltmeden sonra, son kodla dört set (ana set 56, sınama seti 73, iki firmanın
+10 ve 26 vakası) üçer kez çalıştırıldı: 495 denemenin 489'u otomatik denetimden geçti, puanlayıcı 559
+rubrik maddesinin 547'sini karşılanmış saydı. İkinci sayı ilkinden daha az şey söyler, çünkü vakaların
+çoğu artık bir düzeltmenin ölçümünde kullanıldı; her turda yeni yazılan vakaların ilk ölçümü çok daha
+düşüktü (son üç turda 9/22, 13/40, 13/20, 12/30). Konuşma başına maliyet 0,0009 ila 0,0015 dolar,
+ortanca yanıt süresi 4,5 ila 5,8 saniye. Ayrıntı: [ölçüm raporu](OLCUM-RAPORU.md).
 
 En öğretici hatalar:
 
@@ -89,6 +93,20 @@ En öğretici hatalar:
    bir güvenlik kodunu, çalışacağı durumu elle üretmeden yayına almak, onu hiç sınamamaktır.
    Sonraki ölçümlerde model aynı hatayı iki kez kendiliğinden yaptı; denetim ikisinde de taslağı
    tuttu, model kaydı açıp yanıtı kayıt numarasıyla yeniden yazdı.
+7. **İstemdeki kural üç kez yetmedi; üçünde de çözüm bilgiyi modelin atlayamayacağı yere taşımaktı.**
+   Ekrandaki hatanın adını anma kuralı istemdeydi ve ajan arada atlıyordu; ad araç çıktısında ayrı
+   bir alana konunca on denemenin sekizi yerine otuzun otuzu geçti (beşinci maddedeki bedel böyle
+   kapandı). Üçüncü firmada "işyeri ekrandaki bir yazıyı aktarıyorsa önce firmanın kataloğuna bak"
+   kuralı da yetmedi: işyeri yazıyı "ekranda yazıyor" demeden, cihazın isteği gibi aktardığında
+   ("cihaz güncelleme lazım diyor") ajan genel kılavuza gidip firmanın adımı yerine genel adımı
+   anlatıyordu. Benzerliği kod hesaplayıp mesajın ardına modele bir not ekleyince altı vakada otuz
+   denemenin on ikisi yerine yirmi sekizi geçti.
+8. **Ajan bilgi tabanında olmayan kuralı bilemez, ama bilmediğini de söylemez.** Sahada sık görülen on
+   bir durum için (temassız işlemde 65 kodu, fişteki numaralar, yarıda kalan parametre yüklemesi gibi)
+   vaka yazıldı; eski bilgi tabanıyla 22 denemenin 9'u geçti, rubriğin tamamını yalnızca biri
+   karşıladı. Kalanlarda ajan genel bilgisinden makul görünen ama yanlış ya da eksik yanıt verdi.
+   Bilgi tabanı genişletilince 55 denemenin 54'ü geçti. Bir firmaya kurulumun asıl işi bu yüzden kod
+   değil, o firmanın sahasını bilgi tabanına taşımaktır.
 
 Bir bulgu da bilgi tarafından geldi: ikinci firmanın kuralları doğru yazılmıştı ama ajanın o soruda
 açmadığı bir kılavuzdaydı. Kurallar ilgili kılavuza taşınınca 27 denemenin 21'i yerine 26'sı geçti;
@@ -104,6 +122,8 @@ koda ve isteme dokunulmadı.
 - Puanlayıcı modelin "karşılandı" dediği 219 maddeyi bir insan değil, yine bir model okudu; 5'i
   tartışmalı çıktı. Aynı okuma, geçen vakalarda rubriğin sormadığı altı yanlış buldu: en önemlisi,
   ajan işyerinin söylediğiyle kayıt çeliştiğinde çelişkiyi söylemiyor.
+- Üç örnek firma da hayalidir; üçüncüsünün adaptörü bu depodaki sahte bir sisteme karşı yazıldı.
+  Gerçek bir firmanın API'siyle, gerçek büyüklükte bir ekran yazısı kataloğuyla kurulum denenmedi.
 - Gerçek kimlik doğrulama yok; servis herkese açık bir sunucuya kurulmadı; uygulama gerçek telefonda
   denenmedi. Docker imajı yalnızca otomatik derleme makinesinde, model çağrısı olmadan denendi.
 - Yalnızca Türkçe ve en çok üç turluk konuşmalar ölçüldü. İkinci model yalnızca sınama setinde, tek
@@ -127,3 +147,6 @@ hukukla belirlenirdi. Model seçimi ve verinin nerede işlendiği de mevzuata g�
 - İstemle konan kural çoğu zaman tutar, her zaman tutmaz. Tutması şart olan kural koda taşınmalı.
 - Ölçüm setine bakarak ayarlanan ajan o sette iyi görünür. Görülmemiş vaka yazmadan sayıya güvenilmez.
 - Tek koşu yanıltır; aynı vaka aynı kodla bir geçip bir kalabilir.
+- Seyrek çalışan denetim kodu, çalışacağı durum elle üretilmeden sınanmış sayılmaz.
+- Başka bir firmaya geçişte değişen şey kod değil bilgidir; kurulum araçlarının işi o bilgiyi
+  bulmak, kanıtıyla taslağa dökmek ve bir insanın önüne koymaktır.

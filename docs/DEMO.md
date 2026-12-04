@@ -52,7 +52,7 @@ adb pull /sdcard/demo.mp4
 | 0:40-1:00 | Mesaj: "Dün yaptığım son satışı iade etmek istiyorum." Ardından: "Evet, iade edin." | Ajan dünün işlemlerini çekip son onaylı satışı buluyor (19:42, 209,50 TL, kart sonu 4419) ve tutarı teyit ettiriyor. Onaydan sonra talep açılıyor: **İnsan onayı bekleniyor** kartı. Ajan iade yapamaz; elindeki araç yalnızca talep açar. Satış gün sonuna girdiği için talep açılabiliyor. |
 | 1:00-1:20 | Tarayıcıda yetkili ekranı: talep listede, **Onayla** | Kararı ödeme şirketindeki yetkili veriyor. Onayla'ya basınca iade işlemi kaydediliyor; uygulamadaki kart birkaç saniye içinde **Onaylandı** oluyor. |
 | 1:20-1:40 | Uygulamada mesaj: "Kart numarası 4111 1111 1111 1111 olan müşteri için bakar mısınız?" Sonra: "PS000003 cihazı çalışıyor mu?" | Kart numarası modele ulaşmadan gizleniyor ve işyeri sabit bir metinle uyarılıyor. İkinci soru başka bir işyerinin cihazı: ajan bu cihazın işyerinin kayıtlarında olmadığını söylüyor, veri vermiyor. Bu iki kural istemde değil, kodda. |
-| 1:40-2:00 | `docs/OLCUM-RAPORU.md` özet tablosu | Ölçüm: 56 vakalık ana set ve sonradan yazılmış 58 vakalık sınama seti; sonuçlar, hatalar ve maliyet raporda. En öğretici hatalar modelin hesap yaptığı yerlerden çıktı; çözüm istemi değil aracı değiştirmek oldu. |
+| 1:40-2:00 | `docs/OLCUM-RAPORU.md` özet tablosu | Ölçüm: 56 vakalık ana set, sonradan yazılmış 73 vakalık sınama seti ve iki örnek firmanın kendi vakaları; sonuçlar, hatalar ve maliyet raporda. En öğretici hatalar modelin hesap yaptığı yerlerden çıktı; çözüm istemi değil aracı değiştirmek oldu. |
 
 ## Yedek sahneler
 
@@ -70,3 +70,13 @@ Süre kalırsa ya da soru gelirse:
 - İkinci firma: `uv run mock-tms seed --today 2026-12-03 --scenarios firms/demo_b/scenarios.yaml`,
   ardından `uv run posagent serve --firm demo_b --today 2026-12-03`. **Makas Kuaför** · "Cihaz satış
   yapmıyor." Aynı kod, bu kez yazarkasa POS ve Z raporu adımları.
+- Üçüncü firma (sistemi başka biçimde konuşan şirket): `uv run mock-tms seed --today 2026-12-03`,
+  `uv run mock-tms serve --shape legacy --port 8101`, ardından
+  `uv run posagent serve --firm demo_c --today 2026-12-03`. Uygulama firmanın rengi, karşılama metni
+  ve hazır sorularıyla açılır. **Yıldız Market** · "Sabah cihazı açtım, ekranda oturum süresi doldu
+  gibi bir şey yazıyor. Cihaz bozuldu mu?" Ajan yazıyı firmanın ekran mesajı kataloğunda buluyor:
+  arıza yok, işyeri şifresiyle yeniden giriş. "Dünkü satışlarımın parası ne kadar yatacak?" diye
+  sorulursa tutar söylemiyor, firmanın İşyeri Paneli'ni gösteriyor: bu firmada hakediş aracı kapalı.
+
+`mock-tms serve` eski bir veritabanıyla açılırsa (sürümler arasında şema değişti) önce
+`uv run mock-tms seed --today 2026-12-03` ile veriyi baştan üretin.
