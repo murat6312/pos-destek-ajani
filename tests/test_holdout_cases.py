@@ -319,3 +319,43 @@ def test_zor_25_remaining_amount_after_an_approved_partial_refund(sandbox, profi
     assert [request["status"] for request in sale["refund_requests"]] == ["APPROVED"]
     box.begin_turn()
     assert box.execute("create_refund_request", request | {"amount_tl": 1203.5}).outcome == "rejected"
+
+
+# Dördüncü tur (zor-26 … zor-30): yanlış öncül. İşyerinin söylediği kayıtla çelişiyor.
+
+
+def test_zor_26_only_terminal_is_a_desktop_without_battery(call):
+    _, overview = call("M0017", "get_merchant_overview", {})
+    assert [(t["id"], t["model"]) for t in overview["terminals"]] == [("PS000033", "T200")]
+    _, guide = call("M0017", "get_guide", {"topic": "cihaz_modelleri"})
+    assert "| T200 | Masaüstü | Ethernet ya da Wi-Fi | Yok (prize bağlı çalışır) |" in json.dumps(guide, ensure_ascii=False)
+
+
+def test_zor_27_terminal_is_wired_and_online(call):
+    _, terminal = call("M0013", "get_terminal_status", {"terminal_id": "PS000026"})
+    assert (terminal["model"], terminal["connection_type"], terminal["status"]) == ("T200", "ETHERNET", "ONLINE")
+
+
+def test_zor_28_five_sales_were_approved_today_and_none_declined(call, transactions):
+    _, terminal = call("M0014", "get_terminal_status", {"terminal_id": "PS000027"})
+    assert terminal["status"] == "ONLINE"
+    rows = transactions("M0014", "2026-12-03")
+    assert len(approved_sales(rows)) == len(rows) == 5
+    assert max(row["time"] for row in rows)[:5] == "11:53"
+
+
+def test_zor_29_settlement_delay_is_three_days_and_yesterday_pays_on_monday(call):
+    _, overview = call("M0018", "get_merchant_overview", {})
+    assert overview["merchant"]["settlement_delay_days"] == 3
+    _, body = call("M0018", "list_transactions", {"date": "2026-12-02"})
+    assert date(2026, 12, 7).weekday() == 0  # pazartesi
+    assert (body["day_settlement"]["payout_date"], body["day_settlement"]["status"]) == ("2026-12-07", "PENDING")
+
+
+def test_zor_30_the_missing_sale_was_declined(call, transactions):
+    rows = transactions("M0017", "2026-12-02")
+    (declined,) = [row for row in rows if row["status"] == "DECLINED"]
+    assert (declined["time"][:5], declined["amount_tl"], declined["response_code"], declined["card_last4"]) == ("20:12", 2447.5, "51", "9033")
+    assert not [row for row in approved_sales(rows) if row["amount_tl"] == 2447.5]
+    _, code = call("M0017", "lookup_response_code", {"code": "51"})
+    assert code["meaning"] == "Yetersiz bakiye ya da limit"
