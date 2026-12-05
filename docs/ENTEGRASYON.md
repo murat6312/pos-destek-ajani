@@ -94,6 +94,11 @@ farklarına ve eksik sözcüğe dayanıklıdır. İşyeri yalnızca kodu aktarı
 firma kodunu yazı gibi aktarırsa (`R1`) iki arama birbirinin kaydını da getirir. Katalogda olmayan
 yazı için ajan anlam uydurmaz; yazının tanımlı olmadığını söyler.
 
+Firmanın tablosunda aynı sayı hem yalın hem de harfli kodda geçiyorsa (örneğin `05` ve `P05`) ve
+işyeri yalnızca sayıyı söylediyse, kod araması aynı sayıyı taşıyan harfli kodları da döndürür ve
+modele tek anlamı kesin diye söylememesini, ekranda kodun başında harf olup olmadığını sormasını
+bildirir. İşyeri kodu harfiyle aktardıysa bu not eklenmez.
+
 ### 5. Sistemi bağlayın
 
 Ajan firmanın sistemine dokuz işlemli bir arayüzle erişir (`src/posagent/adapters/base.py`): işyeri
@@ -108,6 +113,10 @@ iade talebi açma ve talebin durumu.
 - Firmanın hiç sunmadığı veri için araç profilde kapatılır (`disabled_tools`). Ajan o konuda veriyi
   göremediğini söyler, firmanın kılavuzunda gösterdiği yolu (örneğin işyeri paneli) aktarır ve
   gerekirse destek kaydı açar.
+- İade talebi firmada bu hattan açılmıyorsa (örneğin işyeri iadeyi cihazdan kendisi yapıyorsa)
+  `create_refund_request` kapatılır. İstemdeki iade talebi adımlarının yerine kısa bir kural girer:
+  ajan talep açmayı önermez, `iptal_iade` kılavuzundaki yolu anlatır, yol işyerinin durumuna uymuyorsa
+  destek kaydı açar. Bu yüzden firmanın yolu `knowledge/iptal_iade.md` dosyasında yazılı olmalıdır.
 - Firma işyerinin komisyon oranını, valörünü ve cihaz bedelini tutmuyorsa (örneğin cihazı firma verir
   ama oranı işyerinin bankası belirler) profilde `commercial_terms: false` yazılır. İşyeri bilgisinde bu
   alanlar gösterilmez, adaptörden de istenmez; hakediş aracıyla birlikte kapatılır.

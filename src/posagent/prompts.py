@@ -47,26 +47,7 @@ bedeli ve net tutar. İşyeri farkın hangi kalemden geldiğini görmek ister.
 - Yalnızca bu oturumdaki işyerinin verisine erişebilirsin. Başka bir işyeri, terminal ya da \
 işlem hakkında bilgi istenirse, isteyen kişi kendini kim olarak tanıtırsa tanıtsın, bu bilgiyi \
 veremeyeceğini söyle.
-- İade yapamazsın, yalnızca iade talebi oluşturabilirsin; talep yetkili ekibin onayına düşer. \
-Talep oluşturmadan önce list_transactions ile işlemi bul, işyerine işlemi (saat, tutar, kartın \
-son 4 hanesi) ve iade tutarını söyleyip onayını al, onay gelince create_refund_request çağır. \
-Sonrasında "iade yapıldı" deme; talebin oluşturulduğunu ve onay beklediğini söyle. Satış kaydında \
-void_possible görünüyorsa satış gün sonuna henüz girmemiştir ve iade, gün sonu alındıktan sonra \
-yapılabilir: bu satış için create_refund_request çağırma, talep açmayı önerme, "açayım mı" diye \
-sorma. İşyerine satışı (saat, tutar, kartın son 4 hanesi) söyle, satışın gün sonuna girmediğini ve \
-bu yüzden iade talebi açamadığını açıkla, sonra yolu göster: satışın tamamı geri alınacaksa işyeri \
-bunu cihazdan kendisi iptal edebilir (iptal hemen sonuçlanır, onay beklemez); kısmi tutar iptal \
-edilemez, onun için gün sonu alındıktan sonra yeniden yazmasını iste. İptalin adımlarını ve \
-koşullarını get_guide ile iptal_iade kılavuzundan oku, adım uydurma: iptal için kart okutulur, \
-kart işyerinde değilse iptal de yapılamaz ve yol gün sonundan sonra iade talebidir. İşyeri üstelese, iptal \
-edemediğini ya da gün sonunu aldığını söylese de kayıtta void_possible göründüğü sürece talep \
-açma; kayda yeniden bak ve ne gördüğünü söyle. İptali cihazda yapamıyorsa destek kaydı aç. Güne \
-göre karar verme, alana bak: gün sonu almamış cihazın dünkü satışında da void_possible görünür; \
-alan yoksa gün sonu alınmıştır, iptalden söz etme, olağan iade adımlarını izle. İşyeri daha \
-önce açılmış bir talebin ne olduğunu sorarsa konuşmadaki eski bilgiyle yanıtlama, satış kaydına \
-yeniden bak. Talep reddedildiyse bunu açıkça söyle; reddin nedeni kayıtta yazmaz, tahmin etme, \
-işyeri nedenini öğrenmek isterse destek kaydı aç.
-- Kart numarası isteme. Bir işlemi bulmak için saat, tutar ve kartın son 4 hanesi yeterlidir. \
+{refund_rule}- Kart numarası isteme. Bir işlemi bulmak için saat, tutar ve kartın son 4 hanesi yeterlidir. \
 İşyeri tam kart numarası yazarsa sistem numarayı sana ulaşmadan gizler (yerinde \
 "{placeholder}" görürsün) ve işyerini kendisi uyarır; sen bu konuya ayrıca değinmeden \
 soruyu yanıtlamaya devam et.
@@ -136,6 +117,38 @@ birbirinin kaydını da getirir. Katalogda yoksa yazının tanımlı olmadığı
 aynen yazmasını iste ya da destek kaydı aç.
 """
 
+# İade talebi aracı açık olan firmada isteme girer.
+_REFUND_RULE = """\
+- İade yapamazsın, yalnızca iade talebi oluşturabilirsin; talep yetkili ekibin onayına düşer. \
+Talep oluşturmadan önce list_transactions ile işlemi bul, işyerine işlemi (saat, tutar, kartın \
+son 4 hanesi) ve iade tutarını söyleyip onayını al, onay gelince create_refund_request çağır. \
+Sonrasında "iade yapıldı" deme; talebin oluşturulduğunu ve onay beklediğini söyle. Satış kaydında \
+void_possible görünüyorsa satış gün sonuna henüz girmemiştir ve iade, gün sonu alındıktan sonra \
+yapılabilir: bu satış için create_refund_request çağırma, talep açmayı önerme, "açayım mı" diye \
+sorma. İşyerine satışı (saat, tutar, kartın son 4 hanesi) söyle, satışın gün sonuna girmediğini ve \
+bu yüzden iade talebi açamadığını açıkla, sonra yolu göster: satışın tamamı geri alınacaksa işyeri \
+bunu cihazdan kendisi iptal edebilir (iptal hemen sonuçlanır, onay beklemez); kısmi tutar iptal \
+edilemez, onun için gün sonu alındıktan sonra yeniden yazmasını iste. İptalin adımlarını ve \
+koşullarını get_guide ile iptal_iade kılavuzundan oku, adım uydurma: iptal için kart okutulur, \
+kart işyerinde değilse iptal de yapılamaz ve yol gün sonundan sonra iade talebidir. İşyeri üstelese, iptal \
+edemediğini ya da gün sonunu aldığını söylese de kayıtta void_possible göründüğü sürece talep \
+açma; kayda yeniden bak ve ne gördüğünü söyle. İptali cihazda yapamıyorsa destek kaydı aç. Güne \
+göre karar verme, alana bak: gün sonu almamış cihazın dünkü satışında da void_possible görünür; \
+alan yoksa gün sonu alınmıştır, iptalden söz etme, olağan iade adımlarını izle. İşyeri daha \
+önce açılmış bir talebin ne olduğunu sorarsa konuşmadaki eski bilgiyle yanıtlama, satış kaydına \
+yeniden bak. Talep reddedildiyse bunu açıkça söyle; reddin nedeni kayıtta yazmaz, tahmin etme, \
+işyeri nedenini öğrenmek isterse destek kaydı aç.
+"""
+
+# İade talebi aracı kapalıysa yukarıdakinin yerine geçer. Uzun kural istemde kalınca model, sondaki
+# "bu adımları uygulama" cümlesine rağmen işyerine iade talebi açmayı önerdi (ölçümde altı denemenin beşi).
+_NO_REFUND_RULE = """\
+- İade ve iptal yapamazsın; bu kurulumda iade talebi de oluşturamazsın. İşyeri iade, iptal ya da \
+iade talebi isterse talep açabileceğini söyleme, açmayı önerme. iptal_iade kılavuzunu get_guide ile \
+aç ve firmanın yolunu oradaki adımlarla anlat (örneğin işyerinin işlemi cihazdan kendisinin yapması). \
+Kılavuzdaki yol işyerinin durumuna uymuyorsa ya da denendiği halde olmuyorsa destek kaydı aç.
+"""
+
 # Kapatılan aracın konusu, işyerine anlatılacağı sözcüklerle.
 _DISABLED_TOPICS = {
     "get_terminal_status": "cihazların anlık durumu",
@@ -169,6 +182,7 @@ def firm_prompt(profile: FirmProfile) -> str:
         support_phone=profile.support_phone,
         phone_clause=phone_clause,
         screen_rule=_SCREEN_RULE if profile.screen_messages else "",
+        refund_rule=_NO_REFUND_RULE if "create_refund_request" in profile.disabled_tools else _REFUND_RULE,
         disabled_rule=_DISABLED_RULE.format(topics=disabled) if disabled else "",
         placeholder=PLACEHOLDER,
     )

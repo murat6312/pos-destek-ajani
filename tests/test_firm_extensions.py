@@ -538,3 +538,68 @@ def test_contract_check_does_not_ask_for_terms_the_firm_does_not_hold(seeded_db_
     assert check_adapter(bare, "M0001", TEST_TODAY, skip_tools=("list_settlements",), commercial_terms=False).ok
     asked = check_adapter(bare, "M0001", TEST_TODAY, skip_tools=("list_settlements",))
     assert "get_merchant: 'commission_rate_bps' alanı yok" in asked.problems
+
+
+# ------------------------------------------------- iade talebi aracı kapalı firma
+
+
+def test_prompt_drops_the_refund_request_steps_when_the_tool_is_off(tmp_path):
+    """Uzun iade kuralı istemde kalınca model, araç kapalıyken de iade talebi açmayı önerdi."""
+    off = firm_prompt(load_profile(make_firm(tmp_path, profile_extra="disabled_tools: [create_refund_request]\n")))
+    assert "iade talebi de oluşturamazsın" in off and "talep açabileceğini söyleme" in off
+    assert "create_refund_request çağır" not in off and "void_possible" not in off
+
+    usual = firm_prompt(load_profile(DEMO_FIRM))
+    assert "yalnızca iade talebi oluşturabilirsin" in usual and "create_refund_request çağır" in usual
+    assert "iade talebi de oluşturamazsın" not in usual
+
+
+# ------------------------------------------------- aynı sayıyı taşıyan harfli kodlar
+
+LETTERED_CODES = """\
+"P05": {meaning: İstek hatalı, detail: Ödeme uygulamasına giden istek eksik., merchant_action: Yeniden deneyin., resolved_by: isyeri, retry: true}
+"O105": {meaning: Oturum süresi doldu, detail: Yeniden giriş gerekir., merchant_action: Yeniden giriş yapın., resolved_by: isyeri, retry: true}
+"105": {meaning: Bağlantı kurulamadı, detail: Bankaya ulaşılamadı., merchant_action: Bağlantıyı kontrol edin., resolved_by: isyeri, retry: true}
+"""
+
+
+def lettered_firm(tmp_path) -> Path:
+    firm_dir = make_firm(tmp_path)
+    (firm_dir / "response_codes.yaml").write_text(LETTERED_CODES, encoding="utf-8")
+    return firm_dir
+
+
+def test_bare_number_lists_lettered_codes_with_the_same_number(seeded_db_path, tmp_path):
+    toolbox = make_toolbox(seeded_db_path, lettered_firm(tmp_path))
+
+    _, bank = run(toolbox, "lookup_response_code", code="5")
+    assert bank["code"] == "05" and bank["found"] is True
+    assert bank["same_number_codes"] == [{"code": "P05", "meaning": "İstek hatalı"}]
+    assert "tek bir anlamı kesin diye söyleme" in bank["same_number_note"]
+
+    _, firm_code = run(toolbox, "lookup_response_code", code="105")
+    assert [twin["code"] for twin in firm_code["same_number_codes"]] == ["O105"]
+
+    # Harfiyle söylenen kod belirsiz değildir.
+    _, lettered = run(toolbox, "lookup_response_code", code="p05")
+    assert lettered["meaning"] == "İstek hatalı" and "same_number_codes" not in lettered
+
+    # Benzeri olmayan sayı ve tabloda olmayan sayı.
+    _, plain = run(toolbox, "lookup_response_code", code="51")
+    assert "same_number_codes" not in plain
+
+
+def test_screen_lookup_that_lands_on_a_code_carries_the_same_note(seeded_db_path, tmp_path):
+    firm_dir = lettered_firm(tmp_path)
+    (firm_dir / "screen_messages.yaml").write_text(
+        "- {text: KAĞIT YOK, meaning: Rulo bitti., merchant_action: Ruloyu değiştirin., resolved_by: isyeri}\n",
+        encoding="utf-8",
+    )
+    _, found = run(make_toolbox(seeded_db_path, firm_dir), "lookup_screen_message", text="5 hatası")
+    assert found["response_code"]["code"] == "05"
+    assert found["response_code"]["same_number_codes"] == [{"code": "P05", "meaning": "İstek hatalı"}]
+
+
+def test_firms_without_lettered_codes_see_no_change(seeded_db_path):
+    _, plain = run(make_toolbox(seeded_db_path, DEMO_FIRM), "lookup_response_code", code="05")
+    assert set(plain) == {"code", "found", "meaning", "detail", "merchant_action", "resolved_by", "retry"}

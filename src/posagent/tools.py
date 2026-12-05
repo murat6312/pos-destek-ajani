@@ -13,6 +13,7 @@ ve baz puan yalnızca sistemler arasında kullanılır.
 """
 
 import json
+import re
 import time
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -77,6 +78,14 @@ CODE_FOUND_IN_SCREEN_CATALOG = (
 SCREEN_TEXT_IS_A_CODE = (
     "Bu yazı ekran mesajı kataloğunda yok; firmanın yanıt kodu tablosundaki kayıt aşağıda."
 )
+SAME_NUMBER_IN_OTHER_CODES = (
+    "Bu firmada aynı sayı, başında harf olan başka kodlarda da geçiyor (same_number_codes). İşyeri kodu ekranda "
+    "gördüğü haliyle, harfiyle ya da önündeki yazıyla birlikte aktardıysa o kodu esas al. Yalnızca sayıyı "
+    "söylediyse hangisi olduğu belli değildir: tek bir anlamı kesin diye söyleme; ekranda kodun başında harf ya da "
+    "başka bir yazı olup olmadığını sor ya da olasılıkları ayrı ayrı belirt."
+)
+# "P05", "O105", "MP-204": başında harf olan, sayıyla biten kod.
+_LETTERED_CODE = re.compile(r"\D*[A-Z]\D*(\d+)")
 # "red" ve "banka": cihaz ret kodunu çoğu zaman "RED: 51" ya da "BANKA RED: 51" diye gösterir.
 _CODE_FILLERS = {"hata", "hatasi", "kod", "kodu", "yanit", "uyari", "uyarisi", "no", "numarasi", "red", "banka"}
 
@@ -439,7 +448,7 @@ class ToolBox:
             code = code.zfill(2)
         entry = self.profile.response_codes.get(code)
         if entry is not None:
-            return {"code": code, "found": True, **entry}
+            return {"code": code, "found": True, **entry, **self._same_number_codes(code)}
         # Firmanın ekran yazılarının da kodu olur (ör. "MP-204"); işyeri yalnızca onu aktarmış olabilir.
         wanted = normalize(code)
         screens = [
@@ -454,7 +463,22 @@ class ToolBox:
                 "note": CODE_FOUND_IN_SCREEN_CATALOG,
                 "screen_messages": [_screen_view(message) for message in screens],
             }
-        return {"code": code, "found": False, "message": UNKNOWN_CODE}
+        return {"code": code, "found": False, "message": UNKNOWN_CODE, **self._same_number_codes(code)}
+
+    def _same_number_codes(self, code: str) -> dict:
+        """Yalın sayıyla aynı sayıyı taşıyan harfli kodlar: 05 için P05, 105 için O105.
+
+        İşyeri çoğu zaman yalnızca sayıyı söyler. Birden çok kod ailesi olan firmada bu, hangi kod olduğunu
+        belirlemez; model ilk bulduğu anlamı kesin diye aktardı (ölçümde üç denemenin üçü). Harfli kodu
+        olmayan firmada sonuç değişmez."""
+        if not code.isdigit():
+            return {}
+        twins = []
+        for other, entry in self.profile.response_codes.items():
+            match = _LETTERED_CODE.fullmatch(other)
+            if match and int(match.group(1)) == int(code):
+                twins.append({"code": other, "meaning": entry["meaning"]})
+        return {"same_number_note": SAME_NUMBER_IN_OTHER_CODES, "same_number_codes": twins} if twins else {}
 
     def _lookup_screen_message(self, tool_input: dict) -> dict:
         query = _text(tool_input, "text", min_length=2)
@@ -468,7 +492,7 @@ class ToolBox:
                 "text": query,
                 "found": True,
                 "note": SCREEN_TEXT_IS_A_CODE,
-                "response_code": {"code": code, **self.profile.response_codes[code]},
+                "response_code": {"code": code, **self.profile.response_codes[code], **self._same_number_codes(code)},
             }
         similar = similar_screen_messages(self.profile.screen_messages, query)
         if similar:
