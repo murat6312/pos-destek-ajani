@@ -33,7 +33,11 @@ Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.
 > 26 Android birim testi geçiyor. Son kodla dört vaka seti üçer kez çalıştırıldı: ana sette (56 vaka)
 > 168 denemenin 167'si, sınama setinde (73 vaka) 219 denemenin 215'i, ikinci firmada (10 vaka) 30
 > denemenin 30'u, üçüncü firmada (26 vaka) 78 denemenin 77'si otomatik denetimden geçti; puanlayıcı
-> 559 rubrik maddesinin 547'sini karşılanmış saydı. Bu sayılar ajanın yanılmadığını göstermez:
+> 559 rubrik maddesinin 547'sini karşılanmış saydı. Bu ölçümden sonra çekirdeğe iki ek yapıldı (iade
+> talebi aracı kapalı firmada kısa iade kuralı; yalın sayıyla sorulan kodda aynı sayıyı taşıyan harfli
+> kodların da döndürülmesi). Üç örnek firmanın istemi bu eklerle değişmedi, araç çıktısı da yalnızca
+> hiçbir vakada geçmeyen bir sorguda (yalın 01 ve 02) değişiyor; bu yüzden dört set yeniden
+> çalıştırılmadı. Bu sayılar ajanın yanılmadığını göstermez:
 > vakaların çoğu artık bir düzeltmenin ölçümünde kullanıldı. Vakaların yazıldıkları andaki ilk
 > ölçümleri çok daha düşüktür (bilgi tabanında olmayan saha kurallarında 22 denemenin 9'u, üçüncü
 > firmanın ilk vakalarında 40 denemenin 13'ü) ve asıl öğretici olan onlardır. Konuşma başına maliyet
