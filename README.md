@@ -6,6 +6,11 @@ yattı?" diye yazar; ajan şirketin sistemlerine bakar, sorunu teşhis eder, iş
 adımları anlatır, çözemediği durumu destek kaydıyla insan ekibe devreder. İade gibi para hareketi
 doğuran işlerde yalnızca talep açar; kararı bir insan verir.
 
+> **In English:** an AI agent that gives first-line support to the merchants of a payment company. It looks up
+> the company's systems, explains missing payouts and terminal faults, opens a ticket when it cannot help, and
+> never moves money: refunds wait for a person's approval. Python, FastAPI, Claude API, and an Android client in
+> Kotlin and Compose. All data is synthetic.
+
 <table>
 <tr>
 <td><img src="docs/img/android-sohbet.png" width="230" alt="Sohbet ekranı: hakediş kesintilerinin dökümü"></td>
@@ -23,7 +28,7 @@ doğuran işlerde yalnızca talep açar; kararı bir insan verir.
 sahne açıklamaları yazıyla eklendi, ses yok. Beş sahne: hakediş sorusu, iade talebi, insan onayı,
 mesajdaki kart numarası, başka işyerinin cihazı.
 
-[![Gösterim videosundan bir kare: iade talebi insan onayı bekliyor, sağda yetkilinin ekranı](docs/img/demo-kapak.png)](docs/img/demo.mp4)
+[![Gösterimden bir bölüm: iade talebi açılır, yetkili onaylar, kart kendiliğinden değişir](docs/img/demo.webp)](docs/img/demo.mp4)
 
 Yalnızca iade akışının açıklamasız kaydı: [docs/img/android-iade-akisi.mp4](docs/img/android-iade-akisi.mp4).
 
